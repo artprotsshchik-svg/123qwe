@@ -1,6 +1,6 @@
 {
-  "name": "",
-  "description": "",
+  "name": "123qwe — Atlas Workspace",
+  "description": "Imported GitHub repository containing Atlas Luau scripts, changelog, and assets within a Vite + React web workspace.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
