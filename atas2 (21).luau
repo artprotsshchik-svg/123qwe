@@ -1096,7 +1096,7 @@ do
 						showhazardtimers = true,
 						smartdodge = false,
 						smartdodgemargin = 4,
-						smartdodgejump = true,
+						smartdodgejump = false,
 						safecbtokens = false,
 						safecbmargin = 6,
 						safecbshow = true,
@@ -1431,6 +1431,7 @@ do
 						rerollbeesmax = 2,
 						goldcog = true,
 						goldcogmax = 6,
+						goldcogAlert = false,
 						materials = false,
 						materials2 = false,
 						beepriority = false,
@@ -1494,6 +1495,7 @@ do
 						windsfieldsbl = false,
 						shrineitem = "Gumdrops",
 						shrineamount = 1,
+						shiverfarm = false,
 						materials = false,
 						materials2 = false,
 						stacker = false,
@@ -15560,7 +15562,7 @@ do
 							end
 							if _abLastDodgeDir and (os.clock()- _abLastDodgeAt < 0.18) and (_abLastUseSmartDodge or (t12 and t12.combat and t12.combat.smartdodge)) and Humanoid and Humanoid.Health > 0 then
 								Humanoid:Move(_abLastDodgeDir, false)
-								if _abLastDodgeJump and (not t12 or not t12.combat or t12.combat.smartdodgejump ~= false) then
+								if _abLastDodgeJump and (t12 and t12.combat and t12.combat.smartdodgejump == true) then
 									local nowJ = os.clock()
 									if nowJ - _abLastJumpAt >= 0.36 and Humanoid.FloorMaterial ~= Enum.Material.Air then
 										_abLastJumpAt = nowJ
@@ -15584,7 +15586,7 @@ do
 							commando   = { margin = 9.0,  tokens = true,  jump = false, allowShieldRisk = false }, -- bombs + body; prefer outside shell
 							snowbear   = { margin = 11.0, tokens = true,  jump = false, allowShieldRisk = false }, -- scaling body + snowballs + tokens
 							roboparty  = { margin = 9.5,  tokens = true,  jump = false, allowShieldRisk = false }, -- mosquitoes, cogmowers, rolling gears + tokens
-							mobs       = { margin = 5.0,  tokens = true,  jump = true,  allowShieldRisk = false }, -- regular mobs: jump reset
+							mobs       = { margin = 5.0,  tokens = true,  jump = false, allowShieldRisk = false }, -- regular mobs: steer around horizontally, never jump over
 						}
 						_G._AtlasBossDodgeProfiles = _bossDodgeProfiles
 						_G._AtlasCanRiskCoconutShield = function(taskName)
@@ -16496,7 +16498,7 @@ do
 												_abDrawCylinderZone(floorCenter, fy, math.clamp(sz.Y * 0.4, 1.4, 3.0), dmgR, edgeAlpha, 0.94, _abColor)
 											end
 											local pp =(showPred or smartDodge or safeTokens) and _abPredict(mob, floorCenter, math.min(dmgR, 12), nowClock, predSec, fillAlpha, edgeAlpha, rootPart, nil, showPred and allowMobVis, 55, 14) or nil
-											local canJumpMob = _abIsRegularJumpMob(mob)
+											local canJumpMob = false
 											local mobCat = _abResolveMobCat(mob)
 											_abAddDodge(floorCenter, dmgR, true, canJumpMob, mobCat, nil, false, cf)
 											_abApplyCustomParts(mobCat, floorCenter, cf, true)
@@ -16884,7 +16886,7 @@ do
 										dirX, dirZ = ex, ez
 									end
 								end
-								local allowJump = cb.smartdodgejump ~= false
+								local allowJump = (not autoActive or autoProf.jump == true) and (cb and cb.smartdodgejump == true)
 								local wantJump = allowJump and dodgeJumpUrgent
 								if tbNearestPos and myPos.X >= 385 and myPos.X <= 575 and myPos.Z >= -75 and myPos.Z <= -20 then
 									local safeZ = (tbNearestPos.Z > -48) and -59 or -37
@@ -17079,6 +17081,9 @@ do
 							if v821 then
 								t18[v821][p178] = v818
 								t18.rbcmap[p178] = v821
+								if v821 == "goldcog" and _G._AtlasOnGoldCogSpawn then
+									pcall(_G._AtlasOnGoldCogSpawn, p178, v818)
+								end
 							end
 						end
 					end))
@@ -17090,6 +17095,9 @@ do
 								if v823 then
 									t18[v823][p182] = nil
 									t18.rbcmap[p182] = nil
+									if v823 == "goldcog" and _G._AtlasOnGoldCogDestroy then
+										pcall(_G._AtlasOnGoldCogDestroy, p182)
+									end
 								end
 							end
 							v822:Destroy()
@@ -17901,7 +17909,8 @@ do
 						local v880
 						v880 = hookfunction(Function2, newcclosure(function(p198)
 							v880(p198)
-							if p198.CFrame and t12.toys.hiddenstickers then
+							if type(p198) == "table" and p198.CFrame and t12.toys and t12.toys.enabled and t12.toys.hiddenstickers then
+								if _G._AtlasResetHsBackoff then pcall(_G._AtlasResetHsBackoff) end
 								t1:Cancel("hiddenstickers", true, t1.task1, "cancelled", true)
 							end
 						end))
@@ -27080,15 +27089,18 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 					end
 				end
 				-- Force cannons/portals/slingshot/glider enabled during Stick Bug travel
-				local prevCannon = t12 and t12.vars and t12.vars.cannon
+				local varsTbl = t12 and t12.vars
+				local prevCannon = varsTbl and varsTbl.cannon
+				if varsTbl then varsTbl.cannon = true end
 				if _M13 and _M13.SetCannon then
 					pcall(_M13.SetCannon, true)
 				end
-				local okMove = v133(ctx, target, label or fieldName)
+				local okCall, okMove = pcall(v133, ctx, target, label or fieldName)
+				if varsTbl then varsTbl.cannon = prevCannon end
 				if _M13 and _M13.SetCannon and prevCannon ~= nil then
 					pcall(_M13.SetCannon, prevCannon == true)
 				end
-				return okMove ~= false
+				return okCall and (okMove ~= false)
 			end
 			local function _hasPriorityLootInField(fieldName)
 				local f = fieldName and t18 and t18.field and t18.field[fieldName]
@@ -27456,6 +27468,180 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 					end
 				end)
 			end
+			local function _isOnStickBugMushroom(pos, npcPos)
+				if not (pos and npcPos) then return false end
+				local dx, dz = pos.X - npcPos.X, pos.Z - npcPos.Z
+				return (dx * dx + dz * dz) <= (28 * 28) and math.abs(pos.Y - npcPos.Y) <= 10
+			end
+			local function _walkOnMushroomTo(ctx, targetPos, stopDist)
+				stopDist = stopDist or 6
+				local deadline = os.clock() + 4.5
+				while not ctx.cancelled and os.clock() < deadline do
+					local hum = Humanoid
+					local hrp = HumanoidRootPart
+					if not (hum and hrp and hum.Health > 0 and hrp.Parent) then return false end
+					local cp = hrp.Position
+					local dx, dz = targetPos.X - cp.X, targetPos.Z - cp.Z
+					local dXZ = math.sqrt(dx * dx + dz * dz)
+					if dXZ <= stopDist and math.abs(cp.Y - targetPos.Y) <= 10 then
+						hum:Move(Vector3.zero, false)
+						return true
+					end
+					if math.abs(cp.Y - targetPos.Y) > 12 then
+						return false
+					end
+					hum:Move(Vector3.new(dx, 0, dz).Unit, false)
+					RunService.PreRender:Wait()
+				end
+				if Humanoid and Humanoid.Parent then Humanoid:Move(Vector3.zero, false) end
+				local hrp = HumanoidRootPart
+				return hrp and _isOnStickBugMushroom(hrp.Position, targetPos) or false
+			end
+			local function _travelToStickBugNpc(ctx, stickNpc, npcPos)
+				local hrp0 = HumanoidRootPart
+				if not (hrp0 and npcPos) then return false end
+				if _isOnStickBugMushroom(hrp0.Position, npcPos) then
+					return _walkOnMushroomTo(ctx, npcPos, 7)
+				end
+				local toysF = workspace:FindFirstChild("Toys")
+				local txtFn = t11 and t11.ToysText or nil
+				local cannonOrder = {
+					{ name = "Red Cannon",    waitAfter = 0.10, glideDelay = 0.45 },
+					{ name = "Yellow Cannon", waitAfter = 0.35, glideDelay = 0.35 },
+					{ name = "Blue Cannon",   waitAfter = 0.35, glideDelay = 0.35 },
+				}
+				local varsTbl = t12 and t12.vars
+				local prevCannon = varsTbl and varsTbl.cannon
+				local function _restoreCannon()
+					if varsTbl then varsTbl.cannon = prevCannon end
+					if _M13 and _M13.SetCannon and prevCannon ~= nil then
+						pcall(_M13.SetCannon, prevCannon == true)
+					end
+				end
+				local chosen = nil
+				for _, spec in ipairs(cannonOrder) do
+					local toy = toysF and toysF:FindFirstChild(spec.name) or nil
+					local plat = toy and toy:FindFirstChild("Platform") or nil
+					if toy and plat and plat:IsA("BasePart") then
+						local locked = false
+						if txtFn then
+							local okT, _, col = pcall(u60, txtFn, LocalPlayer, toy)
+							if okT and col == "Red" then locked = true end
+						end
+						if not locked then
+							chosen = { toy = toy, plat = plat, spec = spec }
+							break
+						end
+					end
+				end
+				if not chosen then
+					-- No unlocked cannon found; fall back to normal travel
+					return v133(ctx, npcPos, "Stick Bug")
+				end
+				if varsTbl then varsTbl.cannon = true end
+				if _M13 and _M13.SetCannon then pcall(_M13.SetCannon, true) end
+				local reached = false
+				for attempt = 1, 2 do
+					if ctx.cancelled then break end
+					local hum = Humanoid
+					local hrp = HumanoidRootPart
+					if not (hum and hrp and hum.Health > 0 and hrp.Parent) then break end
+					if _isOnStickBugMushroom(hrp.Position, npcPos) then
+						reached = true
+						break
+					end
+					t6.status(nil, "Stick Bug: " .. chosen.spec.name)
+					local pPos = chosen.plat.Position
+					local dv = hrp.Position - pPos
+					if (dv.X * dv.X + dv.Z * dv.Z) > 100 or math.abs(dv.Y) > 10 then
+						local okWalk = pcall(v133, ctx, pPos, chosen.spec.name)
+						if not okWalk or ctx.cancelled then break end
+					end
+					hum = Humanoid
+					hrp = HumanoidRootPart
+					if not (hum and hrp and hum.Health > 0 and hrp.Parent) then break end
+					if txtFn then
+						local okT, _, col = pcall(u60, txtFn, LocalPlayer, chosen.toy)
+						if okT and col == "Red" then break end
+					end
+					-- Fire cannon
+					pcall(u60, t11.Toys, LocalPlayer, chosen.toy)
+					local launchT = os.clock()
+					task.wait(chosen.spec.waitAfter)
+					if ctx.cancelled then break end
+					-- Wait until clearly airborne (cannon launch impulse takes a few frames)
+					local airWaitEnd = os.clock() + 1.4
+					while not ctx.cancelled and os.clock() < airWaitEnd do
+						hum = Humanoid; hrp = HumanoidRootPart
+						if not (hum and hrp and hrp.Parent) then break end
+						if hum.FloorMaterial == Enum.Material.Air and (os.clock() - launchT) >= chosen.spec.glideDelay then
+							break
+						end
+						RunService.PreRender:Wait()
+					end
+					if ctx.cancelled then break end
+					-- Open glider once high enough / near peak so we can steer cleanly onto the mushroom cap
+					local gliderOpened = false
+					local lastJumpTry = 0
+					local closedOverTarget = false
+					local flyEnd = os.clock() + 9.0
+					while not ctx.cancelled and os.clock() < flyEnd do
+						hum = Humanoid; hrp = HumanoidRootPart
+						if not (hum and hrp and hum.Health > 0 and hrp.Parent) then break end
+						local cp = hrp.Position
+						local dx, dz = npcPos.X - cp.X, npcPos.Z - cp.Z
+						local dXZ = math.sqrt(dx * dx + dz * dz)
+						local hasSv = (hrp:FindFirstChild("SteeringVelocity") ~= nil)
+						local hasGlider = hasSv or (Character and Character:FindFirstChild("Glider") ~= nil)
+						if hasGlider then gliderOpened = true end
+						if dXZ > 1.5 then
+							hum:Move(Vector3.new(dx, 0, dz).Unit, false)
+						else
+							hum:Move(Vector3.zero, false)
+						end
+						local velY = hrp.AssemblyLinearVelocity.Y
+						local readyToOpen = (not gliderOpened) and (not hasGlider) and ((os.clock() - launchT) >= chosen.spec.glideDelay) and (velY <= 22 or cp.Y >= npcPos.Y + 35 or (os.clock() - launchT) >= 1.15)
+						if readyToOpen and (os.clock() - lastJumpTry) >= 0.25 then
+							lastJumpTry = os.clock()
+							hum.Jump = true
+							RunService.PreRender:Wait()
+							if hum and hum.Parent then hum.Jump = false end
+							RunService.PreRender:Wait()
+							if hum and hum.Parent then hum.Jump = true end
+							RunService.PreRender:Wait()
+							if hum and hum.Parent then hum.Jump = false end
+						end
+						-- Close glider right over the Stick Bug mushroom platform to drop onto it
+						if gliderOpened and (not closedOverTarget) and dXZ <= 6.5 and cp.Y >= npcPos.Y - 2 then
+							closedOverTarget = true
+							hum:Move(Vector3.zero, false)
+							if _G._AtlasInstantCloseGlider then
+								pcall(_G._AtlasInstantCloseGlider, 0.4)
+							else
+								hum.Jump = true
+								RunService.PreRender:Wait()
+								if hum and hum.Parent then hum.Jump = false end
+							end
+						end
+						if (os.clock() - launchT) > 0.8 and hum.FloorMaterial ~= Enum.Material.Air then
+							break
+						end
+						RunService.PreRender:Wait()
+					end
+					if Humanoid and Humanoid.Parent then Humanoid:Move(Vector3.zero, false) end
+					v124(ctx)
+					hrp = HumanoidRootPart
+					if hrp and _isOnStickBugMushroom(hrp.Position, npcPos) then
+						reached = true
+						break
+					end
+				end
+				_restoreCannon()
+				if reached then
+					return _walkOnMushroomTo(ctx, npcPos, 7)
+				end
+				return false
+			end
 			t1:Add("stickbug", function(ctx)
 				local sbCfg = t12.stickbug
 				sbCfg.circle = false
@@ -27535,7 +27721,10 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 						return true
 					end
 					t6.status(nil, spawnMode == "ticket" and ("Starting Stick Bug (Ticket, left: " .. tostring(u_sb_ticket_rem or 1) .. ")") or "Starting Stick Bug (Free)")
-					if not v133(ctx, npcPos, "Stick Bug") then
+					if not _travelToStickBugNpc(ctx, stickNpc, npcPos) then
+						if not ctx.cancelled then
+							if spawnMode == "ticket" then u_sb_ticket_cd = os.time() + 30 else u_sb_free_cd = os.time() + 45 end
+						end
 						return true
 					end
 					local dlg = t24 and t24.Dialog
@@ -33718,80 +33907,174 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 					nextwake = os.clock() + 1
 				end, nil, "progression", {"passive"})
 			end
+			local _hsFailUntil = setmetatable({}, {__mode = "k"})
+			local _hsNextScanClk = 0
+			local _hsSessionCollected = 0
+			local _hsState = { running = false, current = nil, lastCollected = 0 }
+			_G._AtlasHiddenStickerState = _hsState
+			_G._AtlasResetHsBackoff = function()
+				table.clear(_hsFailUntil)
+				_hsNextScanClk = 0
+			end
+			local function _resolveHsEntry(obj)
+				if typeof(obj) ~= "Instance" or not obj.Parent then return nil, nil end
+				local part = obj:IsA("BasePart") and obj or (obj:IsA("Model") and (obj.PrimaryPart or obj:FindFirstChildWhichIsA("BasePart", true))) or nil
+				if not (part and part.Parent) then return nil, nil end
+				local cd = part:FindFirstChildWhichIsA("ClickDetector", true)
+				if not cd and obj ~= part then
+					cd = obj:FindFirstChildWhichIsA("ClickDetector", true)
+				end
+				if not cd then return nil, nil end
+				return part, cd
+			end
+			local function _hasSeekerTool()
+				if Character and Character:FindFirstChild("Seeker Sticker") then return true end
+				local bp = LocalPlayer and LocalPlayer:FindFirstChild("Backpack")
+				if bp and bp:FindFirstChild("Seeker Sticker") then return true end
+				return false
+			end
+			local function _gatherLiveHiddenStickers(skipFailed)
+				local list, seen = {}, {}
+				local seekerSkip = 0
+				local hasSeeker = _hasSeekerTool()
+				local nowClk = os.clock()
+				local function _push(rawObj, sType)
+					local part, cd = _resolveHsEntry(rawObj)
+					if not part or seen[part] then return end
+					seen[part] = true
+					local tp = sType or (rawObj and rawObj.GetAttribute and rawObj:GetAttribute("Type")) or part:GetAttribute("Type") or "Hidden"
+					if tp == "Seeker" and not hasSeeker then
+						seekerSkip += 1
+						return
+					end
+					if skipFailed and _hsFailUntil[part] and nowClk < _hsFailUntil[part] then
+						return
+					end
+					table.insert(list, { part = part, cd = cd, sType = tp })
+				end
+				if t11 and type(t11.HiddenStickers) == "table" then
+					for _, hs in ipairs(t11.HiddenStickers) do
+						if type(hs) == "table" and hs.Part then
+							_push(hs.Part, hs.Type)
+						end
+					end
+				end
+				local wsHs = workspace:FindFirstChild("HiddenStickers")
+				if wsHs then
+					for _, ch in ipairs(wsHs:GetChildren()) do
+						if ch:IsA("BasePart") or ch:IsA("Model") then
+							_push(ch, nil)
+						end
+					end
+				end
+				return list, seekerSkip
+			end
+			_G._AtlasGatherHiddenStickers = _gatherLiveHiddenStickers
 			local function _collectHiddenStickersLegit(ctx)
 				ctx = ctx or {cancelled = false}
 				local collectedCount = 0
-				local seenParts = {}
-				local function _scanHiddenList()
-					local bestPart, bestType, bestDistSq = nil, nil, math.huge
-					local hrpNow = HumanoidRootPart
-					if not hrpNow then return nil, nil end
-					local hasSeeker = (Character and Character:FindFirstChild("Seeker Sticker") ~= nil)
-					local function _consider(part, sType)
-						if not (part and part.Parent and part:IsA("BasePart")) then return end
-						if seenParts[part] then return end
-						if (sType == "Seeker") and not hasSeeker then return end
-						local cd = part:FindFirstChildOfClass("ClickDetector")
-						if not cd then return end
-						local pos = part.Position
-						local dx = pos.X - hrpNow.Position.X
-						local dz = pos.Z - hrpNow.Position.Z
-						local dSq = dx * dx + dz * dz
-						if dSq < bestDistSq then
-							bestPart, bestType, bestDistSq = part, sType or "Hidden", dSq
-						end
-					end
-					if type(t11.HiddenStickers) == "table" then
-						for _, hs in ipairs(t11.HiddenStickers) do
-							if type(hs) == "table" and hs.Part then
-								_consider(hs.Part, hs.Type)
+				local seenRun = {}
+				_hsState.running = true
+				_hsState.lastCollected = 0
+				local okRun, errRun = pcall(function()
+					while not ctx.cancelled and t12.toys and t12.toys.enabled and t12.toys.hiddenstickers and Humanoid and Humanoid.Health > 0 do
+						local hrpNow = HumanoidRootPart
+						if not hrpNow then break end
+						local list = _gatherLiveHiddenStickers(true)
+						local best, bestDistSq = nil, math.huge
+						for _, e in ipairs(list) do
+							if e.part and e.part.Parent and not seenRun[e.part] then
+								local pos = e.part.Position
+								local dx = pos.X - hrpNow.Position.X
+								local dz = pos.Z - hrpNow.Position.Z
+								local dSq = dx * dx + dz * dz
+								if dSq < bestDistSq then
+									best = e
+									bestDistSq = dSq
+								end
 							end
 						end
-					end
-					local hsFolder = workspace:FindFirstChild("HiddenStickers")
-					if hsFolder then
-						for _, ch in ipairs(hsFolder:GetChildren()) do
-							if ch:IsA("BasePart") then
-								_consider(ch, ch:GetAttribute("Type") or "Hidden")
+						if not best then break end
+						local targetPart = best.part
+						local cd = best.cd
+						seenRun[targetPart] = true
+						_hsState.current = tostring(best.sType or "Hidden")
+						t6.status(nil, "Hidden Sticker:", _hsState.current)
+						-- Walk with strict 18s timeout and cancellation mirroring so it never hangs
+						local walkDone = false
+						local subCtx = { cancelled = false }
+						local walkStart = os.clock()
+						task.spawn(function()
+							while not walkDone do
+								if ctx.cancelled or not (t12.toys and t12.toys.enabled and t12.toys.hiddenstickers) or not targetPart.Parent or (os.clock() - walkStart) > 18 then
+									subCtx.cancelled = true
+									break
+								end
+								task.wait(0.15)
+							end
+						end)
+						local arrived = false
+						pcall(function()
+							arrived = v133(subCtx, targetPart.Position, "Hidden Sticker")
+						end)
+						walkDone = true
+						if ctx.cancelled or not (t12.toys and t12.toys.enabled and t12.toys.hiddenstickers) then break end
+						local gotThis = false
+						if targetPart.Parent and HumanoidRootPart then
+							if not (cd and cd.Parent) then
+								_, cd = _resolveHsEntry(targetPart)
+							end
+							local dist = (HumanoidRootPart.Position - targetPart.Position).Magnitude
+							local maxAct = (cd and cd.MaxActivationDistance and cd.MaxActivationDistance > 0) and (cd.MaxActivationDistance + 2) or 28
+							if cd and (arrived or dist <= maxAct) and dist <= math.max(maxAct, 16) then
+								for attempt = 1, 2 do
+									if ctx.cancelled or not targetPart.Parent then break end
+									pcall(u60, fireclickdetector, cd, 0)
+									local wait0 = os.clock()
+									while not ctx.cancelled and targetPart.Parent and (os.clock() - wait0) < 0.75 do
+										RunService.Heartbeat:Wait()
+									end
+								end
+								if not targetPart.Parent then
+									gotThis = true
+									collectedCount += 1
+									_hsSessionCollected += 1
+									_hsState.lastCollected = collectedCount
+								end
 							end
 						end
-					end
-					return bestPart, bestType
-				end
-				while not ctx.cancelled and Humanoid and Humanoid.Health > 0 do
-					local targetPart, targetType = _scanHiddenList()
-					if not targetPart then break end
-					seenParts[targetPart] = true
-					t6.status(nil, "Hidden Sticker:", tostring(targetType))
-					local arrived = v133(ctx, targetPart.Position, "Hidden Sticker")
-					if ctx.cancelled then break end
-					if arrived and targetPart.Parent and HumanoidRootPart then
-						local cd = targetPart:FindFirstChildOfClass("ClickDetector")
-						local dist = (HumanoidRootPart.Position - targetPart.Position).Magnitude
-						if cd and dist <= 14 then
-							u60(fireclickdetector, cd, math.min(dist, 14))
-							local wait0 = os.clock()
-							while not ctx.cancelled and targetPart.Parent and (os.clock() - wait0) < 1.2 do
-								RunService.Heartbeat:Wait()
-							end
-							if not targetPart.Parent then
-								collectedCount += 1
-							end
+						if not gotThis and targetPart.Parent then
+							_hsFailUntil[targetPart] = os.clock() + 45
 						end
 					end
+				end)
+				_hsState.running = false
+				_hsState.current = nil
+				if not okRun and t6 and t6.log then
+					t6.log("HiddenStickers err: " .. tostring(errRun))
 				end
 				return collectedCount
 			end
 			_G._AtlasCollectHiddenStickersLegit = _collectHiddenStickersLegit
 			t1:Add("hiddenstickers", function(p398)
-				if not (t12.toys and t12.toys.hiddenstickers) then
+				if not (t12.toys and t12.toys.enabled and t12.toys.hiddenstickers) then
 					t1.tasks.hiddenstickers = nil
+					return
+				end
+				if os.clock() < _hsNextScanClk then
+					return
+				end
+				local ready = _gatherLiveHiddenStickers(true)
+				if #ready == 0 then
+					_hsNextScanClk = os.clock() + 4.0
 					return
 				end
 				local got = _collectHiddenStickersLegit(p398)
 				if got > 0 then
+					_hsNextScanClk = os.clock() + 1.0
 					return true
 				end
+				_hsNextScanClk = os.clock() + 6.0
 				return
 			end, nil, "hiddenstickers")
 			local t173 = {
@@ -35463,7 +35746,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 							if not grabbedSafeLob then
 								local _, hrpCurClr = _evalAntPoint(hrpPos.X, hrpPos.Z, ants, fires, mowers, doorZ, extraD)
 								local safeToJump = (minFlyingDist > (10.2 + extraD)) and (minGiantDist > (antState.giantSafeR or (18.5 + extraD))) and (not nearMower) and (not nearFire)
-								if safeToJump and minGroundAntDist < (7.8 + extraD * 0.5) and (nowA - antState.lastJumpAt) >= 0.75 and Humanoid then
+								if safeToJump and (t12 and t12.combat and t12.combat.smartdodgejump == true) and minGroundAntDist < (7.8 + extraD * 0.5) and (nowA - antState.lastJumpAt) >= 0.75 and Humanoid then
 									antState.lastJumpAt = nowA
 									Humanoid.Jump = true
 								end
@@ -37777,11 +38060,31 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 			end
 			local u2938
 			do
+				_G._AtlasGetShrineCdLeft = function()
+					local nowClk = os.clock()
+					if u2938 and u2938 > nowClk then
+						return u2938 - nowClk
+					end
+					local st = u60(ClientStatCache.Get, nil, {
+						"SystemTimes",
+						"WindShrine"
+					})
+					if type(st) == "number" and st > 0 then
+						local diff = os.time() - st
+						if diff < 3600 then
+							local rem = 3600 - diff
+							u2938 = nowClk + rem
+							return rem
+						end
+					end
+					return 0
+				end
 				t3.windshrine = function()
 					u2938 = nil
-					t1:Cancel("windshrine", t12.toys.windshrine, t1.task1, "cancelled", true)
+					local anyOn = (t12.toys and (t12.toys.windshrine or t12.toys.shiverfarm)) or (t12.combat and (t12.combat.vialsdonate or t12.combat.windydonate))
+					t1:Cancel("windshrine", anyOn, t1.task1, "cancelled", true)
 				end
-				u2118 = function(p428, p429, p430)
+				u2118 = function(p428, p429, p430, pShiverEntry)
 					if not u2938 then
 						local v2939 = u60(ClientStatCache.Get, nil, {
 							"SystemTimes",
@@ -37791,12 +38094,23 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 							u2938 = os.clock() +(3600 -(os.time()- v2939))
 							return
 						end
+					elseif pShiverEntry and os.clock() < u2938 then
+						return false
 					end
 					local v2940 = p429
 					local CloudVial = p430
+					local _activeShiverEntry = pShiverEntry
 					local eggs
-					if not v2940 and (t12.combat.vialsdonate or t12.combat.windydonate or t12.toys.windshrine) then
+					if not v2940 and (t12.combat.vialsdonate or t12.combat.windydonate or t12.toys.windshrine or t12.toys.shiverfarm) then
 						eggs = u60(ClientStatCache.Get, nil, "Eggs")
+					end
+					if not v2940 and eggs and t12.toys and t12.toys.enabled and t12.toys.shiverfarm and _G._AtlasPickNextShiver then
+						local shPick = _G._AtlasPickNextShiver(eggs)
+						if shPick then
+							v2940 = shPick.item
+							CloudVial = shPick.amount
+							_activeShiverEntry = shPick
+						end
 					end
 					if not v2940 and eggs and t12.combat.vialsdonate then
 						local minV = tonumber(t12.combat.vialsmin) or 3
@@ -37852,14 +38166,24 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 						u2938 = os.clock() + 60
 						return
 					end
-					t6.status(nil, "Donating", tostring(CloudVial) .. "x", tostring(v2940), "to Wind Shrine")
+					if _activeShiverEntry then
+						t6.status(nil, "Shiver Donate: " .. tostring(CloudVial) .. "x " .. tostring(v2940) .. " (" .. tostring(_activeShiverEntry.label) .. ")")
+					else
+						t6.status(nil, "Donating", tostring(CloudVial) .. "x", tostring(v2940), "to Wind Shrine")
+					end
 					if not v133(p428, Position2, "Wind Shrine") then
 						return true
 					end
-					t1.task1.priority = 0
+					if t1 and t1.task1 then t1.task1.priority = 0 end
+					if _activeShiverEntry and _G._AtlasOnShiverAttemptStart then
+						pcall(_G._AtlasOnShiverAttemptStart, _activeShiverEntry)
+					end
 					local okDon, donRes = pcall(function()
 						return Events.WindShrineDonation:InvokeServer(v2940, CloudVial)
 					end)
+					if _activeShiverEntry and _G._AtlasOnShiverAttemptResult then
+						pcall(_G._AtlasOnShiverAttemptResult, _activeShiverEntry, okDon, donRes)
+					end
 					if not okDon or donRes == false then
 						if t6 and t6.log then
 							t6.log("Wind Shrine donate failed: " .. tostring(donRes))
@@ -37873,7 +38197,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 					wait(0.5)
 					local t185 = {
 						origin = Position2,
-						range = 50,
+						range = 52,
 						loot = true,
 						loot2 = true,
 						ignoreprio = true,
@@ -37886,13 +38210,15 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 						ignoreavoidmobs = true,
 						ignorestatus = true
 					}
+					local maxLootDur = _activeShiverEntry and 14 or 8
+					local idleStop = _activeShiverEntry and 1.5 or 1.0
 					local now2, now3 = os.clock()
-					while not p428.cancelled and os.clock()- now2 < 8 do
+					while not p428.cancelled and os.clock()- now2 < maxLootDur do
 						if RunService.Heartbeat:Wait() then
 							if v143("windshrine", t185) then
 								now3 = os.clock()
 							end
-							if not now3 or not (os.clock()- now3 > 1) then
+							if not now3 or not (os.clock()- now3 > idleStop) then
 								continue
 							end
 						end
@@ -37900,8 +38226,23 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 					end
 					return true
 				end
+				_G._AtlasRunShiverNow = function(entry)
+					if not entry or not entry.item then return false, "invalid" end
+					local cdLeft = _G._AtlasGetShrineCdLeft and _G._AtlasGetShrineCdLeft() or 0
+					if cdLeft > 0 then return false, "cd" end
+					local eggs = u60(ClientStatCache.Get, nil, "Eggs") or {}
+					local have = tonumber(eggs[entry.item]) or 0
+					if have < (tonumber(entry.amount) or 1) then return false, "mats" end
+					if t1 and t1.Add then
+						task.spawn(function()
+							pcall(u2118, {cancelled = false}, entry.item, entry.amount, entry)
+						end)
+						return true, "started"
+					end
+					return false, "busy"
+				end
 				t1:Add("windshrine", function(p431)
-					local wantShrine = (t12.toys and t12.toys.enabled and t12.toys.windshrine)
+					local wantShrine = (t12.toys and t12.toys.enabled and (t12.toys.windshrine or t12.toys.shiverfarm))
 						or (t12.combat and (t12.combat.windydonate or t12.combat.vialsdonate))
 					if not wantShrine or (u2938 and os.clock() < u2938) then
 						return
@@ -49198,15 +49539,126 @@ do
 		}
 		local t285 = {"All"}
 		local t286 = {}
+		local _cachedOwnedMap = nil
+		local function _readOwnedStickers()
+			local owned = {}
+			local idToName = {}
+			pcall(function()
+				if t11 and type(t11.StickerTypes) == "table" then
+					for k, def in pairs(t11.StickerTypes) do
+						if type(def) == "table" then
+							local nm = type(def.Name) == "string" and def.Name or (type(k) == "string" and k or nil)
+							if def.ID ~= nil and nm then
+								idToName[def.ID] = nm
+							end
+						end
+					end
+				end
+				local function addNameOrId(nm, id)
+					if type(nm) == "string" and nm ~= "" then
+						owned[nm] = true
+					end
+					if id ~= nil and idToName[id] then
+						owned[idToName[id]] = true
+					end
+				end
+				local function addStickerFile(entry)
+					if type(entry) == "string" then
+						addNameOrId(entry, nil)
+						return
+					elseif type(entry) == "number" then
+						addNameOrId(nil, entry)
+						return
+					elseif type(entry) ~= "table" then
+						return
+					end
+					if type(entry.GetTypeName) == "function" then
+						local okN, nm = pcall(u60, entry.GetTypeName, entry)
+						if okN and type(nm) == "string" and nm ~= "" then
+							owned[nm] = true
+						end
+					end
+					if type(entry.GetTypeDef) == "function" then
+						local okD, def = pcall(u60, entry.GetTypeDef, entry)
+						if okD and type(def) == "table" then
+							addNameOrId(def.Name, def.ID)
+						end
+					end
+					addNameOrId(entry.Name, entry.ID or entry.TypeID)
+					if type(entry.Type) == "string" then
+						owned[entry.Type] = true
+					elseif type(entry.Type) == "number" then
+						addNameOrId(nil, entry.Type)
+					end
+				end
+				local st = u60(ClientStatCache.Get)
+				if not st then return end
+				local stickers = st.Stickers
+				if type(stickers) == "table" then
+					for _, bucket in ipairs({"Book", "Inbox"}) do
+						local list = stickers[bucket]
+						if type(list) == "table" then
+							for _, entry in pairs(list) do
+								addStickerFile(entry)
+							end
+						end
+					end
+					-- Fallback for flat/alternate schemas if Book & Inbox are absent
+					if not next(owned) then
+						for k, val in pairs(stickers) do
+							if k ~= "Stack" and k ~= "Book" and k ~= "Inbox" then
+								if type(val) == "string" or type(val) == "table" or type(val) == "number" then
+									addStickerFile(val)
+								elseif type(k) == "string" and (val == true or (type(val) == "number" and val > 0)) then
+									owned[k] = true
+								end
+							end
+						end
+					end
+				end
+				if t11 and t11.StickerStack and type(t11.StickerStack.GetDonatableStickerFiles) == "function" then
+					local okF, files = pcall(u60, t11.StickerStack.GetDonatableStickerFiles, st)
+					if okF and type(files) == "table" then
+						for _, entry in ipairs(files) do
+							addStickerFile(entry)
+						end
+					end
+				end
+				-- Also include flat StickerInbox if present in older/alt state
+				if type(st.StickerInbox) == "table" then
+					for _, entry in pairs(st.StickerInbox) do
+						addStickerFile(entry)
+					end
+				end
+			end)
+			return owned
+		end
+		local function _isStickerRowVisible(v, mode)
+			if not v[4] then return false end
+			if mode == "All" then
+				return true
+			elseif mode == "Owned" then
+				return (_cachedOwnedMap and _cachedOwnedMap[v[1]] == true) or false
+			elseif mode == "Enabled" then
+				return v[3] and true or false
+			elseif mode == "Disabled" then
+				return not v[3]
+			end
+			return true
+		end
 		p689.TextBox.Changed:Connect(function()
+			local mode = t285[1]
+			if mode == "Owned" and not _cachedOwnedMap then
+				_cachedOwnedMap = _readOwnedStickers()
+			end
+			local q = string.lower(p689.TextBox.Text or "")
 			for _, v in ipairs(t286) do
 				if not p689.Parent then
 					return
 				end
-				local v4498 = t285[1]
-				local v4499 = string.find(string.lower(v[1]), string.lower(p689.TextBox.Text), 1, true) and true or false
-				v[2].Visible = v4499 and (v4498 == "All" or v4498 == "Enabled" and v[3] or v4498 == "Disabled" and not v[3])
-				v[4] = v4499
+				local match = (q == "") or (string.find(string.lower(v[1]), q, 1, true) ~= nil)
+				v[4] = match
+				v[2].Visible = _isStickerRowVisible(v, mode)
 			end
 		end)
 		local t287 = {
@@ -49215,43 +49667,12 @@ do
 			"Enabled",
 			"Disabled"
 		}
-		local function _readOwnedStickers()
-			local owned = {}
-			pcall(function()
-				local st = u60(ClientStatCache.Get)
-				if not st then return end
-				local function scanTbl(tbl)
-					if type(tbl) ~= "table" then return end
-					for k, val in pairs(tbl) do
-						if type(val) == "string" then
-							owned[val] = true
-						elseif type(val) == "table" and type(val.Name) == "string" then
-							owned[val.Name] = true
-						elseif type(k) == "string" and (val == true or (type(val) == "number" and val > 0)) then
-							owned[k] = true
-						end
-					end
-				end
-				scanTbl(st.Stickers)
-				scanTbl(st.StickerInbox)
-				scanTbl(st.StickerStack)
-			end)
-			return owned
-		end
 		local function v4501(p692)
-			local ownedMap =(p692 == "Owned") and _readOwnedStickers() or nil
+			if p692 == "Owned" then
+				_cachedOwnedMap = _readOwnedStickers()
+			end
 			for _, v in ipairs(t286) do
-				local v4504 = v[2]
-				local v4505 = v[4]
-				if p692 == "All" then
-					v4504.Visible = v4505
-				elseif p692 == "Owned" then
-					v4504.Visible = v4505 and (ownedMap and ownedMap[v[1] ] == true or false)
-				elseif p692 == "Enabled" then
-					v4504.Visible = v4505 and v[3]
-				elseif p692 == "Disabled" then
-					v4504.Visible = v4505 and not v[3]
-				end
+				v[2].Visible = _isStickerRowVisible(v, p692)
 			end
 		end
 		v3820("Filter", t284, t287, nil, v4501, t285, 1, {
@@ -49371,7 +49792,7 @@ do
 						t288[3] = true
 						v4492[stickerType.Name] = true
 					end
-					ImageButton.Visible = t288[4] and (t285[1] == "All" or t285[1] == "Enabled" and t288[3] or t285[1] == "Disabled" and not t288[3])
+					ImageButton.Visible = _isStickerRowVisible(t288, t285[1])
 					t3.stacker()
 					if _G.AtlasSavePreset then _G.AtlasSavePreset() else writefile("atlas1/" .. u62 .. ".json", HttpService:JSONEncode(t12)) end
 				end)
@@ -58268,11 +58689,11 @@ do
 			local _runeDismissed = setmetatable({}, {__mode = "k"})
 			local _runeDismissedStr = {}
 			local _activeRunes = {} -- inst or string key -> {field, pos, spawnedAt, expiresClock, isText, fromList, id}
-			local _ROW_H = 26
-			local _ROW_GAP = 3
-			local _HDR_H = 22
-			local _PAD_B = 6
-			local _CARD_W = 316
+			local _ROW_H = 22
+			local _ROW_GAP = 1
+			local _HDR_H = 24
+			local _PAD_B = 4
+			local _CARD_W = 280
 			local _MAX_ROWS_VISIBLE = 6
 			local function _getRuneGuiParent()
 				local okC, cg = pcall(function() return game:GetService("CoreGui") end)
@@ -58538,6 +58959,61 @@ do
 				end
 				return nil
 			end
+			local function _stripRichText(s)
+				if type(s) ~= "string" then return "" end
+				return (s:gsub("<[^>]->", ""):gsub("^%s+", ""):gsub("%s+$", ""))
+			end
+			local function _isReddishTextColor(col)
+				if typeof(col) ~= "Color3" then return false end
+				return col.R > 0.72 and col.G < 0.45 and col.B < 0.45
+			end
+			local function _readTimerGuiText(inst)
+				if not inst or typeof(inst) ~= "Instance" then return nil, nil, false, false end
+				local bestSecs, bestTxt, bestIsSleep, hasSleepWord, hasRed = nil, nil, false, false, false
+				local ok = pcall(function()
+					for _, d in ipairs(inst:GetDescendants()) do
+						if d:IsA("TextLabel") or d:IsA("TextButton") then
+							local vis = true
+							pcall(function()
+								if d.Visible == false then vis = false end
+								local guiAnc = d:FindFirstAncestorWhichIsA("LayerCollector")
+								if guiAnc and guiAnc.Enabled == false then vis = false end
+							end)
+							if vis then
+								local raw = _stripRichText(d.Text)
+								if raw ~= "" then
+									local low = string.lower(raw)
+									if not string.find(low, "change shape", 1, true) and not string.find(low, "shape in", 1, true) then
+										local isSl = _isRuneSleepingText(raw)
+										local isRd = _isReddishTextColor(d.TextColor3)
+										local ps = _parseTimerString(raw)
+										if isSl then hasSleepWord = true end
+										if ps and ps > 0 then
+											if isRd then hasRed = true end
+											if not bestSecs or (isSl and not bestIsSleep) or ((isSl == bestIsSleep) and ps > bestSecs) then
+												bestSecs = ps
+												bestTxt = raw
+												bestIsSleep = isSl
+											end
+										elseif not bestTxt and isSl then
+											bestTxt = raw
+										end
+									end
+								end
+							end
+						end
+					end
+				end)
+				if not ok then return nil, nil, false, false end
+				return bestSecs, bestTxt, hasSleepWord, hasRed
+			end
+			local function _readRuneOwnGuiState(inst)
+				if not inst or typeof(inst) ~= "Instance" then return nil, false, false, nil end
+				local secs, txt, hasSleep, hasRed = _readTimerGuiText(inst)
+				local isCd = hasSleep or hasRed or (secs ~= nil and secs > 960)
+				local isWin = (not isCd) and (secs ~= nil and secs > 0 and secs <= 960)
+				return secs, isCd, isWin, txt
+			end
 			local function _evalNonGuiTimerMeta(meta, objName, nowEpoch)
 				local secs = nil
 				local isCd = false
@@ -58605,6 +59081,24 @@ do
 				end
 				return secs, isCd, isWindow
 			end
+			local function _classifyTimerObject(tObj, meta, nowEpoch)
+				local secs, isCdMeta, isWinMeta = _evalNonGuiTimerMeta(meta, tObj.Name, nowEpoch)
+				local guiSecs, guiTxt, guiSleep, guiRed = _readTimerGuiText(tObj)
+				if guiSecs and (not secs or guiSecs > secs) then
+					secs = guiSecs
+				end
+				-- Explicit sleep/CD metadata, sleep text, reddish CD color, or remaining time > 16 min => perm 2h cooldown
+				local isCd = isCdMeta or guiSleep or guiRed or (secs ~= nil and secs > 960)
+				-- Explicit window/temp metadata or remaining time <= 16 min (without CD/sleep indicators) => temp 15m active window
+				local isWin = (not isCd) and (isWinMeta or (secs ~= nil and secs > 0 and secs <= 960))
+				local kind = nil
+				if isCd then
+					kind = "perm"
+				elseif isWin then
+					kind = "temp"
+				end
+				return secs, isCd, isWin, kind, guiTxt
+			end
 			local function _hasPlayerTimerNear(pos, fieldName)
 				local timersFld = workspace:FindFirstChild("PlayerRuneTimers")
 				if not timersFld then return false, nil end
@@ -58627,9 +59121,9 @@ do
 							end
 						end
 						if matched then
-							local secs, isCd, isWindow = _evalNonGuiTimerMeta(meta, tObj.Name, nowEpoch)
-							-- Pure presence of a PlayerRuneTimers entry without temp/window metadata implies a cooldown timer!
-							if isCd or (not isWindow) then
+							local secs, isCd = _classifyTimerObject(tObj, meta, nowEpoch)
+							-- ONLY treat confirmed cooldowns as sleeping/CD; never mark 15m temp window (<= 960s) or ambiguous timers as CD!
+							if isCd then
 								return true, secs
 							end
 						end
@@ -58688,7 +59182,7 @@ do
 					local okK = fromTbl(m)
 					if okK then return okK end
 				end
-				-- Numeric timing rules (100% independent of GUI):
+				-- Numeric timing rules:
 				-- Any cooldown timer / sleep OR duration > 16m => Permanent (2h CD)
 				if type(cdLeft) == "number" and cdLeft > 0 then
 					return "perm"
@@ -58718,16 +59212,13 @@ do
 						if tObj:IsA("BasePart") then tp = tObj.Position
 						elseif tObj:IsA("Model") then tp = tObj:GetPivot().Position end
 						local meta = _readInstMeta(tObj)
-						local secs, isCdByMeta, isWindowByMeta = _evalNonGuiTimerMeta(meta, tObj.Name, nowEpoch)
-						local kind = _classifyRuneKind(meta, tObj, nil, tp, nil, isCdByMeta and secs or nil, os.clock(), nowEpoch)
-						if tp or secs or next(meta) ~= nil then
-							-- Purely non-GUI classification:
-							-- Explicit cooldown/meta OR presence of timer without temp/window expiry => Permanent 2h cooldown
-							-- Temporary/window expiry <= 16 min => Temporary 15m active window
-							local isCooldown = isCdByMeta or (not isWindowByMeta and (not secs or secs > 960))
-							if not kind then
-								kind = isCooldown and "perm" or (secs and secs <= 960 and "temp" or nil)
-							end
+						local secs, isCd, isWin, kind, guiTxt = _classifyTimerObject(tObj, meta, nowEpoch)
+						if not kind then
+							kind = _classifyRuneKind(meta, tObj, nil, tp, nil, isCd and secs or nil, os.clock(), nowEpoch)
+						end
+						-- Only emit timers that are actually classified as a cooldown OR an active temp window (<= 16m)
+						-- Never fabricate a fake 2h cooldown from an ambiguous timerless instance!
+						if (isCd or isWin) then
 							local fieldName = _findFieldInText(tostring(meta.Field or meta.Location or "")) or _findFieldInText(tObj.Name)
 							if not fieldName and tp and v67 then
 								local okF, fn = pcall(v67, tp)
@@ -58738,8 +59229,9 @@ do
 								pos = tp,
 								field = fieldName,
 								secs = secs,
-								text = tostring(meta.State or meta.Field or tObj.Name),
-								isCooldown = isCooldown,
+								text = tostring(guiTxt or meta.State or meta.Field or tObj.Name),
+								isCooldown = isCd,
+								isWindow = isWin,
 								runeKind = kind,
 								isRed = false,
 							})
@@ -58802,13 +59294,34 @@ do
 				end
 				return found, secs
 			end
-			local function _evalRuneCdRecord(v, nowEpoch)
+			local function _isTimeKeyName(k)
+				if type(k) ~= "string" then return false end
+				local lk = string.lower(k)
+				local blocked = {"count", "level", "lvl", "shard", "combo", "rank", "max", "total", "bonus", "mult", "amount", "xp", "exp", "score", "tier", "index", "slot", "num", "size", "width", "height", "id"}
+				for _, bw in ipairs(blocked) do
+					if string.find(lk, bw, 1, true) then return false end
+				end
+				local good = {"cooldown", "cdleft", "cd_", "_cd", "sleep", "readyat", "nextready", "nextuse", "wakeat", "unlock", "until", "usedat", "lastused", "activatedat", "pressedat", "expire", "timeleft", "remaining"}
+				for _, gw in ipairs(good) do
+					if string.find(lk, gw, 1, true) then return true end
+				end
+				return lk == "cd"
+			end
+			local function _isRelativeCdKeyName(k)
+				if type(k) ~= "string" then return false end
+				local lk = string.lower(k)
+				return string.find(lk, "left", 1, true) ~= nil or string.find(lk, "rem", 1, true) ~= nil or lk == "cdleft" or lk == "sleepleft"
+			end
+			local function _evalRuneCdRecord(v, nowEpoch, keyHint)
 				if type(v) == "number" then
+					if keyHint ~= nil and not _isTimeKeyName(tostring(keyHint)) then
+						return false, 0, nil
+					end
 					if v > 1e8 and v > nowEpoch then
 						local rem = v - nowEpoch
 						return true, rem, (rem > 960 and "perm" or nil)
 					end
-					if v > 0 and v <= 86400 * 7 then
+					if v > 0 and v <= 86400 * 7 and (keyHint == nil or _isRelativeCdKeyName(tostring(keyHint))) then
 						return true, v, (v > 960 and "perm" or nil)
 					end
 					return false, 0, nil
@@ -58834,7 +59347,7 @@ do
 						end
 						if not kHint and cdDur >= 3600 then kHint = "perm" end
 					end
-					for _, rk in ipairs({"CooldownLeft", "SleepLeft", "Remaining", "CDLeft"}) do
+					for _, rk in ipairs({"CooldownLeft", "SleepLeft", "CDLeft"}) do
 						local rv = tonumber(v[rk])
 						if rv and rv > cdLeft then
 							cdLeft = rv
@@ -58845,8 +59358,6 @@ do
 						return true, cdLeft, kHint or "perm"
 					end
 					return false, 0, kHint
-				elseif v == true then
-					return true, 0, "perm"
 				end
 				return false, 0, nil
 			end
@@ -58878,12 +59389,12 @@ do
 						local kl = string.lower(tostring(k))
 						local matchRune = inRuneBranch or _isStatsRuneKey(kl)
 						if matchRune and keyLower[kl] then
-							local blk, rem, kh = _evalRuneCdRecord(v, nowEpoch)
+							local blk, rem, kh = _evalRuneCdRecord(v, nowEpoch, k)
 							if blk then return true, rem, kh end
 						elseif _isStatsRuneKey(kl) and type(v) ~= "table" and loc then
 							local fl = string.lower((loc:gsub("%s+Field$", ""):gsub("%s+Patch$", "")))
 							if fl ~= "" and string.find(kl, fl, 1, true) then
-								local blk, rem, kh = _evalRuneCdRecord(v, nowEpoch)
+								local blk, rem, kh = _evalRuneCdRecord(v, nowEpoch, k)
 								if blk then return true, rem, kh end
 							end
 						end
@@ -58924,7 +59435,7 @@ do
 						local ks = tostring(k)
 						local isR = inRuneBranch or _isStatsRuneKey(ks)
 						if isR then
-							local blk, rem, kh = _evalRuneCdRecord(v, nowEpoch)
+							local blk, rem, kh = _evalRuneCdRecord(v, nowEpoch, ks)
 							if blk and rem and rem > 0 then
 								local fName = _findFieldInText(ks) or (type(v) == "table" and _findFieldInText(tostring(v.Field or v.Location or v.Name or ""))) or nil
 								local pos = (type(v) == "table") and _extractPosFromPayload(v) or nil
@@ -59004,13 +59515,12 @@ do
 						if type(sv) == "string" then
 							local ls = string.lower(sv)
 							if string.find(ls, "sleep", 1, true) or string.find(ls, "asleep", 1, true)
-								or string.find(ls, "silent", 1, true) or string.find(ls, "cool", 1, true)
-								or string.find(ls, "lock", 1, true) or string.find(ls, "close", 1, true)
-								or string.find(ls, "wait", 1, true) or string.find(ls, "inactive", 1, true)
-								or string.find(ls, "seal", 1, true) or string.find(ls, "dormant", 1, true)
-								or string.find(ls, "rest", 1, true) or string.find(ls, "not ready", 1, true)
-								or string.find(ls, "used", 1, true) or string.find(ls, "idle", 1, true)
-								or string.find(ls, "cd", 1, true) then
+								or string.find(ls, "silent", 1, true) or string.find(ls, "cooldown", 1, true)
+								or string.find(ls, "on cooldown", 1, true) or string.find(ls, "locked", 1, true)
+								or string.find(ls, "closed", 1, true) or string.find(ls, "waiting", 1, true)
+								or string.find(ls, "inactive", 1, true) or string.find(ls, "sealed", 1, true)
+								or string.find(ls, "dormant", 1, true) or string.find(ls, "resting", 1, true)
+								or string.find(ls, "not ready", 1, true) or ls == "used" or ls == "idle" or ls == "cd" then
 								return true, 0
 							end
 						end
@@ -59052,12 +59562,6 @@ do
 							cdLeft = ev - nowEpoch
 						end
 					end
-					if type(tbl.Cooldown) == "number" and tbl.Cooldown > 0 and not lastUsed and tbl.Cooldown < 1e8 then
-						-- Ignore common static config cooldown durations (30m..4h multiples) when no LastUsed is attached
-						if (tbl.Cooldown % 900) ~= 0 then
-							if tbl.Cooldown > cdLeft then cdLeft = tbl.Cooldown end
-						end
-					end
 					if cdLeft > 0 then return true, cdLeft end
 					return false, 0
 				end
@@ -59079,9 +59583,9 @@ do
 				end
 				return true, expiresClock, 0
 			end
-			local function _isInstOnCooldown(obj, pos)
+			local function _isInstOnCooldown(obj, pos, fieldName, isTempRune)
 				if _isOwnedByOtherPlayer(obj) then return true end
-				-- 1) Purely non-GUI: inspect attributes & ValueBase children
+				-- 1) Inspect attributes & ValueBase children
 				local meta = _readInstMeta(obj)
 				if meta.Closed == true or meta.Sleeping == true or meta.IsSleeping == true or meta.Asleep == true
 					or meta.OnCooldown == true or meta.InCooldown == true or meta.Sealed == true or meta.Locked == true
@@ -59095,26 +59599,20 @@ do
 				if isCdMeta then return true end
 				local rem = tonumber(meta.Remaining)
 				if rem and rem <= 0 then return true end
-				-- 2) Check authoritative RuneEvent("List") cache if available
+				-- 2) Check this rune's own BillboardGui/SurfaceGui (e.g. "Sleeping 49:44" or "7:35" temp timer)
+				local _, guiIsCd, guiIsWin = _readRuneOwnGuiState(obj)
+				if guiIsCd then return true end
+				if guiIsWin or isTempRune then return false end
+				-- 3) Check authoritative RuneEvent("List") cache if available
 				if pos then
 					local pk = _runePosKey(pos)
 					local ce = pk and _runeCdCache[pk]
-					if ce and (os.clock() - ce.ts) < 12 then
+					if ce and (os.clock() - ce.ts) < 12 and ce.runeKind ~= "temp" then
 						if ce.onCd or ce.closed or ce.activatable == false then return true end
 					end
 				end
-				-- 3) Check mechanical ProximityPrompt.Enabled state (not GUI text/color)
-				local okT, promptDisabled = pcall(function()
-					for _, d in ipairs(obj:GetDescendants()) do
-						if d:IsA("ProximityPrompt") and d.Enabled == false then
-							return true
-						end
-					end
-					return false
-				end)
-				if okT and promptDisabled then return true end
-				-- 4) Check physical non-GUI PlayerRuneTimers entry near this rune
-				if _hasPlayerTimerNear(pos) then return true end
+				-- 4) Check confirmed cooldown timer in PlayerRuneTimers (ignores 15m temp window timers!)
+				if _hasPlayerTimerNear(pos, fieldName) then return true end
 				return false
 			end
 			local function _isRuneObject(obj)
@@ -59437,9 +59935,47 @@ do
 					end
 				end
 				for _, item in ipairs(textEntries) do
-					_tryInsert(item, true)
+					local tInfo = item.info
+					local fl = tInfo and tInfo.field and string.lower(tInfo.field) or ""
+					local mergedIntoExisting = false
+					if tInfo and tInfo.isTimerBacked and fl ~= "" then
+						local tKind = _kindGroup(tInfo)
+						for _, ex in ipairs(kept) do
+							local exInfo = ex.info
+							local exFl = exInfo and exInfo.field and string.lower(exInfo.field) or ""
+							if exFl == fl then
+								local exKind = _kindGroup(exInfo)
+								-- Never let a non-temp timer-backed CD row duplicate beside a non-temp list/inst row in the same field!
+								if tKind ~= "temp" and exKind ~= "temp" then
+									if tInfo.isReady == false and not exInfo.fromList then
+										exInfo.isReady = false
+										exInfo.runeKind = "perm"
+										exInfo.expiresClock = nil
+										if _getCdRem(tInfo) > _getCdRem(exInfo) then
+											exInfo.cdLeft = _getCdRem(tInfo)
+											if tInfo.sleepOverrideUntil and (not exInfo.sleepOverrideUntil or tInfo.sleepOverrideUntil > exInfo.sleepOverrideUntil) then
+												exInfo.sleepOverrideUntil = tInfo.sleepOverrideUntil
+											end
+										end
+									end
+									mergedIntoExisting = true
+									break
+								-- And if both are temp windows in the same field, merge soonest expiry
+								elseif tKind == "temp" and exKind == "temp" and tInfo.isReady ~= false and exInfo.isReady ~= false then
+									if tInfo.expiresClock and tInfo.expiresClock > nowClk and (not exInfo.expiresClock or tInfo.expiresClock < exInfo.expiresClock) then
+										exInfo.expiresClock = tInfo.expiresClock
+									end
+									mergedIntoExisting = true
+									break
+								end
+							end
+						end
+					end
+					if not mergedIntoExisting then
+						_tryInsert(item, true)
+					end
 				end
-				-- Sort deterministically: Ready temp (15m) first, then Ready perm (2h), then Not Ready (2h CD), then expiring soonest, then field name
+				-- Sort deterministically: Ready temp (15m) first, then Ready perm (2h), then Not Ready (2h CD soonest first), then field name
 				table.sort(kept, function(a, b)
 					local ra = (a.info.isReady ~= false)
 					local rb = (b.info.isReady ~= false)
@@ -59448,12 +59984,16 @@ do
 						local ta = (a.info.runeKind == "temp") and 0 or 1
 						local tb = (b.info.runeKind == "temp") and 0 or 1
 						if ta ~= tb then return ta < tb end
+						local ea = a.info.expiresClock
+						local eb = b.info.expiresClock
+						if ea and eb and math.abs(ea - eb) > 0.5 then return ea < eb end
+						if ea and not eb then return true end
+						if eb and not ea then return false end
+					else
+						local ca = _getCdRem(a.info)
+						local cb = _getCdRem(b.info)
+						if ca > 0 and cb > 0 and math.abs(ca - cb) > 0.5 then return ca < cb end
 					end
-					local ea = a.info.expiresClock
-					local eb = b.info.expiresClock
-					if ea and eb and math.abs(ea - eb) > 0.5 then return ea < eb end
-					if ea and not eb then return true end
-					if eb and not ea then return false end
 					return tostring(a.info.field or "") < tostring(b.info.field or "")
 				end)
 				local visible = {}
@@ -59504,8 +60044,289 @@ do
 					end
 				end))
 			end
+			-- ===== Automatic Rune <-> Hive Combo Matcher =====
+			local _hcAllNorm = nil -- normName -> defName
+			local _hcAllLoaded = false
+			local _hcActiveCache = { ts = -999, version = 0, byNorm = {}, byShape = {}, byBeeShape = {}, count = 0 }
+			local _runeComboLogged = {} -- field+combo -> true
+			local function _normComboStr(s)
+				s = string.lower(tostring(s or ""))
+				return (s:gsub("[^%w]", ""))
+			end
+			local function _normalizeSlotShape(coords, withBee)
+				if type(coords) ~= "table" or #coords < 2 or #coords > 12 then return nil end
+				local minX, minY = math.huge, math.huge
+				local pts = {}
+				for _, c in ipairs(coords) do
+					if type(c) ~= "table" then return nil end
+					local x = tonumber(c.x or c.X or c.dx or c.DX or c.col or c.Col or c[1])
+					local y = tonumber(c.y or c.Y or c.dy or c.DY or c.row or c.Row or c[2])
+					if not (x and y) or x < -10 or x > 20 or y < -10 or y > 20 then return nil end
+					if x ~= math.floor(x) or y ~= math.floor(y) then return nil end
+					local bee = withBee and (c.bee or c.Bee or c.Type or c.type or (type(c[3]) == "string" and c[3])) or nil
+					if withBee and (type(bee) ~= "string" or bee == "") then return nil end
+					if x < minX then minX = x end
+					if y < minY then minY = y end
+					table.insert(pts, { x = x, y = y, bee = bee })
+				end
+				local parts = {}
+				for _, p in ipairs(pts) do
+					if withBee then
+						table.insert(parts, string.format("%d,%d:%s", p.x - minX, p.y - minY, string.lower(p.bee)))
+					else
+						table.insert(parts, string.format("%d,%d", p.x - minX, p.y - minY))
+					end
+				end
+				table.sort(parts)
+				return table.concat(parts, ";")
+			end
+			local function _ensureHcAllLoaded(hcMod)
+				if _hcAllLoaded or not (hcMod and type(hcMod.GetAll) == "function") then return end
+				_hcAllLoaded = true
+				_hcAllNorm = {}
+				local ok, rawAll = pcall(hcMod.GetAll)
+				if ok and type(rawAll) == "table" then
+					for _, def in ipairs(rawAll) do
+						if type(def) == "table" and type(def.Name) == "string" and #def.Name >= 3 then
+							_hcAllNorm[_normComboStr(def.Name)] = def.Name
+						end
+					end
+				end
+			end
+			local function _getActiveHiveCombosCached()
+				local nowClk = os.clock()
+				if (nowClk - _hcActiveCache.ts) < 2.5 then return _hcActiveCache end
+				_hcActiveCache.ts = nowClk
+				local hcMod = _getHiveCombosMod and _getHiveCombosMod()
+				if not (hcMod and type(hcMod.Resolve) == "function") then return _hcActiveCache end
+				_ensureHcAllLoaded(hcMod)
+				local okH, _, _, rawHive = pcall(_readHiveCells)
+				if not (okH and type(rawHive) == "table") then return _hcActiveCache end
+				local okR, res = pcall(hcMod.Resolve, rawHive)
+				if not (okR and type(res) == "table" and type(res.Active) == "table") then return _hcActiveCache end
+				local byNorm, byShape, byBeeShape = {}, {}, {}
+				local sigParts = {}
+				local cnt = 0
+				for _, act in ipairs(res.Active) do
+					if type(act) == "table" and type(act.Name) == "string" then
+						cnt += 1
+						local nn = _normComboStr(act.Name)
+						byNorm[nn] = act.Name
+						table.insert(sigParts, nn)
+						if type(act.Slots) == "table" then
+							local sk = _normalizeSlotShape(act.Slots, false)
+							if sk then
+								byShape[sk] = act.Name
+								table.insert(sigParts, sk)
+							end
+							local bsk = _normalizeSlotShape(act.Slots, true)
+							if bsk then byBeeShape[bsk] = act.Name end
+						end
+					end
+				end
+				-- Also enrich shapes from HiveCombos.GetAll() for active names whose Resolve payload omits Slots
+				if type(hcMod.GetAll) == "function" then
+					local okAll, rawAll = pcall(hcMod.GetAll)
+					if okAll and type(rawAll) == "table" then
+						for _, def in ipairs(rawAll) do
+							if type(def) == "table" and type(def.Name) == "string" and type(def.Slots) == "table" then
+								local nn = _normComboStr(def.Name)
+								if byNorm[nn] then
+									local sk = _normalizeSlotShape(def.Slots, false)
+									if sk and not byShape[sk] then byShape[sk] = def.Name end
+									local bsk = _normalizeSlotShape(def.Slots, true)
+									if bsk and not byBeeShape[bsk] then byBeeShape[bsk] = def.Name end
+								end
+							end
+						end
+					end
+				end
+				table.sort(sigParts)
+				local newSig = table.concat(sigParts, "|")
+				if newSig ~= _hcActiveCache.sig then
+					_hcActiveCache.sig = newSig
+					_hcActiveCache.version += 1
+				end
+				_hcActiveCache.byNorm = byNorm
+				_hcActiveCache.byShape = byShape
+				_hcActiveCache.byBeeShape = byBeeShape
+				_hcActiveCache.count = cnt
+				return _hcActiveCache
+			end
+			local function _findNearbyRuneInst(pos)
+				if not pos then return nil end
+				local best, bestD = nil, 18
+				for _, fn in ipairs({"PlayerRunes", "Runes", "RuneAnomalies", "Anomalies"}) do
+					local fld = workspace:FindFirstChild(fn)
+					if fld then
+						for _, ch in ipairs(fld:GetChildren()) do
+							local cp = nil
+							pcall(function()
+								if ch:IsA("BasePart") then cp = ch.Position
+								elseif ch:IsA("Model") then cp = (ch.PrimaryPart and ch.PrimaryPart.Position) or ch:GetPivot().Position end
+							end)
+							if cp then
+								local d = (cp - pos).Magnitude
+								if d < bestD then bestD = d; best = ch end
+							end
+						end
+					end
+				end
+				return best
+			end
+			local function _extractRunePatternHints(entry, inst, pos)
+				local hints = { names = {}, shapes = {}, beeShapes = {}, direct = nil, foundAny = false }
+				local hcMod = _getHiveCombosMod and _getHiveCombosMod()
+				if hcMod then _ensureHcAllLoaded(hcMod) end
+				local visited = {}
+				local function _addNameIfKnown(str)
+					if type(str) ~= "string" or #str < 3 or #str > 64 then return end
+					local ns = _normComboStr(str)
+					if #ns < 3 then return end
+					if _hcAllNorm then
+						if _hcAllNorm[ns] then
+							hints.names[ns] = _hcAllNorm[ns]
+							hints.foundAny = true
+							return
+						end
+						for kn, origName in pairs(_hcAllNorm) do
+							if #kn >= 5 and string.find(ns, kn, 1, true) then
+								hints.names[kn] = origName
+								hints.foundAny = true
+							end
+						end
+					end
+				end
+				local function _scanTable(tbl, depth)
+					if type(tbl) ~= "table" or depth > 4 or visited[tbl] then return end
+					visited[tbl] = true
+					local sk = _normalizeSlotShape(tbl, false)
+					if sk then
+						hints.shapes[sk] = true
+						hints.foundAny = true
+						local bsk = _normalizeSlotShape(tbl, true)
+						if bsk then hints.beeShapes[bsk] = true end
+					end
+					for k, v in pairs(tbl) do
+						local kl = string.lower(tostring(k))
+						if type(v) == "string" then
+							if kl ~= "field" and kl ~= "location" and kl ~= "owner" and kl ~= "player" and kl ~= "userid" and kl ~= "username" then
+								_addNameIfKnown(v)
+							end
+						elseif type(v) == "table" then
+							_scanTable(v, depth + 1)
+						end
+					end
+				end
+				-- 1) Optional direct check via _RunesMod if game module exposes helpers
+				if _RunesMod then
+					local okH, _, _, rawHive = pcall(_readHiveCells)
+					for _, fnName in ipairs({"MatchesHive", "CanActivate", "IsMatch", "CheckCombo", "MatchesCombo"}) do
+						local fn = _RunesMod[fnName]
+						if type(fn) == "function" then
+							local okC, rC = pcall(fn, entry or inst, rawHive)
+							if okC and type(rC) == "boolean" then
+								hints.direct = rC
+								hints.foundAny = true
+								break
+							end
+						end
+					end
+					for _, fnName in ipairs({"GetCombo", "GetRequiredCombo", "GetShape", "GetPattern", "GetSlots"}) do
+						local fn = _RunesMod[fnName]
+						if type(fn) == "function" then
+							local okC, rC = pcall(fn, entry or inst)
+							if okC then
+								if type(rC) == "string" then _addNameIfKnown(rC)
+								elseif type(rC) == "table" then _scanTable(rC, 0) end
+							end
+						end
+					end
+				end
+				-- 2) Scan RuneEvent("List") payload recursively
+				if type(entry) == "table" then
+					_scanTable(entry, 0)
+				end
+				-- 3) Scan live rune Instance attributes, ValueBases, and BillboardGui/SurfaceGui labels
+				local tgt = inst
+				if not (tgt and typeof(tgt) == "Instance" and tgt.Parent) and pos then
+					tgt = _findNearbyRuneInst(pos)
+				end
+				if tgt and typeof(tgt) == "Instance" and tgt.Parent then
+					pcall(function()
+						for k, v in pairs(tgt:GetAttributes()) do
+							if type(v) == "string" then _addNameIfKnown(v) end
+						end
+						for _, d in ipairs(tgt:GetDescendants()) do
+							if d:IsA("StringValue") then
+								_addNameIfKnown(d.Value)
+							elseif (d:IsA("TextLabel") or d:IsA("TextButton")) and d.Visible then
+								local txt = tostring(d.Text or "")
+								if #txt >= 3 and #txt <= 80 then
+									_addNameIfKnown(txt)
+								end
+							end
+							for _, v in pairs(d:GetAttributes()) do
+								if type(v) == "string" then _addNameIfKnown(v) end
+							end
+						end
+					end)
+				end
+				return hints
+			end
+			local function _evalRuneComboMatch(info, activeCombos)
+				if not info or not activeCombos then return nil, nil end
+				local hints = info.comboHints
+				if not hints or not hints.foundAny then
+					hints = _extractRunePatternHints(nil, info.inst, info.pos)
+					if hints and hints.foundAny then
+						info.comboHints = hints
+					else
+						return nil, nil
+					end
+				end
+				if type(hints.direct) == "boolean" then
+					return hints.direct, hints.direct and "Hive" or nil
+				end
+				for nn, origName in pairs(hints.names) do
+					if activeCombos.byNorm[nn] then
+						return true, activeCombos.byNorm[nn] or origName
+					end
+				end
+				for bsk in pairs(hints.beeShapes) do
+					if activeCombos.byBeeShape[bsk] then
+						return true, activeCombos.byBeeShape[bsk]
+					end
+				end
+				for sk in pairs(hints.shapes) do
+					if activeCombos.byShape[sk] then
+						return true, activeCombos.byShape[sk]
+					end
+				end
+				return false, nil
+			end
+
 			local function _syncRuneBanner()
 				local allKept, visible, nowClk = _buildVisibleEntries()
+				local activeCombos = _getActiveHiveCombosCached()
+				for _, item in ipairs(allKept) do
+					local inf = item.info
+					if inf and (inf._hcVer ~= activeCombos.version or inf.comboMatched == nil) then
+						local mRes, mName = _evalRuneComboMatch(inf, activeCombos)
+						inf.comboMatched = mRes
+						inf.matchedCombo = mName
+						inf._hcVer = activeCombos.version
+						if mRes == true and mName then
+							local lgKey = tostring(inf.field or "") .. ":" .. tostring(mName)
+							if not _runeComboLogged[lgKey] then
+								_runeComboLogged[lgKey] = true
+								if t6 and t6.log then
+									t6.log(string.format("RUNE COMBO MATCH: %s -> %s", tostring(inf.field or "?"), tostring(mName)))
+								end
+							end
+						end
+					end
+				end
 				if runeStatusLbl and runeStatusLbl.Parent then
 					if #allKept == 0 then
 						runeStatusLbl.Text = "Runes: Not Ready"
@@ -59516,6 +60337,9 @@ do
 								local fn = tostring(item.info.field or "Unknown")
 								local kt = _runeKindTag(item.info.runeKind)
 								local fnDisp = kt and string.format("%s [%s]", fn, kt) or fn
+								if item.info.comboMatched == true then
+									fnDisp = fnDisp .. " ✓"
+								end
 								local rem = item.info.expiresClock and (item.info.expiresClock - nowClk) or nil
 								if rem then
 									table.insert(readyParts, string.format("%s (%s)", fnDisp, _formatRemaining(rem)))
@@ -59567,64 +60391,73 @@ do
 						card.AnchorPoint = Vector2.new(0, 0)
 						card.Position = UDim2.fromOffset(startX, startY)
 						card.Size = UDim2.fromOffset(_CARD_W, cardH)
-						card.BackgroundColor3 = Color3.fromRGB(24, 24, 34)
-						card.BackgroundTransparency = 0.02
+						card.BackgroundColor3 = Color3.fromRGB(20, 20, 28)
+						card.BackgroundTransparency = 0
 						card.BorderSizePixel = 0
+						card.ClipsDescendants = true
 						card.Active = true
 						card.Parent = sg
 						_runeCard = card
-						_makeCorner(card, 8)
-						_makeStroke(card, Color3.fromRGB(92, 74, 68), 0.18, 1)
+						_makeCorner(card, 6)
+						_makeStroke(card, Color3.fromRGB(68, 64, 92), 0.36, 1)
 
 						local rail = instanceNew("Frame")
 						rail.Name = "AccentRail"
 						rail.BackgroundColor3 = Color3.fromRGB(108, 69, 173)
 						rail.BorderSizePixel = 0
-						rail.Size = UDim2.fromOffset(0, 0)
-						rail.Visible = false
+						rail.Position = UDim2.fromOffset(0, 0)
+						rail.Size = UDim2.new(1, 0, 0, 2)
+						rail.ZIndex = 3
 						rail.Parent = card
-						_makeCorner(rail, 2)
 
 						local hdr = instanceNew("Frame")
 						hdr.Name = "DragHeader"
-						hdr.BackgroundTransparency = 1
+						hdr.BackgroundColor3 = Color3.fromRGB(28, 28, 38)
+						hdr.BorderSizePixel = 0
 						hdr.Position = UDim2.fromOffset(0, 0)
 						hdr.Size = UDim2.new(1, 0, 0, _HDR_H)
 						hdr.Active = true
 						hdr.Parent = card
 
+						local hdrSep = instanceNew("Frame")
+						hdrSep.BackgroundColor3 = Color3.fromRGB(68, 64, 92)
+						hdrSep.BackgroundTransparency = 0.45
+						hdrSep.BorderSizePixel = 0
+						hdrSep.Position = UDim2.new(0, 0, 1, -1)
+						hdrSep.Size = UDim2.new(1, 0, 0, 1)
+						hdrSep.Parent = hdr
+
 						local hdrGrip = instanceNew("TextLabel")
 						hdrGrip.BackgroundTransparency = 1
-						hdrGrip.Position = UDim2.fromOffset(10, 0)
-						hdrGrip.Size = UDim2.new(1, -40, 1, 0)
-						hdrGrip.Font = Enum.Font.GothamMedium
-						hdrGrip.TextSize = 10
+						hdrGrip.Position = UDim2.fromOffset(8, 1)
+						hdrGrip.Size = UDim2.new(1, -34, 1, -1)
+						hdrGrip.Font = Enum.Font.GothamBold
+						hdrGrip.TextSize = 12
 						hdrGrip.TextXAlignment = Enum.TextXAlignment.Left
-						hdrGrip.TextColor3 = Color3.fromRGB(162, 152, 178)
-						hdrGrip.Text = "⋮⋮  RUNES"
+						hdrGrip.TextColor3 = Color3.fromRGB(234, 234, 244)
+						hdrGrip.Text = "Runes"
 						hdrGrip.Parent = hdr
 
 						local closeBtn = instanceNew("TextButton")
 						closeBtn.Name = "CloseBtn"
-						closeBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 56)
+						closeBtn.BackgroundColor3 = Color3.fromRGB(48, 46, 66)
+						closeBtn.BackgroundTransparency = 1
 						closeBtn.BorderSizePixel = 0
-						closeBtn.Position = UDim2.new(1, -24, 0, 4)
-						closeBtn.Size = UDim2.fromOffset(18, 16)
-						closeBtn.Font = Enum.Font.GothamBold
-						closeBtn.TextSize = 11
+						closeBtn.Position = UDim2.new(1, -22, 0, 2)
+						closeBtn.Size = UDim2.fromOffset(20, 20)
+						closeBtn.Font = Enum.Font.GothamMedium
+						closeBtn.TextSize = 14
 						closeBtn.TextColor3 = Color3.fromRGB(212, 212, 228)
 						closeBtn.Text = "×"
 						closeBtn.ZIndex = 4
-						closeBtn.AutoButtonColor = true
+						closeBtn.AutoButtonColor = false
 						closeBtn.Parent = hdr
-						_makeCorner(closeBtn, 4)
-						_makeStroke(closeBtn, Color3.fromRGB(84, 68, 64), 0.35, 1)
 						closeBtn.MouseEnter:Connect(function()
-							closeBtn.BackgroundColor3 = Color3.fromRGB(108, 69, 173)
+							closeBtn.BackgroundTransparency = 0
 							closeBtn.TextColor3 = Color3.fromRGB(250, 244, 240)
 						end)
 						closeBtn.MouseLeave:Connect(function()
-							closeBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 56)
+							closeBtn.BackgroundTransparency = 1
 							closeBtn.TextColor3 = Color3.fromRGB(212, 212, 228)
 						end)
 						closeBtn.Activated:Connect(function()
@@ -59642,11 +60475,11 @@ do
 						listFrm.Name = "EventList"
 						listFrm.BackgroundTransparency = 1
 						listFrm.BorderSizePixel = 0
-						listFrm.Position = UDim2.fromOffset(10, _HDR_H)
-						listFrm.Size = UDim2.new(1, -18, 0, listH)
-						listFrm.ScrollBarThickness = 3
-						listFrm.ScrollBarImageColor3 = Color3.fromRGB(108, 69, 173)
-						listFrm.ScrollBarImageTransparency = 0.35
+						listFrm.Position = UDim2.fromOffset(0, _HDR_H)
+						listFrm.Size = UDim2.new(1, 0, 0, listH)
+						listFrm.ScrollBarThickness = 2
+						listFrm.ScrollBarImageColor3 = Color3.fromRGB(68, 64, 92)
+						listFrm.ScrollBarImageTransparency = 0.25
 						listFrm.CanvasSize = UDim2.fromOffset(0, totalCanvasH)
 						listFrm.ScrollingDirection = Enum.ScrollingDirection.Y
 						listFrm.ScrollingEnabled = (#visible > _MAX_ROWS_VISIBLE)
@@ -59657,7 +60490,7 @@ do
 						_attachDragHandlers(sg, card, {hdr, card})
 					else
 						_runeCard.Size = UDim2.fromOffset(_CARD_W, cardH)
-						_runeListFrame.Size = UDim2.new(1, -18, 0, listH)
+						_runeListFrame.Size = UDim2.new(1, 0, 0, listH)
 						_runeListFrame.CanvasSize = UDim2.fromOffset(0, totalCanvasH)
 						_runeListFrame.ScrollingEnabled = (#visible > _MAX_ROWS_VISIBLE)
 						_runeListFrame.Active = (#visible > _MAX_ROWS_VISIBLE)
@@ -59679,73 +60512,90 @@ do
 						if not (rowObj and rowObj.frame and rowObj.frame.Parent) then
 							local rf = instanceNew("Frame")
 							rf.Name = "EventRow"
-							rf.BackgroundColor3 = Color3.fromRGB(32, 30, 44)
-							rf.BackgroundTransparency = 0.15
+							rf.BackgroundTransparency = 1
 							rf.BorderSizePixel = 0
 							rf.Position = UDim2.fromOffset(0, yPos)
 							rf.Size = UDim2.new(1, 0, 0, _ROW_H)
 							rf.Parent = _runeListFrame
-							_makeCorner(rf, 5)
+
+							local div = instanceNew("Frame")
+							div.Name = "Divider"
+							div.BackgroundColor3 = Color3.fromRGB(68, 64, 92)
+							div.BackgroundTransparency = 0.72
+							div.BorderSizePixel = 0
+							div.Position = UDim2.fromOffset(8, 0)
+							div.Size = UDim2.new(1, -16, 0, 1)
+							div.Parent = rf
 
 							local fLbl = instanceNew("TextLabel")
 							fLbl.Name = "FieldName"
 							fLbl.BackgroundTransparency = 1
 							fLbl.Position = UDim2.fromOffset(8, 0)
-							fLbl.Size = UDim2.new(1, -104, 1, 0)
-							fLbl.Font = Enum.Font.GothamBold
-							fLbl.TextSize = 12
+							fLbl.Size = UDim2.new(1, -110, 1, 0)
+							fLbl.Font = Enum.Font.GothamMedium
+							fLbl.TextSize = 11
 							fLbl.TextXAlignment = Enum.TextXAlignment.Left
 							fLbl.TextTruncate = Enum.TextTruncate.AtEnd
-							fLbl.TextColor3 = Color3.fromRGB(244, 244, 252)
+							fLbl.TextColor3 = Color3.fromRGB(230, 224, 220)
 							fLbl.Parent = rf
 
 							local tLbl = instanceNew("TextLabel")
 							tLbl.Name = "TimeLeft"
 							tLbl.BackgroundTransparency = 1
-							tLbl.Position = UDim2.new(1, -96, 0, 0)
-							tLbl.Size = UDim2.fromOffset(88, _ROW_H)
-							tLbl.Font = Enum.Font.GothamBold
+							tLbl.Position = UDim2.new(1, -104, 0, 0)
+							tLbl.Size = UDim2.fromOffset(96, _ROW_H)
+							tLbl.Font = Enum.Font.GothamMedium
 							tLbl.TextSize = 11
+							tLbl.RichText = true
 							tLbl.TextXAlignment = Enum.TextXAlignment.Right
-							tLbl.TextColor3 = Color3.fromRGB(168, 232, 184)
+							tLbl.TextColor3 = Color3.fromRGB(130, 210, 155)
 							tLbl.Parent = rf
 
-							rowObj = {frame = rf, fieldLbl = fLbl, timeLbl = tLbl}
+							rowObj = {frame = rf, div = div, fieldLbl = fLbl, timeLbl = tLbl}
 							_runeRowPool[rk] = rowObj
 						else
 							rowObj.frame.Position = UDim2.fromOffset(0, yPos)
+							rowObj.fieldLbl.Size = UDim2.new(1, -110, 1, 0)
+							rowObj.timeLbl.Position = UDim2.new(1, -104, 0, 0)
+							rowObj.timeLbl.Size = UDim2.fromOffset(96, _ROW_H)
+							rowObj.timeLbl.RichText = true
 						end
+						if rowObj.div then rowObj.div.Visible = (idx > 1) end
 						local isReadyRow = (item.info.isReady ~= false)
 						local fNameStr = tostring(item.info.field or "Unknown")
 						local kTag = _runeKindTag(item.info.runeKind)
 						local prefix = kTag and string.format("%s [%s]", fNameStr, kTag) or fNameStr
+						local matchPrefix = (item.info.comboMatched == true)
+							and '<font color="#58E88E"><b>✓</b></font> '
+							or '<font color="#F06A6A"><b>×</b></font> '
 						local rem = item.info.expiresClock and (item.info.expiresClock - nowClk) or nil
 						local cdRem = (not isReadyRow and item.info.sleepOverrideUntil) and (item.info.sleepOverrideUntil - nowClk) or item.info.cdLeft
 						if not isReadyRow and cdRem ~= nil and cdRem > 0 then
-							rowObj.fieldLbl.Text = string.format("%s • %s", prefix, _formatRemaining(cdRem))
+							rowObj.fieldLbl.Text = string.format("%s · %s", prefix, _formatRemaining(cdRem))
 						elseif rem ~= nil and rem > 0 then
-							rowObj.fieldLbl.Text = string.format("%s • %s", prefix, _formatRemaining(rem))
+							rowObj.fieldLbl.Text = string.format("%s · %s", prefix, _formatRemaining(rem))
 						else
 							rowObj.fieldLbl.Text = prefix
 						end
+						rowObj.fieldLbl.TextColor3 = (item.info.comboMatched == true) and Color3.fromRGB(165, 232, 185) or Color3.fromRGB(230, 224, 220)
 						if isReadyRow then
 							if item.info.runeKind == "temp" then
-								rowObj.timeLbl.Text = "Ready (15m)"
-								rowObj.timeLbl.TextColor3 = Color3.fromRGB(110, 224, 255)
+								rowObj.timeLbl.Text = matchPrefix .. "Ready (15m)"
+								rowObj.timeLbl.TextColor3 = Color3.fromRGB(120, 195, 225)
 							elseif item.info.runeKind == "perm" then
-								rowObj.timeLbl.Text = "Ready (2h)"
-								rowObj.timeLbl.TextColor3 = Color3.fromRGB(122, 244, 178)
+								rowObj.timeLbl.Text = matchPrefix .. "Ready (2h)"
+								rowObj.timeLbl.TextColor3 = Color3.fromRGB(130, 210, 155)
 							else
-								rowObj.timeLbl.Text = "Ready"
-								rowObj.timeLbl.TextColor3 = Color3.fromRGB(122, 244, 178)
+								rowObj.timeLbl.Text = matchPrefix .. "Ready"
+								rowObj.timeLbl.TextColor3 = Color3.fromRGB(130, 210, 155)
 							end
 						else
 							if item.info.runeKind == "perm" then
-								rowObj.timeLbl.Text = "CD (2h)"
+								rowObj.timeLbl.Text = matchPrefix .. "CD (2h)"
 							else
-								rowObj.timeLbl.Text = "Not Ready"
+								rowObj.timeLbl.Text = matchPrefix .. "Not Ready"
 							end
-							rowObj.timeLbl.TextColor3 = Color3.fromRGB(246, 128, 128)
+							rowObj.timeLbl.TextColor3 = Color3.fromRGB(220, 120, 120)
 						end
 					end
 					for rk, rowObj in pairs(_runeRowPool) do
@@ -59779,28 +60629,42 @@ do
 				local loc, pos = _resolveRuneLocation(obj.Name, obj, nil)
 				if not loc then return false end
 				local nowClk = os.clock()
-				local exp = _extractExpiresClock(nil, obj, nowClk, _serverNow())
+				local nowEpoch = _serverNow()
+				local exp = _extractExpiresClock(nil, obj, nowClk, nowEpoch)
 				if exp == 0 or (exp and exp <= nowClk) then return false end
-				local onCd = _isInstOnCooldown(obj, pos)
-				local tmSleep, tmSecs = _hasPlayerTimerNear(pos, loc)
+				local guiSecs, guiIsCd, guiIsWin = _readRuneOwnGuiState(obj)
+				if guiIsWin and guiSecs and not exp then
+					exp = nowClk + guiSecs
+				end
+				local rKind = _classifyRuneKind(nil, obj, loc, pos, exp, guiIsCd and guiSecs or nil, nowClk, nowEpoch)
+				if guiIsWin and not guiIsCd then rKind = "temp" end
+				local isTemp = (rKind == "temp")
+				local onCd = guiIsCd or _isInstOnCooldown(obj, pos, loc, isTemp)
+				local tmSleep, tmSecs = false, nil
+				if not isTemp then
+					tmSleep, tmSecs = _hasPlayerTimerNear(pos, loc)
+				end
+				local cdRem = (guiIsCd and guiSecs) or (tmSleep and tmSecs) or 0
 				local isReady = (not onCd) and (not tmSleep)
 				local sleepUntil = nil
-				if tmSleep and tmSecs and tmSecs > 0 then
-					sleepUntil = nowClk + tmSecs
+				if not isReady and cdRem and cdRem > 0 then
+					sleepUntil = nowClk + cdRem
 				end
-				local rKind = _classifyRuneKind(nil, obj, loc, pos, exp, tmSecs, nowClk, _serverNow())
 				if not rKind and (onCd or tmSleep) then rKind = "perm" end
 				_activeRunes[obj] = {
-					field = loc, pos = pos, spawnedAt = nowClk, expiresClock = exp,
-					isReady = isReady, cdLeft = tmSecs or 0, sleepOverrideUntil = sleepUntil,
-					runeKind = rKind,
+					field = loc, pos = pos, spawnedAt = nowClk, expiresClock = isReady and exp or nil,
+					isReady = isReady, cdLeft = isReady and 0 or cdRem, sleepOverrideUntil = sleepUntil,
+					runeKind = rKind, inst = obj,
+					comboHints = _extractRunePatternHints(nil, obj, pos),
 					isText = false, fromList = false
 				}
 				local sKey = "txt_rune:" .. string.lower(tostring(loc))
 				if _activeRunes[sKey] then _activeRunes[sKey] = nil; _runeDismissedStr[sKey] = nil end
 				if isReady then
-					if t6 and t6.status then t6.status(nil, "RUNE READY: " .. loc) end
-					if t6 and t6.log then t6.log("RUNE READY: " .. loc) end
+					local kt = _runeKindTag(rKind)
+					local tag = kt and (" [" .. kt .. "]") or ""
+					if t6 and t6.status then t6.status(nil, "RUNE READY: " .. loc .. tag) end
+					if t6 and t6.log then t6.log("RUNE READY: " .. loc .. tag) end
 				end
 				return true
 			end
@@ -59916,6 +60780,7 @@ do
 				return keys
 			end
 			local _RUNE_CD_FILE = "atlas1/rune_cds.json"
+			local _RUNE_CD_VERSION = 2
 			local function _savePersistedRuneCds()
 				pcall(function()
 					if type(writefile) ~= "function" then return end
@@ -59936,17 +60801,18 @@ do
 							kindsOut[mk] = kd
 						end
 					end
-					writefile(_RUNE_CD_FILE, HttpService:JSONEncode({ cds = cdsOut, kinds = kindsOut }))
+					writefile(_RUNE_CD_FILE, HttpService:JSONEncode({ version = _RUNE_CD_VERSION, cds = cdsOut, kinds = kindsOut }))
 				end)
 			end
 			pcall(function()
 				if type(isfile) == "function" and type(readfile) == "function" and isfile(_RUNE_CD_FILE) then
 					local raw = readfile(_RUNE_CD_FILE)
 					local decoded = HttpService:JSONDecode(raw)
-					if type(decoded) == "table" then
+					-- Discard v1 cache entries that may contain fake 2h cooldowns created before timer-text classification fix
+					if type(decoded) == "table" and decoded.version == _RUNE_CD_VERSION then
 						local nowClk = os.clock()
 						local nowEp = _serverNow()
-						local cdsTbl = (type(decoded.cds) == "table") and decoded.cds or decoded
+						local cdsTbl = (type(decoded.cds) == "table") and decoded.cds or {}
 						for mk, rec in pairs(cdsTbl) do
 							if type(rec) == "table" and type(rec.untilEpoch) == "number" and rec.untilEpoch > nowEp then
 								_runeSleepMemory[mk] = {
@@ -59964,6 +60830,8 @@ do
 								end
 							end
 						end
+					elseif type(writefile) == "function" then
+						writefile(_RUNE_CD_FILE, HttpService:JSONEncode({ version = _RUNE_CD_VERSION, cds = {}, kinds = {} }))
 					end
 				end
 			end)
@@ -60066,17 +60934,20 @@ do
 				local seenKeys = {}
 				local blockedPos = {}
 				local permFieldsInList = {}
+				local fieldEntryCount = {}
 				for _, entry in ipairs(list) do
 					if type(entry) == "table" then
 						local pPre = _extractPosFromPayload(entry)
 						if pPre then
 							local lPre = _resolveRuneLocation(entry.Field or entry.Location, nil, pPre)
 							if lPre then
+								local flPre = string.lower(lPre)
+								fieldEntryCount[flPre] = (fieldEntryCount[flPre] or 0) + 1
 								local actPre, expPre, cdPre = _isEntryActivatable(entry, pPre, nowClk, nowEpoch, lPre)
 								local kdPre = _classifyRuneKind(entry, nil, lPre, pPre, expPre, cdPre, nowClk, nowEpoch)
 									or _getKnownRuneKind(entry.ID, pPre)
 								if (not actPre) or kdPre == "perm" then
-									permFieldsInList[string.lower(lPre)] = true
+									permFieldsInList[flPre] = true
 								end
 							end
 						end
@@ -60126,9 +60997,8 @@ do
 										end
 									end
 								end
-								-- If an activatable rune has no cooldown/sleep metadata and shares a field with a 2h perm rune,
-								-- treat it as a temporary 15m spawning rune and give it a local 900s fallback timer until server expiry arrives.
-								if not runeKind and permFieldsInList[flLow] then
+								-- Only infer temporary 15m rune when 2+ entries coexist in the same field alongside a perm rune.
+								if not runeKind and permFieldsInList[flLow] and (fieldEntryCount[flLow] or 0) >= 2 then
 									runeKind = "temp"
 									if not expiresClock then
 										expiresClock = _recordRuneWindow(entry.ID, pos, loc, 900, nowClk, nowEpoch)
@@ -60168,6 +61038,7 @@ do
 										field = loc, pos = pos, spawnedAt = nowClk,
 										expiresClock = expiresClock, cdLeft = cdLeft,
 										sleepOverrideUntil = memUntil, runeKind = runeKind,
+										comboHints = _extractRunePatternHints(entry, nil, pos),
 										isReady = activatable, isText = true, fromList = true, id = entry.ID
 									}
 									if activatable then
@@ -60219,6 +61090,11 @@ do
 									cur.spawnedAt = nowClk
 									cur.expiresClock = expiresClock
 									cur.fromList = true
+									local freshHints = _extractRunePatternHints(entry, nil, pos)
+									if freshHints and freshHints.foundAny then
+										cur.comboHints = freshHints
+										cur._hcVer = -1
+									end
 								end
 							end
 						end
@@ -60526,9 +61402,9 @@ do
 					table.insert(parts, "Timers=" .. tostring(#(timersList or {})))
 					if timersList and #timersList > 0 then
 						local tPrev = {}
-						for i = 1, math.min(#timersList, 4) do
+						for i = 1, math.min(#timersList, 5) do
 							local ti = timersList[i]
-							table.insert(tPrev, string.format("%s:%s(%s)", tostring(ti.field or ti.name), tostring(ti.runeKind or "?"), tostring(ti.secs or "?")))
+							table.insert(tPrev, string.format("%s:%s(cd=%s,s=%s,txt=%s)", tostring(ti.field or ti.name), tostring(ti.runeKind or "?"), tostring(ti.isCooldown), tostring(ti.secs or "?"), tostring(ti.text or "")))
 						end
 						table.insert(parts, "TInfo=[" .. table.concat(tPrev, " | ") .. "]")
 					end
@@ -60572,9 +61448,8 @@ do
 							end
 						end
 						local hrpPos = (HumanoidRootPart and typeof(HumanoidRootPart.Position) == "Vector3") and HumanoidRootPart.Position or nil
-						-- Source 2: live PlayerRuneTimers entries
-						-- Match each timer to its SINGLE closest rune (never stamp 1 timer onto multiple runes in a field!)
-						-- Never overwrite a longer sleep-banner countdown (e.g. 49:44) with a shorter world timer (e.g. 9:25).
+						-- Source 2: live PlayerRuneTimers entries (separated keys: rune_cd: for 2h CD vs rune_tm_temp: for 15m window!)
+						-- Never let a 15m temp window timer (<= 960s) be turned into a 2h CD by sleep memory in the same field!
 						local timersList = runeOn and _scanAllPlayerRuneTimers() or {}
 						if runeOn and #timersList > 0 then
 							for _, ti in ipairs(timersList) do
@@ -60583,13 +61458,12 @@ do
 									tField = _nearestLandmark(ti.pos)
 								end
 								if tField then
-									local bestRuneKey, bestRuneDist = nil, math.huge
-									local fieldMatches = {}
-									for rk, info in pairs(_activeRunes) do
-										if info then
-											-- Never let a 2h cooldown timer overwrite a temporary 15m rune in the same field!
-											local skipTempForCd = (ti.isCooldown == true) and (info.runeKind == "temp")
-											if not skipTempForCd then
+									local tFlLow = string.lower(tField)
+									if ti.isCooldown == true then
+										local bestRuneKey, bestRuneDist = nil, math.huge
+										local fieldMatches = {}
+										for rk, info in pairs(_activeRunes) do
+											if info and info.runeKind ~= "temp" then
 												if ti.pos and info.pos then
 													local d = (ti.pos - info.pos).Magnitude
 													if d < 35 and d < bestRuneDist then
@@ -60597,32 +61471,22 @@ do
 														bestRuneKey = rk
 													end
 												end
-												if info.field and string.lower(info.field) == string.lower(tField) then
+												if info.field and string.lower(info.field) == tFlLow then
 													table.insert(fieldMatches, rk)
 												end
 											end
 										end
-									end
-									if not bestRuneKey and #fieldMatches == 1 then
-										bestRuneKey = fieldMatches[1]
-									end
-									local targetInfo = bestRuneKey and _activeRunes[bestRuneKey] or nil
-									if targetInfo and ti.isCooldown == true and targetInfo.runeKind == "temp" then
-										targetInfo = nil
-									end
-									local hasSleepMem = targetInfo and (_getRuneSleepLeft(targetInfo.id, targetInfo.pos, targetInfo.field, nowLoop, nowEpochLoop) ~= nil)
-										or (_getRuneSleepLeft(nil, ti.pos, tField, nowLoop, nowEpochLoop) ~= nil)
-									local treatAsCd = (ti.isCooldown == true) or hasSleepMem
-									if treatAsCd then
+										if not bestRuneKey and #fieldMatches == 1 then
+											bestRuneKey = fieldMatches[1]
+										end
+										local targetInfo = bestRuneKey and _activeRunes[bestRuneKey] or nil
 										local existingMemUntil = targetInfo and _getRuneSleepLeft(targetInfo.id, targetInfo.pos, targetInfo.field, nowLoop, nowEpochLoop)
 											or _getRuneSleepLeft(nil, ti.pos, tField, nowLoop, nowEpochLoop)
 										local uClk = existingMemUntil
 										if ti.secs and ti.secs > 0 then
 											uClk = _recordRuneSleep(targetInfo and targetInfo.id or nil, targetInfo and targetInfo.pos or ti.pos, tField, ti.secs, nowLoop, nowEpochLoop, "perm")
-										elseif not uClk then
-											uClk = _recordRuneSleep(targetInfo and targetInfo.id or nil, targetInfo and targetInfo.pos or ti.pos, tField, 7200, nowLoop, nowEpochLoop, "perm")
 										end
-										local cdDur = uClk and math.max(0, uClk - nowLoop) or ((ti.secs and ti.secs > 0) and ti.secs or 7200)
+										local cdDur = uClk and math.max(0, uClk - nowLoop) or (ti.secs or 0)
 										if targetInfo then
 											if targetInfo.isReady ~= false then targetInfo.isReady = false; changed = true end
 											if targetInfo.runeKind ~= "perm" then targetInfo.runeKind = "perm"; changed = true end
@@ -60630,15 +61494,13 @@ do
 											if uClk and (not targetInfo.sleepOverrideUntil or uClk > targetInfo.sleepOverrideUntil) then
 												targetInfo.sleepOverrideUntil = uClk
 											end
-											if targetInfo.sleepOverrideUntil then
-												local remT = targetInfo.sleepOverrideUntil - nowLoop
-												if math.floor(targetInfo.cdLeft or 0) ~= math.floor(remT) then targetInfo.cdLeft = remT; changed = true end
-											end
+											local remT = targetInfo.sleepOverrideUntil and (targetInfo.sleepOverrideUntil - nowLoop) or cdDur
+											if math.floor(targetInfo.cdLeft or 0) ~= math.floor(remT) then targetInfo.cdLeft = remT; changed = true end
 										else
-											local tKey = "rune_tm:" .. string.lower(tField)
-											local curT = _activeRunes[tKey]
-											if not curT then
-												_activeRunes[tKey] = {
+											local cKey = "rune_cd:" .. tFlLow
+											local curC = _activeRunes[cKey]
+											if not curC then
+												_activeRunes[cKey] = {
 													field = tField, pos = ti.pos, spawnedAt = nowLoop,
 													isReady = false, runeKind = "perm", cdLeft = cdDur,
 													sleepOverrideUntil = uClk,
@@ -60646,51 +61508,55 @@ do
 												}
 												changed = true
 											else
-												curT.spawnedAt = nowLoop
-												curT.isReady = false
-												curT.runeKind = "perm"
-												curT.expiresClock = nil
-												if uClk and (not curT.sleepOverrideUntil or uClk > curT.sleepOverrideUntil) then
-													curT.sleepOverrideUntil = uClk
+												curC.spawnedAt = nowLoop
+												curC.isReady = false
+												curC.runeKind = "perm"
+												curC.expiresClock = nil
+												if uClk and (not curC.sleepOverrideUntil or uClk > curC.sleepOverrideUntil) then
+													curC.sleepOverrideUntil = uClk
 												end
-												if curT.sleepOverrideUntil then
-													local remT = curT.sleepOverrideUntil - nowLoop
-													if math.floor(curT.cdLeft or 0) ~= math.floor(remT) then curT.cdLeft = remT; changed = true end
+												local remT = curC.sleepOverrideUntil and (curC.sleepOverrideUntil - nowLoop) or cdDur
+												if math.floor(curC.cdLeft or 0) ~= math.floor(remT) then curC.cdLeft = remT; changed = true end
+											end
+										end
+									elseif ti.isWindow == true then
+										-- Active 15m temporary rune window (e.g. "7:35" ticking down -> ALWAYS Ready (15m)!)
+										local wSecs = ti.secs
+										local wClk = wSecs and _recordRuneWindow(nil, ti.pos, tField, wSecs, nowLoop, nowEpochLoop) or nil
+										local tempTarget = nil
+										for _, info in pairs(_activeRunes) do
+											if info and info.field and string.lower(info.field) == tFlLow then
+												if info.runeKind == "temp" and info.isReady ~= false then
+													tempTarget = info
+													break
 												end
 											end
 										end
-									else
-										-- Activation window remaining (e.g. 15m temporary rune ticking down!)
-										local wKind = ti.runeKind or ((ti.secs and ti.secs <= 960) and "temp" or nil)
-										local wClk = ti.secs and _recordRuneWindow(targetInfo and targetInfo.id or nil, targetInfo and targetInfo.pos or ti.pos, tField, ti.secs, nowLoop, nowEpochLoop) or nil
-										if targetInfo then
-											if not targetInfo.sleepOverrideUntil then
-												if targetInfo.isReady ~= true then targetInfo.isReady = true; changed = true end
-												if wKind and targetInfo.runeKind ~= wKind then targetInfo.runeKind = wKind; changed = true end
-												if wClk and math.floor(targetInfo.expiresClock or 0) ~= math.floor(wClk) then
-													targetInfo.expiresClock = wClk
-													changed = true
-												end
+										if tempTarget then
+											tempTarget.spawnedAt = nowLoop
+											if tempTarget.isReady ~= true then tempTarget.isReady = true; changed = true end
+											if tempTarget.runeKind ~= "temp" then tempTarget.runeKind = "temp"; changed = true end
+											if wClk and math.floor(tempTarget.expiresClock or 0) ~= math.floor(wClk) then
+												tempTarget.expiresClock = wClk
+												changed = true
 											end
 										else
-											local tKey = "rune_tm:" .. string.lower(tField)
-											local curT = _activeRunes[tKey]
-											if not curT then
-												_activeRunes[tKey] = {
+											local wKey = "rune_tm_temp:" .. tFlLow
+											local curW = _activeRunes[wKey]
+											if not curW then
+												_activeRunes[wKey] = {
 													field = tField, pos = ti.pos, spawnedAt = nowLoop,
-													isReady = true, runeKind = wKind, expiresClock = wClk, cdLeft = 0,
+													isReady = true, runeKind = "temp", expiresClock = wClk, cdLeft = 0,
 													isText = true, isTimerBacked = true, keepWithList = true
 												}
 												changed = true
 											else
-												curT.spawnedAt = nowLoop
-												if not curT.sleepOverrideUntil then
-													if curT.isReady ~= true then curT.isReady = true; changed = true end
-													if wKind and curT.runeKind ~= wKind then curT.runeKind = wKind; changed = true end
-													if wClk and math.floor(curT.expiresClock or 0) ~= math.floor(wClk) then
-														curT.expiresClock = wClk
-														changed = true
-													end
+												curW.spawnedAt = nowLoop
+												curW.isReady = true
+												curW.runeKind = "temp"
+												if wClk and math.floor(curW.expiresClock or 0) ~= math.floor(wClk) then
+													curW.expiresClock = wClk
+													changed = true
 												end
 											end
 										end
@@ -60741,33 +61607,57 @@ do
 						if lastListRes ~= nil or #timersList > 0 then
 							_logRuneDiagnostics(lastListRes, timersList)
 						end
-						-- Source 4 (GUI-independent): Sync persisted 2h cooldown memory & workspace non-GUI metadata
+						-- Source 4: Sync persisted 2h cooldown memory, workspace metadata & live rune billboards
 						for inst, info in pairs(_activeRunes) do
 							if info then
-								local wsSleep, wsSecs = _findWorkspaceSleepInfo(info.pos, info.field)
-								if wsSleep then
-									local uClk = _getRuneSleepLeft(info.id, info.pos, info.field, nowLoop, nowEpochLoop)
-									if wsSecs and wsSecs > 0 then
-										uClk = _recordRuneSleep(info.id, info.pos, info.field, wsSecs, nowLoop, nowEpochLoop, "perm")
-									elseif not uClk then
-										uClk = _recordRuneSleep(info.id, info.pos, info.field, 7200, nowLoop, nowEpochLoop, "perm")
+								if typeof(inst) == "Instance" and inst.Parent then
+									local gSecs, gIsCd, gIsWin = _readRuneOwnGuiState(inst)
+									if gIsCd then
+										info.isReady = false
+										info.runeKind = "perm"
+										info.expiresClock = nil
+										if gSecs and gSecs > 0 then
+											local uClk = _recordRuneSleep(info.id, info.pos, info.field, gSecs, nowLoop, nowEpochLoop, "perm")
+											info.sleepOverrideUntil = uClk
+											info.cdLeft = uClk - nowLoop
+										end
+										changed = true
+									elseif gIsWin and gSecs and gSecs > 0 then
+										info.isReady = true
+										info.runeKind = "temp"
+										local wClk = nowLoop + gSecs
+										if math.floor(info.expiresClock or 0) ~= math.floor(wClk) then
+											info.expiresClock = wClk
+											changed = true
+										end
 									end
-									if info.isReady ~= false then info.isReady = false; changed = true end
-									if info.runeKind ~= "perm" then info.runeKind = "perm"; changed = true end
-									info.sleepOverrideUntil = uClk
-									local remW = uClk - nowLoop
-									if math.floor(info.cdLeft or 0) ~= math.floor(remW) then info.cdLeft = remW; changed = true end
-								else
-									local memUntil, memLeft = _getRuneSleepLeft(info.id, info.pos, info.field, nowLoop, nowEpochLoop)
-									if memUntil then
+								end
+								if info.runeKind ~= "temp" then
+									local wsSleep, wsSecs = _findWorkspaceSleepInfo(info.pos, info.field)
+									if wsSleep then
+										local uClk = _getRuneSleepLeft(info.id, info.pos, info.field, nowLoop, nowEpochLoop)
+										if wsSecs and wsSecs > 0 then
+											uClk = _recordRuneSleep(info.id, info.pos, info.field, wsSecs, nowLoop, nowEpochLoop, "perm")
+										end
 										if info.isReady ~= false then info.isReady = false; changed = true end
 										if info.runeKind ~= "perm" then info.runeKind = "perm"; changed = true end
-										info.sleepOverrideUntil = memUntil
-										if math.floor(info.cdLeft or 0) ~= math.floor(memLeft) then info.cdLeft = memLeft; changed = true end
-									elseif info.sleepOverrideUntil and nowLoop >= info.sleepOverrideUntil then
-										info.sleepOverrideUntil = nil
-										info.cdLeft = 0
-										if info.isReady == false then info.isReady = true; changed = true end
+										if uClk then
+											info.sleepOverrideUntil = uClk
+											local remW = uClk - nowLoop
+											if math.floor(info.cdLeft or 0) ~= math.floor(remW) then info.cdLeft = remW; changed = true end
+										end
+									else
+										local memUntil, memLeft = _getRuneSleepLeft(info.id, info.pos, info.field, nowLoop, nowEpochLoop)
+										if memUntil then
+											if info.isReady ~= false then info.isReady = false; changed = true end
+											if info.runeKind ~= "perm" then info.runeKind = "perm"; changed = true end
+											info.sleepOverrideUntil = memUntil
+											if math.floor(info.cdLeft or 0) ~= math.floor(memLeft) then info.cdLeft = memLeft; changed = true end
+										elseif info.sleepOverrideUntil and nowLoop >= info.sleepOverrideUntil then
+											info.sleepOverrideUntil = nil
+											info.cdLeft = 0
+											if info.isReady == false then info.isReady = true; changed = true end
+										end
 									end
 								end
 							end
@@ -65651,7 +66541,7 @@ do
 		combat2.mobESP = false
 		-- Smart Dodge tab removed: dodging is built-in & automatic per boss/mob profile
 		combat2.smartdodge = true
-		combat2.smartdodgejump = true
+		combat2.smartdodgejump = false
 		combat2.safecbtokens = true
 		if combat2.safecbextend == nil then combat2.safecbextend = true end
 		if combat2.safecbwarnsec == nil then combat2.safecbwarnsec = 4.0 end
@@ -66980,6 +67870,7 @@ do
 						end
 					end
 				end
+				if _G._AtlasRefreshPlanterFarmFields then pcall(_G._AtlasRefreshPlanterFarmFields) end
 				for i_ = n99, 3 do
 					local card = _planterCards[i_]
 					if card then
@@ -67120,12 +68011,68 @@ do
 		Width = 250,
 		Tooltip = "Chooses which field with a growing planter to farm in when Farm In Field is enabled."
 	})
-	nectar.farmfields = v3820("Farm Fields", Nectar, t13, true, t3.planters, nectar2, "farmfields", {
-		Field = true,
+	local _farmFieldIconMap = {}
+	nectar.farmfields = v3820("Farm Fields", Nectar, {}, nil, t3.planters, nectar2, "farmfields", {
 		Multiple = true,
 		Width = 250,
-		Tooltip = "Restrict Farm In Field to only these specific fields (leave empty for all fields with growing planters)."
+		IconMap = _farmFieldIconMap,
+		Tooltip = "Shows only the 3 active planters currently on fields (planter icon + field). Leave empty to farm any planted field."
 	})
+	local _farmFieldsSig = nil
+	local function _refreshFarmFieldsDropdown()
+		if not (nectar.farmfields and nectar.farmfields.Instance and nectar.farmfields.Instance.Parent) then return end
+		local entries, seen = {}, {}
+		local okUp, plist = pcall(debug.getupvalue, CheckForNearbyHarvestablePlanters, 1)
+		if okUp and type(plist) == "table" then
+			for _, v in ipairs(plist) do
+				if #entries >= 3 then break end
+				if v and v.IsMine and v.Active ~= false and not v.Collected and (not v.PotModel or v.PotModel.Parent) then
+					local fld = v.Pos and v67(v.Pos) or nil
+					if fld and fld ~= "?" and not seen[fld] then
+						seen[fld] = true
+						local pName = (v.PotModel and v.PotModel.Name) or v.Type or ""
+						local pImg = _planterIcon(pName) or _planterIcon(v.Type) or ""
+						table.insert(entries, { field = fld, icon = pImg, pName = pName })
+					end
+				end
+			end
+		end
+		local sigParts = {}
+		for _, e in ipairs(entries) do
+			table.insert(sigParts, e.field .. "|" .. e.icon .. "|" .. e.pName)
+		end
+		local sig = table.concat(sigParts, ";")
+		if sig == _farmFieldsSig then return end
+		_farmFieldsSig = sig
+		local wasOpen = nectar.farmfields.Open == true
+		table.clear(_farmFieldIconMap)
+		t5.RemoveAllDropdownItems(nectar.farmfields)
+		for _, e in ipairs(entries) do
+			if e.icon ~= "" then
+				_farmFieldIconMap[e.field] = e.icon
+			end
+			t5.AddDropdownItem(nectar.farmfields, Nectar, e.field)
+		end
+		if type(nectar2.farmfields) == "table" then
+			t5.SetDropdown(nectar.farmfields, nectar2.farmfields)
+		end
+		if wasOpen then
+			if #entries > 0 then
+				t5.ToggleDropdown(nectar.farmfields, Nectar, true)
+			else
+				t5.ToggleDropdown(nectar.farmfields, Nectar, false)
+			end
+		end
+	end
+	_G._AtlasRefreshPlanterFarmFields = _refreshFarmFieldsDropdown
+	if nectar.farmfields and nectar.farmfields.Button then
+		nectar.farmfields.Button.MouseButton1Down:Connect(function()
+			pcall(_refreshFarmFieldsDropdown)
+		end)
+	end
+	task.defer(function()
+		pcall(_refreshFarmFieldsDropdown)
+	end)
 	nectar.ignoresmoking = v3818("Don't Harvest Smoking", Nectar, t3.planters, nectar2, "ignoresmoking")
 	local function _fmt15m(hrs)
 		local totalMin = math.max(0, math.floor((tonumber(hrs) or 0) * 60 + 0.5))
@@ -68787,6 +69734,1276 @@ do
 		u43("Wind Shrine Favour", "Favour: " .. favour and v48(favour) or 0)
 	end)
 end
+-- ===== Badge Shiver Farmer (Toys tab) =====
+do
+	local _SHIVER_FILE = "atlas1/badge_shivers.json"
+	if toys2.shiverfarm == nil then toys2.shiverfarm = false end
+
+	-- Master Badge Shiver catalog using actual verified script Roblox assets (t211 + _G.AtlasBoostIcons)
+	local _fieldIcon = function(fieldName)
+		return (t211 and t211[fieldName]) or nil
+	end
+	local _SHIVERS = {
+		-- Verified combo Master Badge Shivers
+		{
+			id = "combo_sun_bam",
+			icon = _fieldIcon("Sunflower Field"),
+			icon2 = _fieldIcon("Bamboo Field"),
+			label = "Sunflower + Bamboo",
+			badges = {"Sunflower", "Bamboo"},
+			reqTier = 4,
+			donations = {
+				{ item = "SunflowerSeed", amount = 500 },
+				{ item = "Blueberry",     amount = 500 },
+				{ item = "FieldDice",     amount = 10  },
+			},
+			rewards = {
+				{ item = "StarJelly",  amount = 1 },
+				{ item = "Glitter",    amount = 3 },
+				{ item = "JellyBeans", amount = 10 },
+			},
+		},
+		{
+			id = "combo_str_pine",
+			icon = _fieldIcon("Strawberry Field"),
+			icon2 = _fieldIcon("Pine Tree Forest"),
+			label = "Strawberry + Pine Tree",
+			badges = {"Strawberry", "Pine Tree"},
+			reqTier = 4,
+			donations = {
+				{ item = "Strawberry",    amount = 500 },
+				{ item = "BlueExtract",   amount = 5   },
+				{ item = "FieldDice",     amount = 10  },
+			},
+			rewards = {
+				{ item = "StarJelly",      amount = 1 },
+				{ item = "Micro-Converter", amount = 6 },
+				{ item = "MagicBean",      amount = 5 },
+			},
+		},
+		{
+			id = "combo_bam_cac",
+			icon = _fieldIcon("Bamboo Field"),
+			icon2 = _fieldIcon("Cactus Field"),
+			label = "Bamboo + Cactus",
+			badges = {"Bamboo", "Cactus"},
+			reqTier = 4,
+			donations = {
+				{ item = "Blueberry",     amount = 500  },
+				{ item = "Treat",         amount = 1000 },
+				{ item = "FieldDice",     amount = 10   },
+			},
+			rewards = {
+				{ item = "StarJelly", amount = 1 },
+				{ item = "MagicBean", amount = 5 },
+				{ item = "Treat",     amount = 5000 },
+			},
+		},
+		-- Single-field Master Badge Shivers
+		{
+			id = "f_sunflower",
+			icon = _fieldIcon("Sunflower Field"),
+			label = "Sunflower Master",
+			badges = {"Sunflower"},
+			reqTier = 4,
+			donations = { { item = "SunflowerSeed", amount = 500 }, { item = "Treat", amount = 500 } },
+		},
+		{
+			id = "f_dandelion",
+			icon = _fieldIcon("Dandelion Field"),
+			label = "Dandelion Master",
+			badges = {"Dandelion"},
+			reqTier = 4,
+			donations = { { item = "Pineapple", amount = 500 }, { item = "FieldDice", amount = 5 } },
+		},
+		{
+			id = "f_mushroom",
+			icon = _fieldIcon("Mushroom Field"),
+			label = "Mushroom Master",
+			badges = {"Mushroom"},
+			reqTier = 4,
+			donations = { { item = "Strawberry", amount = 500 }, { item = "FieldDice", amount = 5 } },
+		},
+		{
+			id = "f_blueflower",
+			icon = _fieldIcon("Blue Flower Field"),
+			label = "Blue Flower Master",
+			badges = {"Blue Flower"},
+			reqTier = 4,
+			donations = { { item = "Blueberry", amount = 500 }, { item = "FieldDice", amount = 5 } },
+		},
+		{
+			id = "f_clover",
+			icon = _fieldIcon("Clover Field"),
+			label = "Clover Master",
+			badges = {"Clover"},
+			reqTier = 4,
+			donations = { { item = "FieldDice", amount = 10 }, { item = "Gumdrops", amount = 100 } },
+		},
+		{
+			id = "f_strawberry",
+			icon = _fieldIcon("Strawberry Field"),
+			label = "Strawberry Master",
+			badges = {"Strawberry"},
+			reqTier = 4,
+			donations = { { item = "Strawberry", amount = 500 }, { item = "RedExtract", amount = 5 } },
+		},
+		{
+			id = "f_spider",
+			icon = _fieldIcon("Spider Field"),
+			label = "Spider Master",
+			badges = {"Spider"},
+			reqTier = 4,
+			donations = { { item = "Gumdrops", amount = 100 }, { item = "FieldDice", amount = 10 } },
+		},
+		{
+			id = "f_bamboo",
+			icon = _fieldIcon("Bamboo Field"),
+			label = "Bamboo Master",
+			badges = {"Bamboo"},
+			reqTier = 4,
+			donations = { { item = "Blueberry", amount = 500 }, { item = "BlueExtract", amount = 5 } },
+		},
+		{
+			id = "f_pineapple",
+			icon = _fieldIcon("Pineapple Patch"),
+			label = "Pineapple Master",
+			badges = {"Pineapple"},
+			reqTier = 4,
+			donations = { { item = "Pineapple", amount = 500 }, { item = "Enzymes", amount = 5 } },
+		},
+		{
+			id = "f_stump",
+			icon = _fieldIcon("Stump Field"),
+			label = "Stump Master",
+			badges = {"Stump"},
+			reqTier = 4,
+			donations = { { item = "BlueExtract", amount = 5 }, { item = "Blueberry", amount = 500 } },
+		},
+		{
+			id = "f_cactus",
+			icon = _fieldIcon("Cactus Field"),
+			label = "Cactus Master",
+			badges = {"Cactus"},
+			reqTier = 4,
+			donations = { { item = "Treat", amount = 1000 }, { item = "FieldDice", amount = 10 } },
+		},
+		{
+			id = "f_pumpkin",
+			icon = _fieldIcon("Pumpkin Patch"),
+			label = "Pumpkin Master",
+			badges = {"Pumpkin"},
+			reqTier = 4,
+			donations = { { item = "SunflowerSeed", amount = 500 }, { item = "Oil", amount = 5 } },
+		},
+		{
+			id = "f_pinetree",
+			icon = _fieldIcon("Pine Tree Forest"),
+			label = "Pine Tree Master",
+			badges = {"Pine Tree"},
+			reqTier = 4,
+			donations = { { item = "BlueExtract", amount = 5 }, { item = "Blueberry", amount = 500 } },
+		},
+		{
+			id = "f_rose",
+			icon = _fieldIcon("Rose Field"),
+			label = "Rose Master",
+			badges = {"Rose"},
+			reqTier = 4,
+			donations = { { item = "RedExtract", amount = 5 }, { item = "Strawberry", amount = 500 } },
+		},
+		{
+			id = "f_mountain",
+			icon = _fieldIcon("Mountain Top Field"),
+			label = "Mountain Top Master",
+			badges = {"Mountain Top"},
+			reqTier = 4,
+			donations = { { item = "FieldDice", amount = 10 }, { item = "Glitter", amount = 1 } },
+		},
+		{
+			id = "f_coconut",
+			icon = _fieldIcon("Coconut Field"),
+			label = "Coconut Master",
+			badges = {"Coconut"},
+			reqTier = 4,
+			donations = { { item = "Coconut", amount = 50 }, { item = "TropicalDrink", amount = 1 } },
+		},
+		{
+			id = "f_pepper",
+			icon = _fieldIcon("Pepper Patch"),
+			label = "Pepper Master",
+			badges = {"Pepper"},
+			reqTier = 4,
+			donations = { { item = "RedExtract", amount = 10 }, { item = "Strawberry", amount = 500 } },
+		},
+		-- Non-field milestone Master Badge Shivers (verified script asset IDs)
+		{
+			id = "m_playtime",
+			icon = "rbxassetid://247421299", -- Wealth Clock
+			label = "Playtime Master",
+			badges = {"Playtime"},
+			reqTier = 4,
+			donations = { { item = "Ticket", amount = 10 }, { item = "FieldDice", amount = 10 }, { item = "Treat", amount = 1000 } },
+		},
+		{
+			id = "m_honey",
+			icon = "rbxassetid://1472135114", -- Honey
+			label = "Honey Master",
+			badges = {"Honey"},
+			reqTier = 4,
+			donations = { { item = "FieldDice", amount = 10 }, { item = "Enzymes", amount = 5 }, { item = "Treat", amount = 1000 } },
+		},
+		{
+			id = "m_battle",
+			icon = "rbxassetid://2314214749", -- Stinger / Combat
+			label = "Battle Master",
+			badges = {"Battle"},
+			reqTier = 4,
+			donations = { { item = "Stinger", amount = 10 }, { item = "RedExtract", amount = 5 }, { item = "Treat", amount = 1000 } },
+		},
+		{
+			id = "m_goo",
+			icon = "rbxassetid://1838129169", -- Gumdrops
+			label = "Goo Master",
+			badges = {"Goo"},
+			reqTier = 4,
+			donations = { { item = "Gumdrops", amount = 100 }, { item = "Glue", amount = 3 } },
+		},
+		{
+			id = "m_quest",
+			icon = "rbxassetid://1472425802", -- Brown Bear / Quests
+			label = "Quest Master",
+			badges = {"Quest"},
+			reqTier = 4,
+			donations = { { item = "JellyBeans", amount = 5 }, { item = "FieldDice", amount = 10 }, { item = "Treat", amount = 1000 } },
+		},
+		{
+			id = "m_ability",
+			icon = "rbxassetid://1629649299", -- Focus ability
+			label = "Ability Master",
+			badges = {"Ability"},
+			reqTier = 4,
+			donations = { { item = "Oil", amount = 5 }, { item = "FieldDice", amount = 10 }, { item = "Treat", amount = 1000 } },
+		},
+	}
+
+	local _shiverById = {}
+	local _shiverByKey = {}
+	local _shiverKeys = {}
+	local _shiverIconMap = {}
+	for _, def in ipairs(_SHIVERS) do
+		def.key = def.label
+		_shiverById[def.id] = def
+		_shiverByKey[def.key] = def
+		if def.icon then _shiverIconMap[def.key] = def.icon end
+		table.insert(_shiverKeys, def.key)
+	end
+
+	local _state = { queue = {}, claimed = {}, nextId = 1 }
+	local _activeAttempt = nil
+	local _missCooldown = {} -- shiverId -> os.clock() until retry allowed in auto scan
+	local _lastMsg = ""
+	local _selectedId = _SHIVERS[1].id
+
+	local function _fmtCd(sec)
+		sec = math.max(0, math.ceil(tonumber(sec) or 0))
+		if sec <= 0 then return "Ready" end
+		local m = math.floor(sec / 60)
+		local s = sec % 60
+		return string.format("%02d:%02d", m, s)
+	end
+	local function _fmtShort(n)
+		n = tonumber(n) or 0
+		if n >= 1e9 then return string.format("%.1fB", n / 1e9) end
+		if n >= 1e6 then return string.format("%.1fM", n / 1e6) end
+		if n >= 1e3 then return string.format("%.1fK", n / 1e3) end
+		return tostring(math.floor(n))
+	end
+	local function _getEggCounts()
+		local ok, eggs = pcall(function() return u60(ClientStatCache.Get, nil, "Eggs") end)
+		return (ok and type(eggs) == "table") and eggs or {}
+	end
+	local _ITEM_ICON_FALLBACK = {
+		starjelly     = "rbxassetid://2319943273",
+		glitter       = "rbxassetid://2542899798",
+		magicbean     = "rbxassetid://2529092020",
+		fielddice     = "rbxassetid://2863468407",
+		gumdrops      = "rbxassetid://1838129169",
+		redextract    = "rbxassetid://2495935291",
+		blueextract   = "rbxassetid://2495936060",
+		enzymes       = "rbxassetid://2584584968",
+		oil           = "rbxassetid://2545746569",
+		glue          = "rbxassetid://2504978518",
+		tropicaldrink = "rbxassetid://3835877932",
+		stinger       = "rbxassetid://2314214749",
+		ticket        = "rbxassetid://1674871631",
+		treat         = "rbxassetid://2028574353",
+		cloudvial     = "rbxassetid://3030569073",
+		sunflowerseed = _fieldIcon("Sunflower Field"),
+		strawberry    = _fieldIcon("Strawberry Field"),
+		blueberry     = _fieldIcon("Blue Flower Field"),
+		pineapple     = _fieldIcon("Pineapple Patch"),
+		coconut       = _fieldIcon("Coconut Field"),
+	}
+	local _itemIconCache = {}
+	local _eggTypesScanned = false
+	local function _normItemKey(s)
+		return (string.lower(tostring(s or "")):gsub("[%s%-_]", ""))
+	end
+	local function _getItemIcon(itemKey)
+		if type(itemKey) ~= "string" or itemKey == "" then return nil end
+		local nk = _normItemKey(itemKey)
+		if _itemIconCache[nk] ~= nil then return _itemIconCache[nk] or nil end
+		if not _eggTypesScanned then
+			_eggTypesScanned = true
+			pcall(function()
+				local ef = ReplicatedStorage:FindFirstChild("EggTypes")
+				if ef then
+					for _, ch in ipairs(ef:GetChildren()) do
+						if ch:IsA("Decal") or ch:IsA("ImageLabel") then
+							local base = ch.Name:gsub("%s*Icon$", "")
+							local tex = ch:IsA("Decal") and ch.Texture or ch.Image
+							local id = string.match(tostring(tex or ""), "%d+")
+							if id and base ~= "" then
+								_itemIconCache[_normItemKey(base)] = "rbxassetid://" .. id
+							end
+						end
+					end
+				end
+			end)
+			if _itemIconCache[nk] then return _itemIconCache[nk] end
+		end
+		if t11 and type(t11.EggTypes) == "table" then
+			local et = t11.EggTypes[itemKey]
+			if et and type(et.Icon) == "string" and et.Icon ~= "" then
+				local id = string.match(et.Icon, "%d+")
+				if id then
+					_itemIconCache[nk] = "rbxassetid://" .. id
+					return _itemIconCache[nk]
+				end
+			end
+		end
+		local fb = _ITEM_ICON_FALLBACK[nk]
+		if fb then
+			_itemIconCache[nk] = fb
+			return fb
+		end
+		_itemIconCache[nk] = false
+		return nil
+	end
+	local function _isDonatable(itemKey)
+		if type(itemKey) ~= "string" or itemKey == "" then return false end
+		if t11 and type(t11.EggTypes) == "table" then
+			local et = t11.EggTypes[itemKey]
+			if et then return et.DonatableToWindShrine == true end
+		end
+		return true
+	end
+	local function _pickPreferredDonation(def, eggs)
+		if not def or type(def.donations) ~= "table" or #def.donations == 0 then
+			return "FieldDice", 10, false
+		end
+		eggs = eggs or _getEggCounts()
+		local fallbackItem, fallbackAmt = def.donations[1].item, def.donations[1].amount
+		for _, d in ipairs(def.donations) do
+			if _isDonatable(d.item) then
+				if not fallbackItem then fallbackItem, fallbackAmt = d.item, d.amount end
+				local have = tonumber(eggs[d.item]) or 0
+				if have >= d.amount then
+					return d.item, d.amount, true
+				end
+			end
+		end
+		return fallbackItem, fallbackAmt, ((tonumber(eggs[fallbackItem]) or 0) >= fallbackAmt)
+	end
+
+	-- In-game badge progress cache (refreshed at most every 2s)
+	local _TIER_NAMES = {"Cadet", "Hotshot", "Ace", "Master", "Grandmaster"}
+	local _badgeSetsCache = nil
+	local _badgeCacheTs = 0
+	local _badgeStatsCache = nil
+	local function _normName(s)
+		s = string.lower(tostring(s or ""))
+		s = s:gsub("field", ""):gsub("patch", ""):gsub("forest", ""):gsub("[^%w]", "")
+		return s
+	end
+	local function _refreshBadgeCache()
+		local now = os.clock()
+		if _badgeStatsCache and (now - _badgeCacheTs) < 2.0 then return end
+		_badgeCacheTs = now
+		pcall(function()
+			if not (t11 and t11.Badges and t11.Badges.GetSets and t11.Badges.GetSetData) then return end
+			if not _badgeSetsCache then
+				local sets = u60(t11.Badges.GetSets)
+				if type(sets) == "table" then _badgeSetsCache = sets end
+			end
+			local st = u60(ClientStatCache.Get)
+			if type(st) == "table" then _badgeStatsCache = st end
+		end)
+	end
+	local function _getBadgeData(hint)
+		if not hint or hint == "" then return nil end
+		_refreshBadgeCache()
+		if not (_badgeSetsCache and _badgeStatsCache) then return nil end
+		local hNorm = _normName(hint)
+		local matchedKey = nil
+		for k in pairs(_badgeSetsCache) do
+			local kn = _normName(k)
+			if kn == hNorm then
+				matchedKey = k
+				break
+			elseif not matchedKey and (string.find(kn, hNorm, 1, true) or string.find(hNorm, kn, 1, true)) then
+				matchedKey = k
+			end
+		end
+		if not matchedKey then return nil end
+		local ok, d = pcall(function() return u60(t11.Badges.GetSetData, matchedKey, _badgeStatsCache) end)
+		if not (ok and type(d) == "table") then return nil end
+		local lastTier = tonumber(d.LastTier) or 0
+		local tierName = (lastTier > 0 and _TIER_NAMES[lastTier]) or "Junior"
+		local cur = tonumber(d.CurrentAmount) or 0
+		local goal = tonumber(d.GoalAmount) or 0
+		local pct = tonumber(d.PercentProgress)
+		if pct == nil then
+			pct = (goal > 0) and math.clamp(cur / goal, 0, 1) or 1
+		else
+			pct = math.clamp(pct, 0, 1)
+		end
+		return {
+			name = matchedKey,
+			label = hint,
+			lastTier = lastTier,
+			tierName = tierName,
+			cur = cur,
+			goal = goal,
+			pct = pct,
+		}
+	end
+
+	-- Returns: status ("available" | "locked" | "claimed" | "unknown"), summaryText
+	local function _evalShiverStatus(def)
+		if not def then return "locked", "Unavailable" end
+		if _state.claimed[def.id] then
+			return "claimed", "Claimed"
+		end
+		_refreshBadgeCache()
+		if not (_badgeSetsCache and _badgeStatsCache) then
+			return "unknown", "Stats loading..."
+		end
+		local reqTier = def.reqTier or 4
+		local allOk = true
+		local anyMissing = false
+		local parts = {}
+		for _, bHint in ipairs(def.badges or {}) do
+			local bd = _getBadgeData(bHint)
+			if not bd then
+				anyMissing = true
+				allOk = false
+				table.insert(parts, bHint .. ": N/A")
+			else
+				local okT = bd.lastTier >= reqTier
+				if not okT then allOk = false end
+				if bd.lastTier >= 5 then
+					table.insert(parts, bd.label .. ": GM")
+				elseif okT then
+					table.insert(parts, string.format("%s: %s %d%%", bd.label, bd.tierName, math.floor(bd.pct * 100 + 0.5)))
+				else
+					table.insert(parts, string.format("%s: %s %d%% (need %s)", bd.label, bd.tierName, math.floor(bd.pct * 100 + 0.5), _TIER_NAMES[reqTier] or "Master"))
+				end
+			end
+		end
+		if anyMissing and #parts > 0 then
+			return "locked", table.concat(parts, " | ")
+		end
+		return allOk and "available" or "locked", table.concat(parts, " | ")
+	end
+
+	local function _findDefByLegacy(it)
+		if not it then return nil end
+		if it.shiverId and _shiverById[it.shiverId] then return _shiverById[it.shiverId] end
+		local low = string.lower(tostring(it.label or ""))
+		for _, def in ipairs(_SHIVERS) do
+			if string.lower(def.label) == low or string.find(low, string.lower(def.label), 1, true) then
+				return def
+			end
+		end
+		return nil
+	end
+
+	local function _saveState()
+		pcall(function()
+			if type(writefile) ~= "function" then return end
+			writefile(_SHIVER_FILE, HttpService:JSONEncode({
+				version = 3,
+				nextId = _state.nextId,
+				queue = _state.queue,
+				claimed = _state.claimed,
+			}))
+		end)
+	end
+	pcall(function()
+		if type(isfile) == "function" and type(readfile) == "function" and isfile(_SHIVER_FILE) then
+			local dec = HttpService:JSONDecode(readfile(_SHIVER_FILE))
+			if type(dec) == "table" then
+				if type(dec.claimed) == "table" then
+					_state.claimed = dec.claimed
+				end
+				if type(dec.queue) == "table" then
+					_state.queue = {}
+					for _, it in ipairs(dec.queue) do
+						local def = _findDefByLegacy(it)
+						local sid = (def and def.id) or it.shiverId
+						if it.done and sid then
+							_state.claimed[sid] = _state.claimed[sid] or { ts = os.time(), msg = it.claimedMsg or it.lastResult or "done" }
+						elseif sid and _shiverById[sid] then
+							table.insert(_state.queue, {
+								id = tonumber(it.id) or _state.nextId,
+								shiverId = sid,
+								label = _shiverById[sid].label,
+								attempts = tonumber(it.attempts) or 0,
+								lastResult = it.lastResult,
+							})
+						end
+					end
+				end
+				_state.nextId = math.max(1, math.floor(tonumber(dec.nextId) or (#_state.queue + 1)))
+			end
+		end
+	end)
+
+	-- Native Atlas folder & minimal controls
+	local _folder = v3816("Badge Shiver Farmer", Toys)
+
+	toys.shiverfarm = v3818("Auto Badge Shivers", _folder, function(on)
+		t3.windshrine()
+		if on and not toys2.enabled then
+			t5.ToggleSwitch(toys.enabled, true)
+		end
+		if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) end
+	end, toys2, "shiverfarm", {
+		Tooltip = "Runs Wind Shrine donations automatically until 100% of\navailable Badge Shivers are claimed (queued items first)."
+	})
+
+	local _statusLbl = v3814("Shrine: Ready", _folder, true)
+	local _badgeLbl = v3814("Badge: —", _folder, false)
+	_badgeLbl.TextTruncate = Enum.TextTruncate.AtEnd
+
+	local _shiverDd, _shiverBtnIcon, _shiverBtnIcon2, _renderQueue
+	_shiverDd = v3820("Badge Shiver", _folder, _shiverKeys, false, function(key)
+		local def = _shiverByKey[key]
+		if not def then return end
+		_selectedId = def.id
+		if _renderQueue then _renderQueue() end
+	end, nil, nil, {
+		Full = true,
+		IconMap = _shiverIconMap,
+	})
+	if _shiverDd and _shiverDd.Button then
+		_shiverDd.Button.TextTruncate = Enum.TextTruncate.AtEnd
+		_shiverBtnIcon = instanceNew("ImageLabel")
+		_shiverBtnIcon.BackgroundTransparency = 1
+		_shiverBtnIcon.ScaleType = Enum.ScaleType.Fit
+		_shiverBtnIcon.Position = UDim2.new(0, 5, 0.5, -7.5)
+		_shiverBtnIcon.Size = UDim2.fromOffset(15, 15)
+		_shiverBtnIcon.ZIndex = 2
+		_shiverBtnIcon.Visible = false
+		_shiverBtnIcon.Parent = _shiverDd.Button
+
+		_shiverBtnIcon2 = instanceNew("ImageLabel")
+		_shiverBtnIcon2.BackgroundTransparency = 1
+		_shiverBtnIcon2.ScaleType = Enum.ScaleType.Fit
+		_shiverBtnIcon2.Position = UDim2.new(0, 21, 0.5, -7.5)
+		_shiverBtnIcon2.Size = UDim2.fromOffset(15, 15)
+		_shiverBtnIcon2.ZIndex = 2
+		_shiverBtnIcon2.Visible = false
+		_shiverBtnIcon2.Parent = _shiverDd.Button
+	end
+	local _ddExtraIcons = {}
+	if _shiverDd and _shiverDd.Items then
+		for _, def in ipairs(_SHIVERS) do
+			if def.icon2 then
+				local rec = _shiverDd.Items[def.key]
+				local btn = rec and rec[1]
+				if btn then
+					local ic2 = instanceNew("ImageLabel")
+					ic2.BackgroundTransparency = 1
+					ic2.ScaleType = Enum.ScaleType.Fit
+					ic2.Image = def.icon2
+					ic2.Position = UDim2.new(0, 21, 0.5, -7.5)
+					ic2.Size = UDim2.fromOffset(15, 15)
+					ic2.ZIndex = 2
+					ic2.Parent = btn
+					_ddExtraIcons[def.id] = ic2
+				end
+			end
+		end
+	end
+
+	-- ONLY 1 button total: Add to Queue
+	v3817("Add to Queue", _folder, function()
+		local def = _shiverById[_selectedId]
+		if not def then return end
+		if _state.claimed[def.id] then
+			_lastMsg = "Already claimed: " .. def.label
+			if _renderQueue then _renderQueue() end
+			return
+		end
+		for _, q in ipairs(_state.queue) do
+			if q.shiverId == def.id then
+				_lastMsg = "Already queued: " .. def.label
+				if _renderQueue then _renderQueue() end
+				return
+			end
+		end
+		local st = _evalShiverStatus(def)
+		local prefItem, prefAmt = _pickPreferredDonation(def, _getEggCounts())
+		table.insert(_state.queue, {
+			id = _state.nextId,
+			shiverId = def.id,
+			label = def.label,
+			item = prefItem,
+			amount = prefAmt,
+			attempts = 0,
+			lastResult = nil,
+		})
+		_state.nextId += 1
+		if st == "locked" then
+			_lastMsg = "Queued (locked): " .. def.label
+		else
+			_lastMsg = string.format("Added %s (%s× %s)", def.label, _fmtShort(prefAmt), prefItem)
+		end
+		_saveState()
+		if _renderQueue then _renderQueue() end
+	end)
+
+	-- Visual strip: current donation -> reward for selected (or actively donating) shiver
+	local _previewRow = instanceNew("Frame")
+	_previewRow.Name = "ShiverPreviewRow"
+	_previewRow.BackgroundTransparency = 1
+	_previewRow.BorderSizePixel = 0
+	_previewRow.Size = UDim2.new(1, -4, 0, 20)
+	_previewRow.Parent = _folder.Box
+
+	local _previewLayout = instanceNew("UIListLayout")
+	_previewLayout.FillDirection = Enum.FillDirection.Horizontal
+	_previewLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+	_previewLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	_previewLayout.Padding = UDim.new(0, 4)
+	_previewLayout.Parent = _previewRow
+
+	-- Native progress header + thin flat 3px bar
+	local _qHdrLbl = v3814("Claimed: 0/0 (0%)", _folder, false)
+	local _progTrack = instanceNew("Frame")
+	_progTrack.BackgroundColor3 = color33 or Color3.fromRGB(48, 46, 66)
+	_progTrack.BorderSizePixel = 0
+	_progTrack.Size = UDim2.new(1, -6, 0, 3)
+	_progTrack.Parent = _folder.Box
+	local _progFill = instanceNew("Frame")
+	_progFill.BackgroundColor3 = color35 or Color3.fromRGB(108, 69, 173)
+	_progFill.BorderSizePixel = 0
+	_progFill.Size = UDim2.new(0, 0, 1, 0)
+	_progFill.Parent = _progTrack
+
+	-- Full-completion max verified reward icon strip
+	local _maxLootRow = instanceNew("Frame")
+	_maxLootRow.Name = "ShiverMaxLootRow"
+	_maxLootRow.BackgroundTransparency = 1
+	_maxLootRow.BorderSizePixel = 0
+	_maxLootRow.Size = UDim2.new(1, -4, 0, 20)
+	_maxLootRow.Parent = _folder.Box
+
+	local _maxLootLayout = instanceNew("UIListLayout")
+	_maxLootLayout.FillDirection = Enum.FillDirection.Horizontal
+	_maxLootLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+	_maxLootLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	_maxLootLayout.Padding = UDim.new(0, 5)
+	_maxLootLayout.Parent = _maxLootRow
+
+	local function _mkMiniChip(parent, order, iconUrl, txt, textColor, imgTrans)
+		local wrap = instanceNew("Frame")
+		wrap.BackgroundTransparency = 1
+		wrap.BorderSizePixel = 0
+		wrap.LayoutOrder = order
+		wrap.AutomaticSize = Enum.AutomaticSize.X
+		wrap.Size = UDim2.fromOffset(0, 18)
+		wrap.Parent = parent
+		local wl = instanceNew("UIListLayout")
+		wl.FillDirection = Enum.FillDirection.Horizontal
+		wl.VerticalAlignment = Enum.VerticalAlignment.Center
+		wl.SortOrder = Enum.SortOrder.LayoutOrder
+		wl.Padding = UDim.new(0, 2)
+		wl.Parent = wrap
+		if iconUrl and iconUrl ~= "" then
+			local ic = instanceNew("ImageLabel")
+			ic.BackgroundTransparency = 1
+			ic.ScaleType = Enum.ScaleType.Fit
+			ic.Image = iconUrl
+			ic.ImageTransparency = imgTrans or 0
+			ic.Size = UDim2.fromOffset(14, 14)
+			ic.LayoutOrder = 1
+			ic.Parent = wrap
+		end
+		if txt and txt ~= "" then
+			local tx = instanceNew("TextLabel")
+			tx.BackgroundTransparency = 1
+			tx.AutomaticSize = Enum.AutomaticSize.X
+			tx.Size = UDim2.fromOffset(0, 16)
+			tx.Font = Enum.Font.GothamMedium
+			tx.TextSize = 11
+			tx.TextColor3 = textColor or Color3.fromRGB(224, 222, 234)
+			tx.Text = txt
+			tx.LayoutOrder = 2
+			tx.Parent = wrap
+		end
+		return wrap
+	end
+	local function _clearRowChildren(frm)
+		for _, ch in ipairs(frm:GetChildren()) do
+			if ch:IsA("GuiObject") then ch:Destroy() end
+		end
+	end
+	local _lastPreviewSig = ""
+	local _lastMaxSig = ""
+
+	-- Expandable queue list (modeled on Auto Progression: grows dynamically with rows, 1 × per row)
+	local _ROW_H = 20
+	local _queueHost = instanceNew("Frame")
+	_queueHost.Name = "ShiverQueueList"
+	_queueHost.BackgroundTransparency = 1
+	_queueHost.BorderSizePixel = 0
+	_queueHost.Size = UDim2.new(1, -4, 0, 0)
+	_queueHost.Visible = false
+	_queueHost.ClipsDescendants = true
+	_queueHost.Parent = _folder.Box
+
+	local _queueLayout = instanceNew("UIListLayout")
+	_queueLayout.FillDirection = Enum.FillDirection.Vertical
+	_queueLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	_queueLayout.Padding = UDim.new(0, 0)
+	_queueLayout.Parent = _queueHost
+
+	local _rowPool = {} -- id -> { frame, lbl, rmBtn, div }
+	local _lastQueueH = 0
+	local _conns = {}
+
+	local function _findNextEligible(eggs)
+		eggs = eggs or _getEggCounts()
+		local nowClk = os.clock()
+		local firstQueuedPend, firstEligible = nil, nil
+		-- 1) Always drain user queue first in order
+		for _, it in ipairs(_state.queue) do
+			local def = _shiverById[it.shiverId]
+			if def and not _state.claimed[def.id] then
+				local st = _evalShiverStatus(def)
+				local itemKey, amt, hasMats = _pickPreferredDonation(def, eggs)
+				it.item = itemKey
+				it.amount = amt
+				if not firstQueuedPend and st ~= "locked" then
+					firstQueuedPend = { id = it.id, shiverId = def.id, label = def.label, item = itemKey, amount = amt, fromQueue = true }
+				end
+				if st == "available" and hasMats and not firstEligible then
+					firstEligible = { id = it.id, shiverId = def.id, label = def.label, item = itemKey, amount = amt, fromQueue = true }
+				end
+			end
+		end
+		if firstEligible then return firstEligible, firstQueuedPend end
+		-- 2) Auto mode: claim remaining unlocked & unclaimed shivers until 100%
+		if toys2.shiverfarm then
+			local autoFallback = nil
+			for _, def in ipairs(_SHIVERS) do
+				if not _state.claimed[def.id] then
+					local st = _evalShiverStatus(def)
+					if st == "available" then
+						local cdUntil = _missCooldown[def.id]
+						if not cdUntil or nowClk >= cdUntil then
+							local itemKey, amt, hasMats = _pickPreferredDonation(def, eggs)
+							if hasMats then
+								autoFallback = { id = 0, shiverId = def.id, label = def.label, item = itemKey, amount = amt, fromQueue = false }
+								break
+							end
+						end
+					end
+				end
+			end
+			if autoFallback then
+				return autoFallback, firstQueuedPend or autoFallback
+			end
+		end
+		return nil, firstQueuedPend
+	end
+
+	local function _refreshDropdownColors()
+		if not (_shiverDd and _shiverDd.Items) then return end
+		for _, def in ipairs(_SHIVERS) do
+			local itemRec = _shiverDd.Items[def.key]
+			local btn = itemRec and itemRec[1]
+			local ic1 = itemRec and itemRec[3]
+			local ic2 = _ddExtraIcons[def.id]
+			if btn and btn.Parent then
+				local st = _evalShiverStatus(def)
+				local pad = def.icon2 and "            " or (def.icon and "       " or "   ")
+				local imgTrans = (st == "locked") and 0.55 or 0
+				if ic1 then ic1.ImageTransparency = imgTrans end
+				if ic2 then ic2.ImageTransparency = imgTrans end
+				if st == "claimed" then
+					btn.Text = pad .. def.label .. " ✓"
+					btn.TextColor3 = Color3.fromRGB(130, 210, 155)
+				elseif st == "locked" then
+					btn.Text = pad .. def.label
+					btn.TextColor3 = Color3.fromRGB(115, 115, 128)
+				else
+					btn.Text = pad .. def.label
+					btn.TextColor3 = Color3.fromRGB(232, 228, 240)
+				end
+			end
+		end
+		local selDef = _shiverById[_selectedId]
+		if selDef and _shiverDd.Button then
+			local st = _evalShiverStatus(selDef)
+			local suffix = (st == "claimed") and " ✓" or ""
+			local imgTrans = (st == "locked") and 0.55 or 0
+			if _shiverBtnIcon then
+				_shiverBtnIcon.Image = selDef.icon or ""
+				_shiverBtnIcon.ImageTransparency = imgTrans
+				_shiverBtnIcon.Visible = (selDef.icon ~= nil and selDef.icon ~= "")
+			end
+			if _shiverBtnIcon2 then
+				_shiverBtnIcon2.Image = selDef.icon2 or ""
+				_shiverBtnIcon2.ImageTransparency = imgTrans
+				_shiverBtnIcon2.Visible = (selDef.icon2 ~= nil and selDef.icon2 ~= "")
+			end
+			local pad = selDef.icon2 and "            " or (selDef.icon and "       " or "   ")
+			_shiverDd.Button.Text = pad .. selDef.label .. suffix
+			if st == "claimed" then
+				_shiverDd.Button.TextColor3 = Color3.fromRGB(130, 210, 155)
+			elseif st == "locked" then
+				_shiverDd.Button.TextColor3 = Color3.fromRGB(135, 135, 148)
+			else
+				_shiverDd.Button.TextColor3 = Color3.fromRGB(236, 232, 244)
+			end
+		end
+	end
+
+	_renderQueue = function()
+		local eggs = _getEggCounts()
+		local cdLeft = _G._AtlasGetShrineCdLeft and _G._AtlasGetShrineCdLeft() or 0
+		local nextElig, firstPend = _findNextEligible(eggs)
+
+		-- Compute overall available/claimed counts across entire master catalog
+		local availTotal, claimedAvail = 0, 0
+		local lockedTotal = 0
+		for _, def in ipairs(_SHIVERS) do
+			local st = _evalShiverStatus(def)
+			if st == "claimed" then
+				availTotal += 1
+				claimedAvail += 1
+			elseif st == "available" then
+				availTotal += 1
+			elseif st == "locked" then
+				lockedTotal += 1
+			end
+		end
+		local pct = (availTotal > 0) and math.floor(claimedAvail / availTotal * 100 + 0.5) or 0
+
+		_refreshDropdownColors()
+
+		local cdTxt = (cdLeft > 0) and _fmtCd(cdLeft) or "Ready"
+		local headTxt
+		if availTotal > 0 and claimedAvail >= availTotal then
+			headTxt = string.format("Shrine: %s | 100%% available claimed!", cdTxt)
+		elseif nextElig then
+			local have = tonumber(eggs[nextElig.item]) or 0
+			headTxt = string.format("Shrine: %s | Next: %s (%s/%s %s)", cdTxt, tostring(nextElig.label), _fmtShort(have), _fmtShort(nextElig.amount), tostring(nextElig.item))
+		elseif firstPend then
+			local have = tonumber(eggs[firstPend.item]) or 0
+			headTxt = string.format("Shrine: %s | Low mats: %s (%s/%s %s)", cdTxt, tostring(firstPend.label), _fmtShort(have), _fmtShort(firstPend.amount), tostring(firstPend.item))
+		else
+			headTxt = string.format("Shrine: %s | Idle (no eligible)", cdTxt)
+		end
+		if _lastMsg ~= "" then
+			headTxt = headTxt .. " — " .. _lastMsg
+		end
+		_statusLbl.Text = headTxt
+
+		-- Badge progress + auto-selected donation for currently selected shiver (single clean line)
+		local selDef = _shiverById[_selectedId]
+		if selDef then
+			local _, bSummary = _evalShiverStatus(selDef)
+			local pItem, pAmt = _pickPreferredDonation(selDef, eggs)
+			local pHave = tonumber(eggs[pItem]) or 0
+			_badgeLbl.Text = string.format("%s • %s× %s (%s)", bSummary, _fmtShort(pAmt), pItem, _fmtShort(pHave))
+		else
+			_badgeLbl.Text = "Select a Badge Shiver"
+		end
+
+		-- Visual 1: Donate -> Reward icon strip (highlights active Wind Shrine donation)
+		local isSending = (_activeAttempt ~= nil and (os.clock() - (_activeAttempt.ts or 0)) <= 25)
+		local pvDef = (isSending and _activeAttempt.shiverId and _shiverById[_activeAttempt.shiverId]) or selDef
+		local pvItem, pvAmt, pvHaveOk
+		if isSending and _activeAttempt.item then
+			pvItem = _activeAttempt.item
+			pvAmt = tonumber(_activeAttempt.amount) or 1
+			pvHaveOk = true
+		elseif pvDef then
+			pvItem, pvAmt, pvHaveOk = _pickPreferredDonation(pvDef, eggs)
+		end
+		local pvSt = pvDef and _evalShiverStatus(pvDef) or "unknown"
+		local pvSig = table.concat({
+			isSending and "S" or "I",
+			pvDef and pvDef.id or "",
+			tostring(pvItem or ""),
+			tostring(pvAmt or 0),
+			pvHaveOk and "1" or "0",
+			pvSt,
+		}, "|")
+		if pvSig ~= _lastPreviewSig then
+			_lastPreviewSig = pvSig
+			_clearRowChildren(_previewRow)
+			if pvDef and pvItem then
+				local ord = 1
+				local dCol = isSending and Color3.fromRGB(245, 208, 120) or (pvHaveOk and Color3.fromRGB(224, 222, 234) or Color3.fromRGB(220, 125, 125))
+				_mkMiniChip(_previewRow, ord, nil, isSending and "Sending:" or "Donate:", isSending and Color3.fromRGB(245, 208, 120) or Color3.fromRGB(162, 160, 178))
+				ord += 1
+				_mkMiniChip(_previewRow, ord, _getItemIcon(pvItem), "×" .. _fmtShort(pvAmt), dCol)
+				ord += 1
+				_mkMiniChip(_previewRow, ord, nil, "→", Color3.fromRGB(130, 128, 148))
+				ord += 1
+				if pvSt == "claimed" then
+					_mkMiniChip(_previewRow, ord, nil, "Claimed ✓", Color3.fromRGB(130, 210, 155))
+				elseif type(pvDef.rewards) == "table" and #pvDef.rewards > 0 then
+					for _, rw in ipairs(pvDef.rewards) do
+						_mkMiniChip(_previewRow, ord, _getItemIcon(rw.item), "×" .. _fmtShort(rw.amount), Color3.fromRGB(165, 232, 185))
+						ord += 1
+					end
+				else
+					_mkMiniChip(_previewRow, ord, nil, "Shiver loot", Color3.fromRGB(162, 160, 178))
+				end
+			end
+		end
+
+		-- Visual 2: Progress + full-completion max verified reward strip
+		_qHdrLbl.Text = string.format("Claimed: %d/%d available (%d%%) • %d locked", claimedAvail, availTotal, pct, lockedTotal)
+		_progFill.Size = UDim2.new(availTotal > 0 and math.clamp(claimedAvail / availTotal, 0, 1) or 0, 0, 1, 0)
+
+		local maxOrder = { "StarJelly", "Glitter", "MagicBean", "Micro-Converter", "JellyBeans", "Treat" }
+		local maxTotals, remTotals = {}, {}
+		for _, def in ipairs(_SHIVERS) do
+			if type(def.rewards) == "table" then
+				local isClaimed = (_state.claimed[def.id] ~= nil)
+				for _, rw in ipairs(def.rewards) do
+					maxTotals[rw.item] = (maxTotals[rw.item] or 0) + rw.amount
+					if not isClaimed then
+						remTotals[rw.item] = (remTotals[rw.item] or 0) + rw.amount
+					end
+				end
+			end
+		end
+		local maxParts = {}
+		for _, ik in ipairs(maxOrder) do
+			table.insert(maxParts, ik .. ":" .. tostring(remTotals[ik] or 0) .. "/" .. tostring(maxTotals[ik] or 0))
+		end
+		local maxSig = table.concat(maxParts, ",") .. "|" .. tostring(availTotal) .. ":" .. tostring(claimedAvail)
+		if maxSig ~= _lastMaxSig then
+			_lastMaxSig = maxSig
+			_clearRowChildren(_maxLootRow)
+			if availTotal > 0 and claimedAvail >= availTotal then
+				_mkMiniChip(_maxLootRow, 1, nil, "Full rewards claimed ✓", Color3.fromRGB(130, 210, 155))
+			else
+				local ord = 1
+				_mkMiniChip(_maxLootRow, ord, nil, "Max:", Color3.fromRGB(162, 160, 178))
+				ord += 1
+				for _, ik in ipairs(maxOrder) do
+					local tot = maxTotals[ik] or 0
+					if tot > 0 then
+						local rem = remTotals[ik] or 0
+						local dim = (rem == 0)
+						_mkMiniChip(
+							_maxLootRow,
+							ord,
+							_getItemIcon(ik),
+							"×" .. _fmtShort(rem > 0 and rem or tot),
+							dim and Color3.fromRGB(110, 155, 125) or Color3.fromRGB(232, 228, 240),
+							dim and 0.55 or 0
+						)
+						ord += 1
+					end
+				end
+			end
+		end
+
+		-- Render expandable native queue rows (1 × button on the right per row)
+		local aliveIds = {}
+		for idx, it in ipairs(_state.queue) do
+			local def = _shiverById[it.shiverId]
+			if def then
+				aliveIds[it.id] = true
+				local rowObj = _rowPool[it.id]
+				if not (rowObj and rowObj.frame and rowObj.frame.Parent) then
+					local rf = instanceNew("Frame")
+					rf.Name = "ShiverRow"
+					rf.BackgroundTransparency = 1
+					rf.BorderSizePixel = 0
+					rf.Size = UDim2.new(1, 0, 0, _ROW_H)
+					rf.LayoutOrder = idx
+					rf.Parent = _queueHost
+
+					local div = instanceNew("Frame")
+					div.BackgroundColor3 = Color3.fromRGB(68, 64, 92)
+					div.BackgroundTransparency = 0.72
+					div.BorderSizePixel = 0
+					div.Position = UDim2.fromOffset(2, 0)
+					div.Size = UDim2.new(1, -4, 0, 1)
+					div.Parent = rf
+
+					local ic1 = instanceNew("ImageLabel")
+					ic1.BackgroundTransparency = 1
+					ic1.ScaleType = Enum.ScaleType.Fit
+					ic1.Image = def.icon or ""
+					ic1.Position = UDim2.new(0, 2, 0.5, -7)
+					ic1.Size = UDim2.fromOffset(14, 14)
+					ic1.Visible = (def.icon ~= nil and def.icon ~= "")
+					ic1.Parent = rf
+
+					local ic2 = instanceNew("ImageLabel")
+					ic2.BackgroundTransparency = 1
+					ic2.ScaleType = Enum.ScaleType.Fit
+					ic2.Image = def.icon2 or ""
+					ic2.Position = UDim2.new(0, 17, 0.5, -7)
+					ic2.Size = UDim2.fromOffset(14, 14)
+					ic2.Visible = (def.icon2 ~= nil and def.icon2 ~= "")
+					ic2.Parent = rf
+
+					local textX = def.icon2 and 34 or (def.icon and 19 or 2)
+					local lbl = instanceNew("TextLabel")
+					lbl.BackgroundTransparency = 1
+					lbl.Position = UDim2.fromOffset(textX, 1)
+					lbl.Size = UDim2.new(1, -(textX + 22), 1, -1)
+					lbl.Font = Enum.Font.GothamMedium
+					lbl.TextSize = 11
+					lbl.TextXAlignment = Enum.TextXAlignment.Left
+					lbl.TextTruncate = Enum.TextTruncate.AtEnd
+					lbl.TextColor3 = Color3.fromRGB(220, 220, 228)
+					lbl.Parent = rf
+
+					local rmBtn = instanceNew("TextButton")
+					rmBtn.AutoButtonColor = false
+					rmBtn.BackgroundColor3 = Color3.fromRGB(48, 46, 66)
+					rmBtn.BackgroundTransparency = 1
+					rmBtn.BorderSizePixel = 0
+					rmBtn.Position = UDim2.new(1, -20, 0.5, -9)
+					rmBtn.Size = UDim2.fromOffset(18, 18)
+					rmBtn.Font = Enum.Font.GothamMedium
+					rmBtn.TextSize = 13
+					rmBtn.TextColor3 = Color3.fromRGB(190, 188, 206)
+					rmBtn.Text = "×"
+					rmBtn.Parent = rf
+
+					local rowId = it.id
+					rmBtn.MouseEnter:Connect(function()
+						rmBtn.BackgroundTransparency = 0.25
+						rmBtn.TextColor3 = Color3.fromRGB(245, 130, 130)
+					end)
+					rmBtn.MouseLeave:Connect(function()
+						rmBtn.BackgroundTransparency = 1
+						rmBtn.TextColor3 = Color3.fromRGB(190, 188, 206)
+					end)
+					rmBtn.Activated:Connect(function()
+						for ri, q in ipairs(_state.queue) do
+							if q.id == rowId then
+								_lastMsg = "Removed: " .. tostring(q.label)
+								table.remove(_state.queue, ri)
+								_saveState()
+								if _renderQueue then _renderQueue() end
+								return
+							end
+						end
+					end)
+
+					rowObj = { frame = rf, lbl = lbl, ic1 = ic1, ic2 = ic2, rmBtn = rmBtn, div = div }
+					_rowPool[it.id] = rowObj
+				else
+					rowObj.frame.LayoutOrder = idx
+				end
+				rowObj.div.Visible = (idx > 1)
+				local st = _evalShiverStatus(def)
+				local imgTrans = (st == "locked") and 0.55 or 0
+				if rowObj.ic1 then rowObj.ic1.ImageTransparency = imgTrans end
+				if rowObj.ic2 then rowObj.ic2.ImageTransparency = imgTrans end
+				local pItem, pAmt, hasMats = _pickPreferredDonation(def, eggs)
+				local isNext = (nextElig and nextElig.fromQueue and nextElig.id == it.id)
+				local tag
+				if st == "claimed" then
+					tag = "✓"
+					rowObj.lbl.TextColor3 = Color3.fromRGB(130, 210, 155)
+				elseif st == "locked" then
+					tag = "LOCKED"
+					rowObj.lbl.TextColor3 = Color3.fromRGB(115, 115, 128)
+				elseif not hasMats then
+					tag = "LOW"
+					rowObj.lbl.TextColor3 = Color3.fromRGB(220, 125, 125)
+				elseif isNext then
+					tag = "NEXT"
+					rowObj.lbl.TextColor3 = Color3.fromRGB(244, 242, 250)
+				else
+					tag = tostring(idx)
+					rowObj.lbl.TextColor3 = Color3.fromRGB(205, 205, 215)
+				end
+				local tryStr = ((it.attempts or 0) > 0 and st ~= "claimed") and string.format(" • try %d", it.attempts) or ""
+				rowObj.lbl.Text = string.format("%s — %s× %s [%s]%s", def.label, _fmtShort(pAmt), pItem, tag, tryStr)
+			end
+		end
+		for rid, rowObj in pairs(_rowPool) do
+			if not aliveIds[rid] then
+				if rowObj.frame and rowObj.frame.Parent then rowObj.frame:Destroy() end
+				_rowPool[rid] = nil
+			end
+		end
+
+		local targetH = #_state.queue * _ROW_H
+		_queueHost.Visible = (#_state.queue > 0)
+		_queueHost.Size = UDim2.new(1, -4, 0, targetH)
+		if targetH ~= _lastQueueH then
+			_lastQueueH = targetH
+			if t5.RefreshFolder and not (_shiverDd and _shiverDd.Open) then
+				pcall(t5.RefreshFolder, _folder)
+			end
+		end
+	end
+
+	-- Global hooks used by windshrine task (u2118)
+	local function _markShiverClaimed(entry, msg)
+		if not entry then return end
+		local sid = entry.shiverId
+		if sid then
+			_state.claimed[sid] = { ts = os.time(), msg = msg or "shiver" }
+			_missCooldown[sid] = nil
+			-- Automatically remove from active queue once claimed
+			for i = #_state.queue, 1, -1 do
+				if _state.queue[i].shiverId == sid then
+					table.remove(_state.queue, i)
+				end
+			end
+		end
+		_lastMsg = "Claimed: " .. tostring(entry.label)
+		if t6 and t6.log then t6.log("SHIVER CLAIMED: " .. tostring(entry.label) .. (msg and (" | " .. msg) or "")) end
+		if t6 and t6.status then t6.status(nil, "SHIVER CLAIMED: " .. tostring(entry.label)) end
+		_activeAttempt = nil
+		_saveState()
+		_renderQueue()
+	end
+	_G._AtlasPickNextShiver = function(eggs)
+		local picked = _findNextEligible(eggs)
+		return picked
+	end
+	_G._AtlasOnShiverAttemptStart = function(entry)
+		if not entry then return end
+		_activeAttempt = {
+			id = entry.id,
+			shiverId = entry.shiverId,
+			label = entry.label,
+			item = entry.item,
+			amount = entry.amount,
+			ts = os.clock(),
+		}
+		if entry.fromQueue then
+			for _, it in ipairs(_state.queue) do
+				if it.id == entry.id then
+					it.attempts = (it.attempts or 0) + 1
+					it.lastResult = "pending"
+					break
+				end
+			end
+		end
+		_saveState()
+		_renderQueue()
+	end
+	_G._AtlasOnShiverAttemptResult = function(entry, okDon, donRes)
+		if not entry then return end
+		if not okDon or donRes == false then
+			if entry.fromQueue then
+				for _, it in ipairs(_state.queue) do
+					if it.id == entry.id then
+						it.attempts = math.max(0, (it.attempts or 1) - 1)
+						it.lastResult = "failed"
+						break
+					end
+				end
+			end
+			if entry.shiverId then _missCooldown[entry.shiverId] = os.clock() + 180 end
+			_activeAttempt = nil
+			_lastMsg = "Donate failed: " .. tostring(donRes)
+			_saveState(); _renderQueue()
+			return
+		end
+		if type(donRes) == "string" then
+			local lr = string.lower(donRes)
+			if string.find(lr, "shiver", 1, true) or string.find(lr, "дрож", 1, true) then
+				_markShiverClaimed(entry, donRes)
+				return
+			end
+		end
+		local attSid = entry.shiverId
+		local attTs = _activeAttempt and _activeAttempt.ts
+		task.delay(15, function()
+			if _activeAttempt and _activeAttempt.shiverId == attSid and _activeAttempt.ts == attTs then
+				if attSid then _missCooldown[attSid] = os.clock() + 3600 end
+				_lastMsg = "No shiver (" .. tostring(entry.label) .. ") — trying next"
+				if t6 and t6.log then t6.log("Shiver miss: " .. tostring(entry.label) .. " (" .. tostring(entry.amount) .. "x " .. tostring(entry.item) .. ")") end
+				_activeAttempt = nil
+				_saveState()
+				_renderQueue()
+			end
+		end)
+	end
+
+	-- Listen to Wind Shrine shiver alerts in PlayerGui.ScreenGui.Alerts
+	pcall(function()
+		local pg = LocalPlayer and LocalPlayer:FindFirstChild("PlayerGui")
+		local sg = pg and pg:FindFirstChild("ScreenGui")
+		local alertsFld = sg and sg:FindFirstChild("Alerts")
+		if alertsFld then
+			table.insert(_conns, alertsFld.ChildAdded:Connect(function(ch)
+				if not ch or not ch:IsA("TextLabel") then return end
+				task.defer(function()
+					if not (ch and ch.Parent) then return end
+					local txt = tostring(ch.Text or "")
+					local low = string.lower(txt)
+					if string.find(low, "shiver", 1, true) or string.find(low, "дрож", 1, true) then
+						if _activeAttempt and (os.clock() - _activeAttempt.ts) <= 25 then
+							_markShiverClaimed(_activeAttempt, txt)
+						else
+							_lastMsg = "Shiver: " .. txt:gsub("<[^>]->", "")
+							if t6 and t6.log then t6.log("SHIVER ALERT: " .. txt) end
+							_renderQueue()
+						end
+					end
+				end)
+			end))
+		end
+	end)
+
+	-- Live refresh (CD countdown, inventory, badge availability, expandable rows)
+	local _uiAlive = true
+	task.spawn(function()
+		while _uiAlive and _AtlasCore.Active do
+			pcall(_renderQueue)
+			task.wait(1.0)
+		end
+	end)
+	_AtlasCore.RegisterCleanup(function()
+		_uiAlive = false
+		for _, c in ipairs(_conns) do
+			if c and c.Disconnect then pcall(c.Disconnect, c) end
+		end
+		table.clear(_conns)
+		_G._AtlasPickNextShiver = nil
+		_G._AtlasOnShiverAttemptStart = nil
+		_G._AtlasOnShiverAttemptResult = nil
+		_G._AtlasRunShiverNow = nil
+		_G._AtlasGetShrineCdLeft = nil
+	end)
+	_renderQueue()
+end
 local Materials = v3816("Materials", Toys)
 toys.materials = v3818("Auto Materials", Materials, function(p742)
 	t1.tasks.materials = p742 or nil
@@ -68866,123 +71083,67 @@ do
 		Multiple = true,
 		IconMap = _eggIconMap
 	})
-	-- Legit Auto Hidden Stickers (checkbox + live status + manual collect only; no decorative icon or spam search)
+	-- Auto Hidden Stickers (native checkbox toggle + live accurate status)
 	do
-		local _hsCard = instanceNew("Frame")
-		_hsCard.Size = UDim2.new(1, -4, 0, 48)
-		_hsCard.BackgroundColor3 = Color3.fromRGB(18, 22, 32)
-		_hsCard.BorderSizePixel = 0
-		_hsCard.Parent = Stickers.Box
-		local _hsC = instanceNew("UICorner") _hsC.CornerRadius = UDim.new(0, 6) _hsC.Parent = _hsCard
-		local _hsS = instanceNew("UIStroke") _hsS.ApplyStrokeMode = Enum.ApplyStrokeMode.Border _hsS.Color = Color3.fromRGB(68, 82, 114) _hsS.Transparency = 0.45 _hsS.Thickness = 1 _hsS.Parent = _hsCard
-
-		local _hsStat = instanceNew("TextLabel")
-		_hsStat.BackgroundTransparency = 1
-		_hsStat.Position = UDim2.fromOffset(8, 6)
-		_hsStat.Size = UDim2.new(1, -104, 0, 18)
-		_hsStat.Font = Enum.Font.GothamBold
-		_hsStat.TextSize = 10
-		_hsStat.TextXAlignment = Enum.TextXAlignment.Left
-		_hsStat.TextTruncate = Enum.TextTruncate.AtEnd
-		_hsStat.TextColor3 = Color3.fromRGB(172, 194, 232)
-		_hsStat.Text = "Hidden Stickers: scanning..."
-		_hsStat.Parent = _hsCard
-
-		local _hsSub = instanceNew("TextLabel")
-		_hsSub.BackgroundTransparency = 1
-		_hsSub.Position = UDim2.fromOffset(8, 25)
-		_hsSub.Size = UDim2.new(1, -104, 0, 16)
-		_hsSub.Font = Enum.Font.Gotham
-		_hsSub.TextSize = 9.5
-		_hsSub.TextXAlignment = Enum.TextXAlignment.Left
-		_hsSub.TextTruncate = Enum.TextTruncate.AtEnd
-		_hsSub.TextColor3 = Color3.fromRGB(142, 156, 182)
-		_hsSub.Text = "Auto mode: walks & clicks legitimately"
-		_hsSub.Parent = _hsCard
-
-		local _hsBtn = instanceNew("TextButton")
-		_hsBtn.Position = UDim2.new(1, -92, 0.5, -11)
-		_hsBtn.Size = UDim2.fromOffset(84, 22)
-		_hsBtn.BackgroundColor3 = Color3.fromRGB(48, 118, 182)
-		_hsBtn.BorderSizePixel = 0
-		_hsBtn.Font = Enum.Font.GothamBold
-		_hsBtn.TextSize = 10
-		_hsBtn.TextColor3 = Color3.new(1, 1, 1)
-		_hsBtn.Text = "Collect Now"
-		_hsBtn.Parent = _hsCard
-		local _hsBC = instanceNew("UICorner") _hsBC.CornerRadius = UDim.new(0, 4) _hsBC.Parent = _hsBtn
-
-		local function _countLiveHiddenStickers()
-			local cnt, seekerSkip = 0, 0
-			local hasSeeker = (Character and Character:FindFirstChild("Seeker Sticker") ~= nil)
-			if t11 and type(t11.HiddenStickers) == "table" then
-				for _, hs in ipairs(t11.HiddenStickers) do
-					if hs and hs.Part and hs.Part.Parent then
-						if hs.Type ~= "Seeker" or hasSeeker then
-							cnt += 1
-						else
-							seekerSkip += 1
-						end
-					end
-				end
+		if toys2.hiddenstickers == nil then toys2.hiddenstickers = false end
+		t3.hiddenstickers = function()
+			local on = (t12.toys and t12.toys.enabled and t12.toys.hiddenstickers) == true
+			if t10 and t10.hiddenstickers then pcall(t10.hiddenstickers, on) end
+			if _G._AtlasResetHsBackoff then pcall(_G._AtlasResetHsBackoff) end
+			if on then
+				t1:Cancel("hiddenstickers", true, t1.task1, "cancelled", true)
+			else
+				t1.tasks.hiddenstickers = nil
+				t1:Cancel("hiddenstickers", false, t1.task1, "cancelled", true)
 			end
-			local wsHs = workspace:FindFirstChild("HiddenStickers")
-			if wsHs and cnt == 0 then
-				for _, obj in ipairs(wsHs:GetChildren()) do
-					if obj:IsA("BasePart") or obj:IsA("Model") then
-						cnt += 1
-					end
-				end
-			end
-			return cnt, seekerSkip
 		end
+		toys.hiddenstickers = v3818("Auto Hidden Stickers", Stickers, function(on)
+			if on and not toys2.enabled then
+				t5.ToggleSwitch(toys.enabled, true)
+			end
+			t3.hiddenstickers()
+			if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) end
+		end, toys2, "hiddenstickers", {
+			Tooltip = "Automatically walks to reachable Hidden Stickers\nand clicks them when enabled."
+		})
+		local _hsStatLbl = v3814("Hidden Stickers: scanning...", Stickers, false)
+		_hsStatLbl.TextTruncate = Enum.TextTruncate.AtEnd
 
-		local _hsBusy = false
 		local function _refreshHsLabel()
-			if not _hsStat.Parent or _hsBusy then return end
-			local cnt, sk = _countLiveHiddenStickers()
-			if cnt > 0 then
-				_hsStat.Text = string.format("Hidden Stickers: %d ready", cnt)
-				_hsStat.TextColor3 = Color3.fromRGB(130, 224, 166)
-			else
-				_hsStat.Text = "Hidden Stickers: 0 ready"
-				_hsStat.TextColor3 = Color3.fromRGB(172, 194, 232)
+			if not _hsStatLbl or not _hsStatLbl.Parent then return end
+			local cnt, sk = 0, 0
+			if _G._AtlasGatherHiddenStickers then
+				local list, skip = _G._AtlasGatherHiddenStickers(false)
+				cnt = type(list) == "table" and #list or 0
+				sk = tonumber(skip) or 0
 			end
-			if sk > 0 then
-				_hsSub.Text = string.format("Auto: %s (%d need Seeker)", toys2.hiddenstickers and "ON" or "OFF", sk)
+			local hsSt = _G._AtlasHiddenStickerState
+			if hsSt and hsSt.running then
+				_hsStatLbl.Text = string.format("Hidden Stickers: collecting (%d left)", cnt)
+				_hsStatLbl.TextColor3 = Color3.fromRGB(245, 208, 120)
+			elseif cnt > 0 then
+				local extra = (sk > 0) and string.format(" • %d Seeker", sk) or ""
+				_hsStatLbl.Text = string.format("Hidden Stickers: %d ready%s", cnt, extra)
+				_hsStatLbl.TextColor3 = toys2.hiddenstickers and Color3.fromRGB(130, 210, 155) or Color3.fromRGB(215, 212, 224)
 			else
-				_hsSub.Text = toys2.hiddenstickers and "Auto: ON (legit walk & click)" or "Auto: OFF"
+				local extra = (sk > 0) and string.format(" (%d need Seeker)", sk) or ""
+				_hsStatLbl.Text = "Hidden Stickers: 0 ready" .. extra
+				_hsStatLbl.TextColor3 = Color3.fromRGB(155, 155, 170)
 			end
 		end
 
-		_hsBtn.MouseButton1Click:Connect(function()
-			if _hsBusy then return end
-			_hsBusy = true
-			_hsBtn.Text = "Running..."
-			_hsBtn.BackgroundColor3 = Color3.fromRGB(168, 122, 42)
-			task.spawn(function()
-				local ctx = {cancelled = false}
-				local collected = 0
-				pcall(function()
-					if _G._AtlasCollectHiddenStickersLegit then
-						collected = _G._AtlasCollectHiddenStickersLegit(ctx) or 0
-					end
-				end)
-				_hsBusy = false
-				_hsBtn.Text = "Collect Now"
-				_hsBtn.BackgroundColor3 = Color3.fromRGB(48, 118, 182)
-				_hsStat.Text = string.format("Collected: %d sticker(s)", collected)
-				task.delay(2.0, _refreshHsLabel)
-			end)
+		task.defer(function()
+			if toys2.hiddenstickers then
+				t3.hiddenstickers()
+			end
+			_refreshHsLabel()
 		end)
-
-		task.defer(_refreshHsLabel)
 		t9:Add("hiddenStickerStatusUI", function()
-			while _hsCard and _hsCard.Parent do
+			while _hsStatLbl and _hsStatLbl.Parent do
 				if Stickers.Open then
 					pcall(_refreshHsLabel)
 				end
-				task.wait(2.5)
+				task.wait(1.5)
 			end
 		end)
 		if t5.RefreshFolder then pcall(t5.RefreshFolder, Stickers) end
@@ -71473,6 +73634,414 @@ do
 	rbc.goldcogmax = v3821("Maximum Round", roboBearChallenge, v4839, 1, 22, rbc3, "goldcogmax", {
 		Left = true
 	})
+	if rbc3.goldcogAlert == nil then rbc3.goldcogAlert = false end
+	do
+		local _GC_CARD_W = 264
+		local _GC_HDR_H = 24
+		local _GC_ROW_H = 40
+		local _GC_ROW_GAP = 2
+		local _GC_PAD_B = 4
+		local _GC_MAX_ROWS = 5
+		local _gcGui, _gcCard, _gcList = nil, nil, nil
+		local _gcRowPool = {}
+		local _gcActive = {}
+		local _gcDismissed = {}
+		local _gcDragConns = {}
+		local _gcDragging = false
+		local _gcCustomPos = nil
+
+		-- Clean up previous instance on reload
+		pcall(function()
+			local prevP = gethui and gethui() or v13("CoreGui")
+			local old = prevP and prevP:FindFirstChild("AtlasGoldCogAlertGui")
+			if old then old:Destroy() end
+		end)
+
+		local function _gcGuiParent()
+			return gethui and gethui() or v13("CoreGui")
+		end
+		local function _gcViewport(sg)
+			local cam = workspace.CurrentCamera
+			if cam and cam.ViewportSize and cam.ViewportSize.X > 0 then
+				return cam.ViewportSize
+			end
+			if sg and sg.AbsoluteSize and sg.AbsoluteSize.X > 0 then
+				return sg.AbsoluteSize
+			end
+			return Vector2.new(1280, 720)
+		end
+		local function _gcClampPos(x, y, w, h, sg)
+			local vp = _gcViewport(sg)
+			return math.clamp(math.floor(x), 8, math.max(8, math.floor(vp.X - w - 8))),
+			       math.clamp(math.floor(y), 8, math.max(8, math.floor(vp.Y - h - 8)))
+		end
+		local function _gcClearDrag()
+			for _, c in ipairs(_gcDragConns) do
+				pcall(function() c:Disconnect() end)
+			end
+			table.clear(_gcDragConns)
+			_gcDragging = false
+		end
+		local function _gcHide()
+			if _gcCard and _gcCard.Parent then
+				_gcCard.Visible = false
+			end
+		end
+		local function _gcAttachDrag(sg, card, handles)
+			_gcClearDrag()
+			local dragStart, startPos, dragInput = nil, nil, nil
+			for _, h in ipairs(handles) do
+				if h then
+					table.insert(_gcDragConns, h.InputBegan:Connect(function(inp)
+						if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+							_gcDragging = true
+							dragStart = inp.Position
+							startPos = card.Position
+							dragInput = inp
+						end
+					end))
+				end
+			end
+			table.insert(_gcDragConns, UserInputService.InputChanged:Connect(function(inp)
+				if not _gcDragging or not dragStart or not startPos then return end
+				if inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch then
+					local d = inp.Position - dragStart
+					local nx, ny = _gcClampPos(startPos.X.Offset + d.X, startPos.Y.Offset + d.Y, card.AbsoluteSize.X, card.AbsoluteSize.Y, sg)
+					card.Position = UDim2.fromOffset(nx, ny)
+					_gcCustomPos = Vector2.new(nx, ny)
+				end
+			end))
+			table.insert(_gcDragConns, UserInputService.InputEnded:Connect(function(inp)
+				if inp == dragInput or inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+					_gcDragging = false
+					dragInput = nil
+				end
+			end))
+		end
+		local function _gcResolvePosAndField(ent, model)
+			local pos = nil
+			if type(ent) == "table" and ent.Pos then
+				pos = ent.Pos
+			elseif typeof(model) == "Instance" then
+				local okP, pv = pcall(function() return model:GetPivot().Position end)
+				if okP and pv then pos = pv end
+			end
+			local field = nil
+			if pos and v67 then
+				local okF, f = pcall(v67, pos)
+				if okF and type(f) == "string" and f ~= "" then
+					field = f
+				end
+			end
+			return pos, field or "Unknown"
+		end
+		local function _gcScanLive()
+			local aliveKeys = {}
+			-- 1) Existing tracked t18.goldcog table
+			if t18 and type(t18.goldcog) == "table" then
+				for id, ent in pairs(t18.goldcog) do
+					local key = "id:" .. tostring(id)
+					aliveKeys[key] = true
+					local pos, field = _gcResolvePosAndField(ent, nil)
+					local prev = _gcActive[key]
+					if not prev then
+						_gcActive[key] = { key = key, id = id, pos = pos, field = field, seenAt = os.clock() }
+					else
+						if pos then prev.pos = pos end
+						if field and field ~= "Unknown" then prev.field = field end
+					end
+				end
+			end
+			-- 2) Fallback scan of LocalCogmowers upvalue (works even before RBC hook starts)
+			pcall(function()
+				local lcm = ReplicatedStorage:FindFirstChild("LocalAnimation") and ReplicatedStorage.LocalAnimation:FindFirstChild("LocalCogmowers")
+				if not lcm then return end
+				local mod = _AtlasCore.SafeRequire(lcm)
+				if not (mod and mod.Init) then return end
+				local okU, list = pcall(getupvalue, mod.Init, 1)
+				if not (okU and type(list) == "table") then return end
+				for _, entry in ipairs(list) do
+					local mdl = entry and entry.Model
+					local ent = entry and entry.Entity
+					local nm = mdl and mdl.Name or ""
+					if nm ~= "" and string.find(nm, "Gold", 1, true) and string.find(nm, "Cogmower", 1, true) then
+						local id = (ent and ent.ID) or mdl
+						local key = "id:" .. tostring(id)
+						aliveKeys[key] = true
+						local pos, field = _gcResolvePosAndField(ent, mdl)
+						local prev = _gcActive[key]
+						if not prev then
+							_gcActive[key] = { key = key, id = id, pos = pos, field = field, seenAt = os.clock() }
+						else
+							if pos then prev.pos = pos end
+							if field and field ~= "Unknown" then prev.field = field end
+						end
+					end
+				end
+			end)
+			for key in pairs(_gcActive) do
+				if not aliveKeys[key] then
+					_gcActive[key] = nil
+					_gcDismissed[key] = nil
+				end
+			end
+		end
+		local function _gcSyncUI()
+			if not (t12 and t12.rbc and t12.rbc.goldcogAlert) then
+				_gcHide()
+				return
+			end
+			local visible = {}
+			for key, info in pairs(_gcActive) do
+				if not _gcDismissed[key] then
+					table.insert(visible, info)
+				end
+			end
+			table.sort(visible, function(a, b) return (a.seenAt or 0) < (b.seenAt or 0) end)
+			if #visible == 0 then
+				_gcHide()
+				return
+			end
+			local shown = math.min(#visible, _GC_MAX_ROWS)
+			local listH = shown * _GC_ROW_H + math.max(0, shown - 1) * _GC_ROW_GAP
+			local totalH = #visible * _GC_ROW_H + math.max(0, #visible - 1) * _GC_ROW_GAP
+			local cardH = _GC_HDR_H + listH + _GC_PAD_B
+			pcall(function()
+				if not (_gcGui and _gcGui.Parent and _gcCard and _gcList) then
+					_gcClearDrag()
+					table.clear(_gcRowPool)
+					local parent = _gcGuiParent()
+					if not parent then return end
+					local sg = instanceNew("ScreenGui")
+					sg.Name = "AtlasGoldCogAlertGui"
+					sg.ResetOnSpawn = false
+					sg.DisplayOrder = 955
+					sg.IgnoreGuiInset = true
+					sg.Parent = parent
+					_gcGui = sg
+
+					local vp = _gcViewport(sg)
+					local sx = _gcCustomPos and _gcCustomPos.X or math.floor((vp.X - _GC_CARD_W) * 0.5)
+					local sy = _gcCustomPos and _gcCustomPos.Y or 140
+					sx, sy = _gcClampPos(sx, sy, _GC_CARD_W, cardH, sg)
+
+					local card = instanceNew("Frame")
+					card.Name = "GoldCogCard"
+					card.AnchorPoint = Vector2.new(0, 0)
+					card.Position = UDim2.fromOffset(sx, sy)
+					card.Size = UDim2.fromOffset(_GC_CARD_W, cardH)
+					card.BackgroundColor3 = Color3.fromRGB(20, 20, 28)
+					card.BorderSizePixel = 0
+					card.ClipsDescendants = true
+					card.Active = true
+					card.Parent = sg
+					_gcCard = card
+					local cc = instanceNew("UICorner"); cc.CornerRadius = UDim.new(0, 6); cc.Parent = card
+					local cs = instanceNew("UIStroke"); cs.Color = Color3.fromRGB(68, 64, 92); cs.Transparency = 0.36; cs.Thickness = 1; cs.Parent = card
+
+					local rail = instanceNew("Frame")
+					rail.BackgroundColor3 = Color3.fromRGB(235, 192, 74)
+					rail.BorderSizePixel = 0
+					rail.Size = UDim2.new(1, 0, 0, 2)
+					rail.ZIndex = 3
+					rail.Parent = card
+
+					local hdr = instanceNew("Frame")
+					hdr.BackgroundColor3 = Color3.fromRGB(28, 28, 38)
+					hdr.BorderSizePixel = 0
+					hdr.Size = UDim2.new(1, 0, 0, _GC_HDR_H)
+					hdr.Active = true
+					hdr.Parent = card
+
+					local hdrSep = instanceNew("Frame")
+					hdrSep.BackgroundColor3 = Color3.fromRGB(68, 64, 92)
+					hdrSep.BackgroundTransparency = 0.45
+					hdrSep.BorderSizePixel = 0
+					hdrSep.Position = UDim2.new(0, 0, 1, -1)
+					hdrSep.Size = UDim2.new(1, 0, 0, 1)
+					hdrSep.Parent = hdr
+
+					local title = instanceNew("TextLabel")
+					title.BackgroundTransparency = 1
+					title.Position = UDim2.fromOffset(8, 1)
+					title.Size = UDim2.new(1, -34, 1, -1)
+					title.Font = Enum.Font.GothamBold
+					title.TextSize = 12
+					title.TextXAlignment = Enum.TextXAlignment.Left
+					title.TextColor3 = Color3.fromRGB(246, 206, 92)
+					title.Text = "Golden Cogmower"
+					title.Parent = hdr
+
+					local closeBtn = instanceNew("TextButton")
+					closeBtn.BackgroundColor3 = Color3.fromRGB(48, 46, 66)
+					closeBtn.BackgroundTransparency = 1
+					closeBtn.BorderSizePixel = 0
+					closeBtn.Position = UDim2.new(1, -22, 0, 2)
+					closeBtn.Size = UDim2.fromOffset(20, 20)
+					closeBtn.Font = Enum.Font.GothamMedium
+					closeBtn.TextSize = 14
+					closeBtn.TextColor3 = Color3.fromRGB(212, 212, 228)
+					closeBtn.Text = "×"
+					closeBtn.ZIndex = 4
+					closeBtn.AutoButtonColor = false
+					closeBtn.Parent = hdr
+					closeBtn.MouseEnter:Connect(function()
+						closeBtn.BackgroundTransparency = 0
+						closeBtn.TextColor3 = Color3.fromRGB(250, 244, 240)
+					end)
+					closeBtn.MouseLeave:Connect(function()
+						closeBtn.BackgroundTransparency = 1
+						closeBtn.TextColor3 = Color3.fromRGB(212, 212, 228)
+					end)
+					closeBtn.Activated:Connect(function()
+						for k in pairs(_gcActive) do _gcDismissed[k] = true end
+						_gcHide()
+					end)
+
+					local listFrm = instanceNew("ScrollingFrame")
+					listFrm.BackgroundTransparency = 1
+					listFrm.BorderSizePixel = 0
+					listFrm.Position = UDim2.fromOffset(0, _GC_HDR_H)
+					listFrm.Size = UDim2.new(1, 0, 0, listH)
+					listFrm.ScrollBarThickness = 2
+					listFrm.ScrollBarImageColor3 = Color3.fromRGB(68, 64, 92)
+					listFrm.ScrollBarImageTransparency = 0.25
+					listFrm.CanvasSize = UDim2.fromOffset(0, totalH)
+					listFrm.ScrollingDirection = Enum.ScrollingDirection.Y
+					listFrm.ScrollingEnabled = (#visible > _GC_MAX_ROWS)
+					listFrm.Active = (#visible > _GC_MAX_ROWS)
+					listFrm.Parent = card
+					_gcList = listFrm
+
+					_gcAttachDrag(sg, card, {hdr, card})
+				else
+					_gcCard.Visible = true
+					_gcCard.Size = UDim2.fromOffset(_GC_CARD_W, cardH)
+					_gcList.Size = UDim2.new(1, 0, 0, listH)
+					_gcList.CanvasSize = UDim2.fromOffset(0, totalH)
+					_gcList.ScrollingEnabled = (#visible > _GC_MAX_ROWS)
+					_gcList.Active = (#visible > _GC_MAX_ROWS)
+					if not _gcDragging then
+						local cx, cy = _gcClampPos(_gcCard.Position.X.Offset, _gcCard.Position.Y.Offset, _GC_CARD_W, cardH, _gcGui)
+						if cx ~= _gcCard.Position.X.Offset or cy ~= _gcCard.Position.Y.Offset then
+							_gcCard.Position = UDim2.fromOffset(cx, cy)
+							if _gcCustomPos then _gcCustomPos = Vector2.new(cx, cy) end
+						end
+					end
+				end
+
+				local seen = {}
+				for idx, info in ipairs(visible) do
+					seen[info.key] = true
+					local row = _gcRowPool[info.key]
+					local yPos = (idx - 1) * (_GC_ROW_H + _GC_ROW_GAP)
+					if not (row and row.frame and row.frame.Parent) then
+						local rf = instanceNew("Frame")
+						rf.BackgroundTransparency = 1
+						rf.BorderSizePixel = 0
+						rf.Position = UDim2.fromOffset(0, yPos)
+						rf.Size = UDim2.new(1, 0, 0, _GC_ROW_H)
+						rf.Parent = _gcList
+
+						local div = instanceNew("Frame")
+						div.BackgroundColor3 = Color3.fromRGB(68, 64, 92)
+						div.BackgroundTransparency = 0.72
+						div.BorderSizePixel = 0
+						div.Position = UDim2.fromOffset(8, 0)
+						div.Size = UDim2.new(1, -16, 0, 1)
+						div.Parent = rf
+
+						local icon = instanceNew("ImageLabel")
+						icon.BackgroundTransparency = 1
+						icon.Position = UDim2.fromOffset(8, 9)
+						icon.Size = UDim2.fromOffset(22, 22)
+						icon.ScaleType = Enum.ScaleType.Fit
+						icon.Parent = rf
+
+						local line1 = instanceNew("TextLabel")
+						line1.BackgroundTransparency = 1
+						line1.Position = UDim2.fromOffset(36, 5)
+						line1.Size = UDim2.new(1, -44, 0, 14)
+						line1.Font = Enum.Font.GothamMedium
+						line1.TextSize = 11
+						line1.TextXAlignment = Enum.TextXAlignment.Left
+						line1.TextColor3 = Color3.fromRGB(246, 206, 92)
+						line1.Text = "Заспавнился Golden Cog"
+						line1.Parent = rf
+
+						local line2 = instanceNew("TextLabel")
+						line2.BackgroundTransparency = 1
+						line2.Position = UDim2.fromOffset(36, 20)
+						line2.Size = UDim2.new(1, -44, 0, 15)
+						line2.Font = Enum.Font.GothamBold
+						line2.TextSize = 12
+						line2.TextXAlignment = Enum.TextXAlignment.Left
+						line2.TextTruncate = Enum.TextTruncate.AtEnd
+						line2.TextColor3 = Color3.fromRGB(234, 234, 244)
+						line2.Parent = rf
+
+						row = { frame = rf, div = div, icon = icon, line1 = line1, line2 = line2 }
+						_gcRowPool[info.key] = row
+					else
+						row.frame.Position = UDim2.fromOffset(0, yPos)
+					end
+					if row.div then row.div.Visible = (idx > 1) end
+					local fName = tostring(info.field or "Unknown")
+					local fIcon = t211 and t211[fName] or ""
+					row.icon.Image = fIcon
+					row.icon.Visible = (fIcon ~= "")
+					row.line2.Text = fName
+				end
+				for k, row in pairs(_gcRowPool) do
+					if not seen[k] then
+						if row and row.frame and row.frame.Parent then
+							row.frame:Destroy()
+						end
+						_gcRowPool[k] = nil
+					end
+				end
+			end)
+		end
+
+		_G._AtlasOnGoldCogSpawn = function(id, ent)
+			local key = "id:" .. tostring(id)
+			local pos, field = _gcResolvePosAndField(ent, nil)
+			_gcDismissed[key] = nil
+			_gcActive[key] = { key = key, id = id, pos = pos, field = field, seenAt = os.clock() }
+			pcall(_gcSyncUI)
+		end
+		_G._AtlasOnGoldCogDestroy = function(id)
+			local key = "id:" .. tostring(id)
+			_gcActive[key] = nil
+			_gcDismissed[key] = nil
+			pcall(_gcSyncUI)
+		end
+
+		rbc.goldcogAlert = v3818("Golden Cogmower Alert", roboBearChallenge, function(on)
+			table.clear(_gcDismissed)
+			if on then
+				pcall(_gcScanLive)
+				pcall(_gcSyncUI)
+			else
+				_gcHide()
+			end
+			if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) end
+		end, rbc3, "goldcogAlert", {
+			Tooltip = "Shows a floating window when a Golden Cogmower spawns, displaying the field name and field icon."
+		})
+
+		t9:Add("goldCogAlertUI", function()
+			while true do
+				if t12 and t12.rbc and t12.rbc.goldcogAlert then
+					pcall(_gcScanLive)
+					pcall(_gcSyncUI)
+				else
+					_gcHide()
+				end
+				task.wait(0.45)
+			end
+		end)
+	end
 	rbc.materials = v3818("Auto Use Materials", roboBearChallenge, nil, rbc3, "materials")
 	rbc.materials2 = v3823("Configure Materials", "RBC Materials", roboBearChallenge, rbc3, "materials2")
 	rbc.beepriority = v3823("Configure Bee Priority", "RBC Bee Priority", roboBearChallenge, rbc3, "beepriority")
@@ -76422,7 +78991,7 @@ if built ~= 1 then
 				combat2.avoidCfg.showLabels = false
 			end
 			if combat.smartdodge then t5.ToggleSwitch(combat.smartdodge, combat2.smartdodge) end
-			if combat.smartdodgejump then t5.ToggleSwitch(combat.smartdodgejump, combat2.smartdodgejump ~= false) end
+			if combat.smartdodgejump then t5.ToggleSwitch(combat.smartdodgejump, combat2.smartdodgejump == true) end
 			if combat.smartdodgemargin then t5.SetSlider(combat.smartdodgemargin, combat2.smartdodgemargin or 4) end
 			if combat.safecbtokens then t5.ToggleSwitch(combat.safecbtokens, combat2.safecbtokens) end
 			if combat.safecbmargin then t5.SetSlider(combat.safecbmargin, combat2.safecbmargin or 6) end
@@ -76719,6 +79288,7 @@ if built ~= 1 then
 		t5.SetDropdown(toys3.windsfieldsbl, toys4.windsfieldsbl)
 		t5.SetTextBox(toys3.shrineitem, toys4.shrineitem)
 		t5.SetTextBox(toys3.shrineamount, toys4.shrineamount)
+		if toys3.shiverfarm then t5.ToggleSwitch(toys3.shiverfarm, toys4.shiverfarm == true) end
 		t5.ToggleSwitch(toys3.materials, toys4.materials)
 		t5.ToggleSwitch(toys3.stacker, toys4.stacker)
 		t5.ToggleSwitch(toys3.tickets, toys4.tickets)
@@ -76789,6 +79359,7 @@ if built ~= 1 then
 		t5.SetSlider(rbc2.rerollbeesmax, rbc3.rerollbeesmax)
 		t5.ToggleSwitch(rbc2.goldcog, rbc3.goldcog)
 		t5.SetSlider(rbc2.goldcogmax, rbc3.goldcogmax)
+		if rbc2.goldcogAlert then t5.ToggleSwitch(rbc2.goldcogAlert, rbc3.goldcogAlert == true) end
 		t5.ToggleSwitch(rbc2.boosters, rbc3.boosters)
 		t5.ToggleSwitch(rbc2.boostersrbc, rbc3.boostersrbc)
 		t5.SetSlider(rbc2.boostersround, rbc3.boostersround)
