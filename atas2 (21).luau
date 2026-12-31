@@ -840,14 +840,32 @@ do
 						flameToolDelay = 0.35,
 						flameCarefulTool = false,
 						smartInspire = false,
+						inspirePriority = 3,
 						inspireIncludeDuped = true,
+						inspireSrcStar = true,
+						inspireSrcBeesmas = true,
+						inspireSrcMap = true,
+						inspireSrcLob = true,
+						inspireSrcDuped = true,
+						inspireSrcOrder = {star = 1, beesmas = 2, token = 3, lob = 4, duped = 5},
 						inspireWarnSec = 1.5,
 						inspireIgnoreTokenLink = false,
 						inspireTLSaveExp = true,
 						inspireWaitFirstOnly = true,
+						inspireHoldSingle = true,
+						inspireHoldSingleMaxStack = 0,
+						inspireDeferNonMap = false,
+						inspireSaveBuffs = true,
+						inspireAvoidTLMulti = true,
+						inspireForceOnDying = true,
+						inspireExpiryMargin = 0.5,
+						inspireTLMinCount = 2,
+						inspireTLMaxCount = 4,
+						inspireTLStackLimit = 6,
+						inspireEmergDyingCount = 2,
 						inspireStarHoldTokens = 5,
 						boostExtPerBuff = true,
-						inspireUseMatrix = true,
+						inspireUseMatrix = false,
 						inspireTLMatrix = {
 							["0"] = {insp = true, tl0 = true, tl1 = false, tl2 = false},
 							["1"] = {insp = true, tl0 = true, tl1 = false, tl2 = false},
@@ -861,7 +879,6 @@ do
 							["9+"] = {insp = true, tl0 = true, tl1 = true, tl2 = true}
 						},
 						smartBoostExt = true,
-						boostPriority = 3,
 						boostExtRed = false,
 						boostExtBlue = true,
 						boostExtWhite = false,
@@ -935,6 +952,9 @@ do
 						tokens = false,
 						honeytokens = false,
 						particles = false,
+						hidemeteors = false,
+						hidestarshower = false,
+						hidecoconuts = false,
 						precise = false,
 						dupedtokens = false,
 						blooms = false,
@@ -943,6 +963,8 @@ do
 						flowers = false,
 						balloons = false,
 						textures = false,
+						destroyhives = false,
+						destroyflowertoppers = false,
 						decorations = false,
 						norender = false,
 						potatomode = false,
@@ -1109,7 +1131,9 @@ do
 						mobTransparency = 50,
 						mobTint = false,
 						attackTint = false,
-						crabBuffPrep = false
+						crabBuffPrep = false,
+						crabFocusPrep = false,
+						crabRagePrecisePrep = false
 					},
 					stickbug = {
 						enabled = false,
@@ -1120,6 +1144,10 @@ do
 						totem = true,
 						smartTotemSkip = true,
 						loot = true,
+						lootStickBug = true,
+						lootNymph = true,
+						lootTotem = true,
+						picSprinkler = true,
 						oil = false,
 						useWhirligig = true,
 						maintain = false,
@@ -1256,7 +1284,6 @@ do
 						},
 						nectar = {
 							farmfield = false,
-							farmfieldmode = "Any",
 							farmfields = false,
 							ignoresmoking = false,
 							ignorefielddeg = true,
@@ -2009,15 +2036,15 @@ do
 						end)
 					end
 					pcall(function()
-						Players.PlayerRemoving:Connect(function(plr)
-							if plr == LocalPlayer and _G.AtlasFlushPreset then
+						t10:Add("presetFlushPlayerRm", Players.PlayerRemoving:Connect(function(plr)
+							if plr == LocalPlayer and _AtlasCore and _AtlasCore.Active and _G.AtlasFlushPreset then
 								_G.AtlasFlushPreset()
 							end
-						end)
+						end))
 					end)
 					pcall(function()
 						game:BindToClose(function()
-							if _G.AtlasFlushPreset then
+							if _AtlasCore and _AtlasCore.Active and _G.AtlasFlushPreset then
 								_G.AtlasFlushPreset()
 							end
 						end)
@@ -10612,7 +10639,7 @@ do
 								local _pDupedNames = {"dupedtokens", "dupedsmiley", "dupedbear"}
 								local _pListNames = {"tokens", "priotokens"}
 								local _pCapNames = {"treasureIds", "treasureIcons", "treasureAmounts", "_collectedTreasureIds", "_claimedTreasureSet", "_collectedTreasurePos"}
-								local _pFxTables = {"shower", "crabcoconut", "combococonut", "coconut", "flame", "puffshroomspore"}
+								local _pFxTables = {"shower", "crabcoconut", "combococonut", "coconut", "flame", "puffshroomspore", "meteorfx"}
 								local function _pValidVec(v)
 									if typeof(v) ~= "Vector3" then return false end
 									return v.X == v.X and v.Y == v.Y and v.Z == v.Z
@@ -10673,7 +10700,7 @@ do
 										local ft = t18[_pFxTables[fi]]
 										if type(ft) == "table" and next(ft) ~= nil then
 											for fk, fv in pairs(ft) do
-												if type(fv) ~= "table" or (type(fv.End) == "number" and (fv.End + 2.0) <= nowC) then
+												if type(fv) ~= "table" or (type(fv.End) == "number" and (fv.End + 2.0) <= nowC) or (fv.Part and typeof(fv.Part) == "Instance" and not fv.Part.Parent) then
 													ft[fk] = nil
 													removed += 1
 												end
@@ -10958,6 +10985,14 @@ do
 											for sk, kt in pairs(t18.killtimes) do
 												if (typeof(sk) == "Instance" and not sk.Parent) or type(kt) ~= "number" or (nowEp - kt) > 7200 then
 													t18.killtimes[sk] = nil
+													removed += 1
+												end
+											end
+										end
+										if type(t18._nectarBarCache) == "table" and next(t18._nectarBarCache) ~= nil then
+											for nk, nv in pairs(t18._nectarBarCache) do
+												if type(nv) ~= "table" or not nv.bar or not nv.bar.Parent or (nv.bg and not nv.bg.Parent) then
+													t18._nectarBarCache[nk] = nil
 													removed += 1
 												end
 											end
@@ -12298,6 +12333,15 @@ do
 					Triangulate = true,
 					WaterRipple = true
 				}
+				local _fxHideCategory = {
+					MythicMeteor = "hidemeteors",
+					StarShowerGuide = "hidestarshower",
+					FallingStar = "hidestarshower",
+					BeesmasLightsFallingStar = "hidestarshower",
+					FallingCoconut = "hidecoconuts",
+					KickableCoconut = "hidecoconuts",
+					KickedComboCoconut = "hidecoconuts",
+				}
 				local t65 = {
 					Common = 1,
 					Rare = 2,
@@ -13343,7 +13387,14 @@ do
 										end
 									end
 								end
-								if not t12.antilag.particles or not t64[p164] then
+								local _fxCat = _fxHideCategory[p164]
+								local _hideFX = false
+								if _fxCat then
+									_hideFX = (t12.antilag[_fxCat] == true)
+								elseif t12.antilag.particles and t64[p164] then
+									_hideFX = true
+								end
+								if not _hideFX then
 									return v786(p164, p165)
 								end
 							end
@@ -13998,9 +14049,37 @@ do
 					t18.totems[child] = true
 				elseif Name == "Spinner" then
 					task.spawn(function()
-						local spinnerPart = child:IsA("BasePart") and child or child:WaitForChild("Part", 1) or child:FindFirstChildWhichIsA("BasePart", true)
-						if spinnerPart and t18 then
-							t18.spinner[spinnerPart] = true
+						local function _regSpinParts(root)
+							if not (t18 and root and root.Parent) then return 0 end
+							local nAdded = 0
+							if root:IsA("BasePart") then
+								t18.spinner[root] = true
+								nAdded += 1
+							else
+								for _, d in ipairs(root:GetDescendants()) do
+									if d:IsA("BasePart") and math.max(d.Size.X, d.Size.Z) >= 4.0 then
+										t18.spinner[d] = true
+										nAdded += 1
+									end
+								end
+								if nAdded == 0 then
+									local fb = root:FindFirstChild("Part") or root:FindFirstChildWhichIsA("BasePart", true)
+									if fb then
+										t18.spinner[fb] = true
+										nAdded += 1
+									end
+								end
+							end
+							return nAdded
+						end
+						if _regSpinParts(child) == 0 then
+							local fb = child:WaitForChild("Part", 1)
+							if fb and t18 then
+								t18.spinner[fb] = true
+							end
+						else
+							task.wait(0.18)
+							_regSpinParts(child)
 						end
 					end)
 				elseif Name == "Gust" or Name == "TornadoInstance" then
@@ -14355,6 +14434,10 @@ do
 							end
 						end
 					end
+					pcall(function()
+						local oldAb = workspace:FindFirstChild("AtlasAttackHitboxes")
+						if oldAb then oldAb:Destroy() end
+					end)
 					if _AtlasCore and _AtlasCore.RegisterCleanup then
 						_AtlasCore.RegisterCleanup(function()
 							_abTrimPools(0, 0, 0, 0)
@@ -14785,6 +14868,13 @@ do
 					local _abFloorExclRefs = {}
 					local _abFloorFilter = {}
 					local _abFloorLastChar, _abFloorLastFld = nil, nil
+					if _AtlasCore and _AtlasCore.RegisterCleanup then
+						_AtlasCore.RegisterCleanup(function()
+							table.clear(_abFloorExclRefs)
+							table.clear(_abFloorFilter)
+							_abFloorLastChar, _abFloorLastFld = nil, nil
+						end)
+					end
 					local function _abGetFloorY(obj, cf, sz, nowClock)
 						local cached = _abFixedBox[obj]
 						if cached and cached.floorY and (nowClock -(cached.floorT or 0)) < 0.25 then
@@ -15255,7 +15345,7 @@ do
 						Precision = 60.0,
 					}
 					local _abBuffCache = {}
-					local _abBuffBarCache = {}
+					local _abBuffBarCache = setmetatable({}, {__mode = "v"})
 					local _abBuffCacheAt = 0
 					local _abCandBuf = {}
 					local function _abReadCombatBuff(name, dur)
@@ -16540,9 +16630,9 @@ do
 												end
 												local pp = nil
 												if showPred or smartDodge or safeTokens then
-													local pRad = isNymph and math.clamp(dmgR, 2.0, 4.5) or math.clamp(dmgR, 2.5, 16.0)
-													local spdCap = isFastBoss and 65 or (isNymph and 32 or 45)
-													local stepCap = isFastBoss and 16 or (isNymph and 9 or 12)
+													local pRad = isNymph and math.clamp(dmgR, 3.0, 8.5) or math.clamp(dmgR, 2.5, 16.0)
+													local spdCap = isFastBoss and 65 or (isNymph and 48 or 45)
+													local stepCap = isFastBoss and 16 or (isNymph and 13 or 12)
 													pp = _abPredict(target, floorCenter, pRad, nowClock, predSec, fillAlpha, edgeAlpha, rootPart, nil, showPred and allowMobVis, spdCap, stepCap)
 												end
 												local bossCat = _abBossCatMap[grpKey]
@@ -16553,10 +16643,10 @@ do
 													bossCat = isGifted and "Gifted Vicious Bee" or "Vicious Bee"
 												end
 												bossCat = bossCat or "Other Mobs"
-												_abAddDodge(floorCenter, dmgR +(isNymph and 0 or bossDodgePad), true, false, bossCat, nil, false, cf)
+												_abAddDodge(floorCenter, dmgR +(isNymph and 3.5 or bossDodgePad), true, false, bossCat, nil, false, cf)
 												_abApplyCustomParts(bossCat, floorCenter, cf, true)
 												if pp then
-													_abAddDodge(pp, dmgR * 0.9 +(isNymph and 0 or bossDodgePad * 0.6), true, false, bossCat, nil, false, cf)
+													_abAddDodge(pp, dmgR * 0.95 +(isNymph and 2.5 or bossDodgePad * 0.6), true, false, bossCat, nil, false, cf)
 												end
 												_abRecordPredMob(target, floorCenter, dmgR, isNymph)
 											end
@@ -16724,7 +16814,8 @@ do
 								halfXC, halfZC = math.max(fsC.X * 0.5 - 3, 1), math.max(fsC.Z * 0.5 - 3, 1)
 								inFieldBounds =(math.abs(myPos.X - fpC.X) <= halfXC + 5 and math.abs(myPos.Z - fpC.Z) <= halfZC + 5)
 							end
-							if smartDodge and dodgeHit and Humanoid and Humanoid.Health > 0 then
+							local _sbOwnsDodgeNow = (_curTaskName == "stickbug" and t18 and t18._sbDodgeActive == true and (nowClock - (t18._sbDodgeAt or 0)) < 0.35)
+							if smartDodge and dodgeHit and not _sbOwnsDodgeNow and Humanoid and Humanoid.Health > 0 then
 								local insideAny = false
 								local insideCore = false
 								local nearestC0 = math.huge
@@ -16951,7 +17042,7 @@ do
 								_G.AtlasSmartDodgeDir = nil
 								_G.AtlasSmartDodgeAt = 0
 							end
-							if safeTokPos and not dodgeHit and not (_G._AtlasCrabDodgeActive and (nowClock - (_G._AtlasCrabDodgeAt or 0) < 0.18)) and Humanoid and Humanoid.Health > 0 then
+							if safeTokPos and not dodgeHit and not _sbOwnsDodgeNow and not (_G._AtlasCrabDodgeActive and (nowClock - (_G._AtlasCrabDodgeAt or 0) < 0.18)) and Humanoid and Humanoid.Health > 0 then
 								_abSafeTokenTarget = safeTokPos
 								collectedThisTick = true
 								local dx, dz = safeTokPos.X - myPos.X, safeTokPos.Z - myPos.Z
@@ -17327,7 +17418,7 @@ do
 									}
 									s2 = "bufftoken"
 									local afB = t12 and t12.autofarm
-									local _effBPrio = (_G._AtlasGetEffBuffPrio and _G._AtlasGetEffBuffPrio(afB, bName)) or (tonumber(afB and afB.boostPriority) or 0)
+									local _effBPrio = (_G._AtlasGetEffBuffPrio and _G._AtlasGetEffBuffPrio(afB, bName)) or 0
 									if afB and afB.enabled and u27 and afB.smartBoostExt ~= false and _effBPrio >= 3 and v839 == u65 then
 										local wantB = (bName == "Red Boost" and afB.boostExtRed)
 											or (bName == "Blue Boost" and afB.boostExtBlue)
@@ -17338,6 +17429,7 @@ do
 											or (bName == "Haste" and afB.boostExtHaste)
 											or (bName == "Precision" and afB.boostExtPrecision)
 											or (bName == "Bear Morph" and afB.boostExtBearMorph)
+											or (bName == "Rage" and afB.boostExtRage)
 										if wantB then
 											-- Cached buff-info read prevents Honey Storm spawn spikes (hoisted table, 0.15s per-buff cache)
 											local skipMaxed = false
@@ -17381,8 +17473,7 @@ do
 												end
 												if rec.ok and type(rec.stacks) == "number" and rec.stacks >= tgtSt and rec.left ~= nil then
 													local effDur = (_G._AtlasGetBuffDur and _G._AtlasGetBuffDur(bName, md[2])) or md[2]
-													local gThr = math.clamp(tonumber(afB.boostExtWarnSec) or 2.0, 0.5, 10.0)
-													local bThr = (afB.boostExtPerBuff ~= false and afB.boostExtWarnByBuff and tonumber(afB.boostExtWarnByBuff[bName])) or gThr
+													local bThr = (afB.boostExtWarnByBuff and tonumber(afB.boostExtWarnByBuff[bName])) or 2.0
 													local effThr = math.min(math.clamp(bThr, 0.2, 10.0), effDur * 0.6)
 													if rec.left > effThr + 1.0 then
 														skipMaxed = true
@@ -17773,7 +17864,8 @@ do
 					local autofarm = t12.autofarm
 					local autoquest = t12.autoquest
 					local _wantDupedFarm = autofarm.dupedtokens or autoquest.dupedtokens
-					local _wantDupedTrack = _wantDupedFarm or (autofarm.smartInspire and autofarm.inspireIncludeDuped ~= false) or (autofarm.smartBoostExt and (tonumber(autofarm.boostPriority) or 0) > 0 and autofarm.boostExtIncludeDuped ~= false)
+					local _anyBoostOn = autofarm.boostExtRed or autofarm.boostExtBlue or autofarm.boostExtWhite or autofarm.boostExtFocus or autofarm.boostExtHaste or autofarm.boostExtRage or autofarm.boostExtPrecision or autofarm.boostExtMelody or autofarm.boostExtBabyLove or autofarm.boostExtBearMorph
+					local _wantDupedTrack = _wantDupedFarm or (autofarm.smartInspire and autofarm.inspireSrcDuped ~= false and autofarm.inspireIncludeDuped ~= false) or (autofarm.smartBoostExt ~= false and _anyBoostOn and autofarm.boostExtIncludeDuped ~= false)
 					if not _wantDupedFarm then
 						t1.tasks.dupedsmiley = nil
 						t1.tasks.dupedbear = nil
@@ -17783,7 +17875,8 @@ do
 						local v866
 						v866 = hookfunction(Function2, newcclosure(function(p191)
 							local _wf = autofarm.dupedtokens or autoquest.dupedtokens
-							local _wt = _wf or (autofarm.smartInspire and autofarm.inspireIncludeDuped ~= false) or (autofarm.smartBoostExt and (tonumber(autofarm.boostPriority) or 0) > 0 and autofarm.boostExtIncludeDuped ~= false)
+							local _ab = autofarm.boostExtRed or autofarm.boostExtBlue or autofarm.boostExtWhite or autofarm.boostExtFocus or autofarm.boostExtHaste or autofarm.boostExtRage or autofarm.boostExtPrecision or autofarm.boostExtMelody or autofarm.boostExtBabyLove or autofarm.boostExtBearMorph
+							local _wt = _wf or (autofarm.smartInspire and autofarm.inspireSrcDuped ~= false and autofarm.inspireIncludeDuped ~= false) or (autofarm.smartBoostExt ~= false and _ab and autofarm.boostExtIncludeDuped ~= false)
 							if _wt and p191 and p191.ID ~= nil then
 								local t68 = {
 									Position = p191.Pos,
@@ -18987,6 +19080,15 @@ do
 				return #kept < 3
 			end
 			local function _recordStarSawStinger(nowSec)
+				if #_stingerSawLog >= 16 then
+					local kept = {}
+					for _, ts in ipairs(_stingerSawLog) do
+						if (nowSec - ts) < 35 then
+							kept[#kept + 1] = ts
+						end
+					end
+					_stingerSawLog = kept
+				end
 				_stingerSawLog[#_stingerSawLog + 1] = nowSec
 			end
 			local function _isMaterialBuffActive(matName)
@@ -20370,24 +20472,28 @@ do
 					})
 					if u37 then
 						local v1119 = math.random(1000000)
-						local connection = u37.OnMessage:Connect(function(p240)
+						local connection = t10:Add("wsHoneyImg", u37.OnMessage:Connect(function(p240)
 							if string.sub(p240, 1, 1) == "h" then
 								local ok, result, result2 = pcall(string.unpack, ">I8", string.sub(p240, 2))
 								if ok and v1119 == result then
 									u1118 = string.sub(p240, result2 + 1)
 								end
 							end
+						end))
+						local okSend = pcall(function()
+							u37:Send(HttpService:JSONEncode({
+								type = "honey_image",
+								data = t76,
+								id = v1119
+							}))
 						end)
-						u37:Send(HttpService:JSONEncode({
-							type = "honey_image",
-							data = t76,
-							id = v1119
-						}))
-						local now2 = os.clock()
-						while os.clock()- now2 < 5 and not u1118 do
-							RunService.Heartbeat:Wait()
+						if okSend then
+							local now2 = os.clock()
+							while _AtlasCore and _AtlasCore.Active and u37 and os.clock()- now2 < 5 and not u1118 do
+								RunService.Heartbeat:Wait()
+							end
 						end
-						connection:Disconnect()
+						t10:Cancel("wsHoneyImg")
 						if u1118 then
 							u1118 = v49({
 								Method = "POST",
@@ -20771,7 +20877,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 			end
 			t6.log("Connected to websocket in", math.floor((os.clock()- now2) * 100) / 100, "seconds")
 			u37 = result
-			u37.OnMessage:Connect(function(p250)
+			t10:Add("wsMsg", u37.OnMessage:Connect(function(p250)
 				if not ScreenGui.Parent then
 					return
 				end
@@ -20858,8 +20964,8 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 						.. "Content-Type: image/png\n\n" .. string.sub(p250, 3) .. "\n--boundary--"
 					}, "Failed to send graph:")
 				end
-			end)
-			u37.OnClose:Connect(function()
+			end))
+			t10:Add("wsClose", u37.OnClose:Connect(function()
 				if t2 then
 					t2.followfield = nil
 					t2.following = nil
@@ -20869,7 +20975,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 					end
 				end
 				u37 = nil
-				if not ScreenGui.Parent then
+				if not (_AtlasCore and _AtlasCore.Active and ScreenGui.Parent) then
 					return
 				end
 				t6.warn("Connection to websocket closed")
@@ -20878,8 +20984,10 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 					return
 				end
 				wait(15)
-				v1163()
-			end)
+				if _AtlasCore and _AtlasCore.Active and ScreenGui.Parent then
+					v1163()
+				end
+			end))
 			local follow = t12.misc.follow
 			local v1176 = follow and follow ~= "None" and Players:FindFirstChild(follow)
 			local json = HttpService:JSONEncode({
@@ -20889,9 +20997,11 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 			u37:Send(json)
 		end
 		local function v1178()
+			t10:Cancel("wsMsg")
+			t10:Cancel("wsClose")
 			if u37 then
 				u1162 = true
-				u37:Close()
+				pcall(function() u37:Close() end)
 				u37 = nil
 			end
 		end
@@ -20967,7 +21077,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 					if ok2 then
 						t6.log("Connected to dashboard in", math.floor((os.clock()- now2) * 100) / 100, "seconds")
 						u116 = result2
-						u116.OnMessage:Connect(function(p252)
+						t10:Add("dashWsMsg", u116.OnMessage:Connect(function(p252)
 							if not ScreenGui.Parent then
 								return
 							end
@@ -20975,10 +21085,10 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 							if ok3 and result3.type then
 								return
 							end
-						end)
-						u116.OnClose:Connect(function()
+						end))
+						t10:Add("dashWsClose", u116.OnClose:Connect(function()
 							u116 = nil
-							if not ScreenGui.Parent then
+							if not (_AtlasCore and _AtlasCore.Active and ScreenGui.Parent) then
 								return
 							end
 							t6.warn("Connection to dashboard closed")
@@ -20987,20 +21097,26 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 								return
 							end
 							wait(15)
-							v1193()
-						end)
+							if _AtlasCore and _AtlasCore.Active and ScreenGui.Parent then
+								v1193()
+							end
+						end))
 						return
 					end
 					t6.error("Failed to connect to dashboard:", result2)
 					wait(15)
-					v1193()
+					if _AtlasCore and _AtlasCore.Active and ScreenGui.Parent then
+						v1193()
+					end
 				end
 				local function v1202()
 					u1179 = true
 					key = nil
+					t10:Cancel("dashWsMsg")
+					t10:Cancel("dashWsClose")
 					if u116 then
 						u1181 = true
-						u116:Close()
+						pcall(function() u116:Close() end)
 						u116 = nil
 					end
 				end
@@ -23509,7 +23625,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 					if not v1774.Settings then
 						v1774.Settings = {}
 					end
-					if t12.hive.feedtype == "Royal Jelly" or t12.hive.feedtype == "Bitterberry" then
+					if t12.hive.feedtype == "Royal Jelly" then
 						v1774.Settings.RollToMutation = true
 						local nowRm = os.clock()
 						if (nowRm - (t18._lastRollToMutSyncAt or 0)) >= 30 then
@@ -23593,8 +23709,8 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 						return true
 					end
 					local v1791 = string.gsub(t12.hive.feedtype, " ", "")
-					local feedamount = 1
-					local response, v1794, v1795, v1796, v1797 = Events.ConstructHiveCellFromEgg:InvokeServer(tonumber(v1776), tonumber(v1777), v1791, feedamount, false)
+					local feedArg5 = t12.hive.feedtype == "Bitterberry" and "Mutation" or false
+					local response, v1794, v1795, v1796, v1797 = Events.ConstructHiveCellFromEgg:InvokeServer(tonumber(v1776), tonumber(v1777), v1791, 1, feedArg5)
 					if not v1794 then
 						t6.error("Failed to use", v1790, "on cell x" .. v1776 .. " y" .. v1777)
 						t18.mutationsnextwake = os.clock() + 300
@@ -23605,7 +23721,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 					v1774.DiscoveredBees = v1796
 					v1774.Totals.EggUses = v1797
 					u60(t11.GateManager)
-					wait(0.3)
+					wait(t12.hive.feedtype == "Bitterberry" and 0.85 or 0.3)
 					return true
 				end
 			end
@@ -24601,32 +24717,66 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 					crabBuffTokenPrio[rId] = { name = "Rage", prio = 10 }
 				end
 				local collectiblesRef = workspace:FindFirstChild("Collectibles")
-				-- Pepper Patch prep BEFORE Coconut Crab:
-				-- Sequence: Focus 10/10 -> Precision 10/10 (if Precise Bee owned) -> refresh Focus -> refresh Precision & farm Rage (up to 4/4)
-				if combat and combat.crabBuffPrep and not p308.cancelled and not _G._AtlasStopped then
-					local hasPrecise = _hasPreciseBee()
-					local needFocus = (_getBuffStack("Focus") < 10)
-					local needPrecise = hasPrecise and (_getBuffStack("Precision") < 10)
-					local needRage = (_getBuffStack("Rage") < 4)
+				-- Pepper Patch prep BEFORE Coconut Crab (separate toggles):
+				-- Longer buffs first: Precision (60s) & Rage (45s) -> Focus (20s) LAST so Focus stays fresh on entry!
+				local _wantFocusPrep = combat and (combat.crabFocusPrep == true or (combat.crabFocusPrep == nil and combat.crabBuffPrep == true))
+				local _wantRagePrecPrep = combat and (combat.crabRagePrecisePrep == true or (combat.crabRagePrecisePrep == nil and combat.crabBuffPrep == true))
+				if (_wantFocusPrep or _wantRagePrecPrep) and not p308.cancelled and not _G._AtlasStopped then
+					local hasPrecise = _wantRagePrecPrep and _hasPreciseBee() or false
+					local _tokIconCache = setmetatable({}, {__mode = "k"})
+					local function _getCachedTokenIconId(part)
+						local cached = _tokIconCache[part]
+						if cached ~= nil then
+							return cached ~= false and cached or nil
+						end
+						local id = _getTokenIconId(part)
+						_tokIconCache[part] = id or false
+						return id
+					end
+					local function _getBuffLeft(nm, dur)
+						if not BuffTile or not BuffTile.GetBuffInfo then return 0, 0 end
+						local tStart, stacks = u60(BuffTile.GetBuffInfo, nm)
+						if not tStart or type(stacks) ~= "number" or stacks <= 0 then
+							return 0, 0
+						end
+						local effDur = (_G._AtlasGetBuffDur and _G._AtlasGetBuffDur(nm, dur)) or dur
+						local left = math.max(0, effDur - (os.time() - tStart))
+						pcall(function()
+							local tile = BuffTile.GetBuffTile and u60(BuffTile.GetBuffTile, nm) or nil
+							local bg = tile and tile.Obj and tile.Obj:FindFirstChild("BG")
+							local bar = bg and bg:FindFirstChild("Bar")
+							if bar and bar.Size and bar.Size.Y then
+								left = math.clamp(bar.Size.Y.Scale, 0, 1) * effDur
+							end
+						end)
+						return math.floor(stacks), left
+					end
+					local initF, initFL = _getBuffLeft("Focus", 20)
+					local initP, initPL = _getBuffLeft("Precision", 60)
+					local initR = _getBuffStack("Rage")
+					local needFocus = _wantFocusPrep and (initF < 10 or (initFL > 0 and initFL < 13))
+					local needPrecise = hasPrecise and (initP < 10 or (initPL > 0 and initPL < 25))
+					local needRage = _wantRagePrecPrep and (initR < 4)
 					if needFocus or needPrecise or needRage then
 						local pMinX, pMaxX, pMinZ, pMaxZ, pepCenter = _getFieldBounds("Pepper Patch", -540, -430, 480, 580, 1.5)
 						local badToks = setmetatable({}, {__mode = "k"})
 						local activeTokPart, activeTokAt = nil, 0
-						local function _findFieldToken(primarySet, fallbackSet, hrpPos, nowT)
+						local function _findFieldToken(primarySet, linkSet, hrpPos, nowT, preferDirectPrimaryDist)
 							if not collectiblesRef or not collectiblesRef.Parent then
 								collectiblesRef = workspace:FindFirstChild("Collectibles")
 							end
 							if not collectiblesRef then return nil end
 							local bestPrimary, bestPD = nil, math.huge
-							local bestFallback, bestFD = nil, math.huge
+							local bestLink, bestLD = nil, math.huge
 							for _, ch in ipairs(collectiblesRef:GetChildren()) do
-								if ch:IsA("BasePart") and ch.Parent and ch.Transparency < 0.8 then
+								if ch:IsA("BasePart") and ch.Parent and ch.Transparency < 0.65 then
 									local bt = badToks[ch]
 									if bt and nowT < bt then continue end
+									if _G._AtlasCollectedParts and _G._AtlasCollectedParts[ch] then continue end
 									if _G._AtlasIsTokenExpired and _G._AtlasIsTokenExpired(ch) then continue end
 									local tp = ch.Position
-									if tp.X >= (pMinX - 3) and tp.X <= (pMaxX + 3) and tp.Z >= (pMinZ - 3) and tp.Z <= (pMaxZ + 3) and math.abs(tp.Y - hrpPos.Y) <= 14 then
-										local id = _getTokenIconId(ch)
+									if tp.X >= (pMinX - 8) and tp.X <= (pMaxX + 8) and tp.Z >= (pMinZ - 8) and tp.Z <= (pMaxZ + 8) and math.abs(tp.Y - hrpPos.Y) <= 18 then
+										local id = _getCachedTokenIconId(ch)
 										if id then
 											local dx, dz = tp.X - hrpPos.X, tp.Z - hrpPos.Z
 											local dSq = dx * dx + dz * dz
@@ -24635,17 +24785,27 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 													bestPD = dSq
 													bestPrimary = ch
 												end
-											elseif fallbackSet and fallbackSet[id] then
-												if dSq < bestFD then
-													bestFD = dSq
-													bestFallback = ch
+											elseif linkSet and linkSet[id] then
+												if dSq < bestLD then
+													bestLD = dSq
+													bestLink = ch
 												end
 											end
 										end
 									end
 								end
 							end
-							return bestPrimary or bestFallback
+							if bestPrimary and bestLink then
+								if preferDirectPrimaryDist and bestPD <= (preferDirectPrimaryDist * preferDirectPrimaryDist) then
+									return bestPrimary
+								end
+								-- Take Token Link if it's close and primary is farther (grabs all field tokens instantly)
+								if bestLD <= (16 * 16) and bestPD > (14 * 14) then
+									return bestLink
+								end
+								return bestPrimary
+							end
+							return bestPrimary or bestLink
 						end
 						local function _findActivePreciseMark(hrpPos, nowT)
 							local bestPos, bestDSq = nil, math.huge
@@ -24678,17 +24838,10 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 							if tok ~= activeTokPart then
 								activeTokPart = tok
 								activeTokAt = nowT
-							elseif tok and (nowT - activeTokAt) >= 2.4 then
+							elseif tok and (nowT - activeTokAt) >= 2.2 then
 								badToks[tok] = nowT + 2.0
 								activeTokPart = nil
 							end
-						end
-						local function _getBuffLeft(nm, dur)
-							if _G._AtlasGetBuffStackAndLeft then
-								local st, lft = _G._AtlasGetBuffStackAndLeft(nm, dur)
-								return st, lft
-							end
-							return _getBuffStack(nm), 0
 						end
 						v123("Pepper Patch")
 						local pepDest = Position or pepCenter
@@ -24702,31 +24855,43 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 							ignoreconvert = true,
 							ignorestatus = true,
 						}
-						-- Stages: 1) Focus 10/10 -> 2) Precision 10/10 -> 3) Refresh Focus -> 4) Refresh Precision / Farm Rage (4/4)
-						local stage = "focus1"
-						if not needFocus and needPrecise then
-							stage = "precision1"
-						elseif not needFocus and not needPrecise then
-							stage = "rage_refresh"
-						end
-						local totalStages = hasPrecise and 4 or 3
+						-- Build ordered stages: Precision (60s) -> Rage (45s) -> Focus (20s, always LAST!)
+						local stages = {}
+						if needPrecise then table.insert(stages, "precision") end
+						if needRage then table.insert(stages, "rage") end
+						if needFocus then table.insert(stages, "focus") end
+						local totalStages = #stages
+						local stageIdx = 1
+						local stage = stages[stageIdx]
 						local stageStart = os.clock()
-						local lastProgVal = -1
+						local maxProgVal = -1
 						local lastProgAt = stageStart
-						local focus1Refreshed = false
-						local function _enterStage(nextStage, nowP)
-							stage = nextStage
+						local lastFarmCallAt = 0
+						local function _enterStage(idx, nowP)
+							stageIdx = idx
+							stage = stages[idx]
 							stageStart = nowP
-							lastProgVal = -1
+							maxProgVal = -1
 							lastProgAt = nowP
 							activeTokPart = nil
-							_G._AtlasCrabPrepPrecisionActive = (nextStage == "precision1" or nextStage == "rage_refresh")
+							_G._AtlasCrabPrepPrecisionActive = (stage == "precision" or (stage == "rage" and hasPrecise))
 						end
-						_enterStage(stage, stageStart)
+						_enterStage(1, stageStart)
 						local combinedPreciseRage = {}
 						for id in pairs(preciseIcons) do combinedPreciseRage[id] = true end
 						for id in pairs(rageIcons) do combinedPreciseRage[id] = true end
-						while not p308.cancelled and not _G._AtlasStopped and combat.crabBuffPrep and Humanoid and Humanoid.Health > 0 do
+						local function _runFallbackFarm(nowP, hrpP)
+							if hrpP.X < pMinX or hrpP.X > pMaxX or hrpP.Z < pMinZ or hrpP.Z > pMaxZ then
+								_moveTowardPos(pepCenter, hrpP)
+							elseif (nowP - lastFarmCallAt) >= 0.15 then
+								lastFarmCallAt = nowP
+								v143("Pepper Patch", prepOpts)
+							end
+						end
+						while stage and not p308.cancelled and not _G._AtlasStopped and Humanoid and Humanoid.Health > 0 do
+							local curWantF = combat and (combat.crabFocusPrep == true or (combat.crabFocusPrep == nil and combat.crabBuffPrep == true))
+							local curWantRP = combat and (combat.crabRagePrecisePrep == true or (combat.crabRagePrecisePrep == nil and combat.crabBuffPrep == true))
+							if not curWantF and not curWantRP then break end
 							if not RunService.Heartbeat:Wait() then break end
 							local nowP = os.clock()
 							local hrpP = HumanoidRootPart and HumanoidRootPart.Position
@@ -24734,97 +24899,80 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 							local curF, leftF = _getBuffLeft("Focus", 20)
 							local curP, leftP = _getBuffLeft("Precision", 60)
 							local curR = _getBuffStack("Rage")
-							if stage == "focus1" then
-								_G._AtlasCrabPrepPrecisionActive = false
-								if curF ~= lastProgVal then
-									if curF > lastProgVal then lastProgAt = nowP end
-									lastProgVal = curF
-								end
-								t6.status(nil, string.format("Crab Prep [1/%d Focus]:", totalStages), string.format("F %d/10 | P %d/10 | R %d/4", curF, curP, curR))
-								if curF >= 10 or (nowP - stageStart) >= 50 or (nowP - lastProgAt) >= 22 then
-									_enterStage(hasPrecise and "precision1" or "focus2", nowP)
-								else
-									local tok = _findFieldToken(focusIcons, linkIcons, hrpP, nowP)
-									_trackTokTimeout(tok, nowP)
-									if tok then
-										_moveTowardPos(tok.Position, hrpP)
-									elseif hrpP.X < pMinX or hrpP.X > pMaxX or hrpP.Z < pMinZ or hrpP.Z > pMaxZ then
-										_moveTowardPos(pepCenter, hrpP)
-									else
-										v143("Pepper Patch", prepOpts)
-									end
-								end
-							elseif stage == "precision1" then
+							if stage == "precision" then
+								if not curWantRP then _enterStage(stageIdx + 1, nowP); continue end
 								_G._AtlasCrabPrepPrecisionActive = true
-								if curP ~= lastProgVal then
-									if curP > lastProgVal then lastProgAt = nowP end
-									lastProgVal = curP
+								if curP > maxProgVal then
+									maxProgVal = curP
+									lastProgAt = nowP
 								end
-								t6.status(nil, string.format("Crab Prep [2/%d Precise]:", totalStages), string.format("P %d/10 | F %d/10 | R %d/4", curP, curF, curR))
-								if curP >= 10 or (nowP - stageStart) >= 42 or (nowP - lastProgAt) >= 20 then
-									_enterStage("focus2", nowP)
+								t6.status(nil, string.format("Crab Prep [%d/%d Precise]:", stageIdx, totalStages), string.format("P %d/10 (%ds) | R %d/4 | F %d/10", curP, math.floor(leftP), curR, curF))
+								if (curP >= 10 and (leftP <= 0 or leftP >= 30)) or (nowP - stageStart) >= 42 or (nowP - lastProgAt) >= 20 then
+									_enterStage(stageIdx + 1, nowP)
 								else
 									local markPos = _findActivePreciseMark(hrpP, nowP)
 									if markPos then
 										_moveTowardPos(markPos, hrpP)
 									else
-										local tok = _findFieldToken(preciseIcons, linkIcons, hrpP, nowP)
+										local tok = _findFieldToken(preciseIcons, linkIcons, hrpP, nowP, 18)
 										_trackTokTimeout(tok, nowP)
 										if tok then
 											_moveTowardPos(tok.Position, hrpP)
-										elseif hrpP.X < pMinX or hrpP.X > pMaxX or hrpP.Z < pMinZ or hrpP.Z > pMaxZ then
-											_moveTowardPos(pepCenter, hrpP)
 										else
-											v143("Pepper Patch", prepOpts)
+											_runFallbackFarm(nowP, hrpP)
 										end
 									end
 								end
-							elseif stage == "focus2" then
-								_G._AtlasCrabPrepPrecisionActive = false
-								if curF >= 10 and (leftF <= 0 or leftF >= 14) and focus1Refreshed then
-									_enterStage("rage_refresh", nowP)
-								else
-									focus1Refreshed = true
-									t6.status(nil, string.format("Crab Prep [%d/%d Refresh F]:", hasPrecise and 3 or 2, totalStages), string.format("F %d/10 (%ds) | P %d/10 | R %d/4", curF, math.floor(leftF), curP, curR))
-									if (curF >= 10 and (leftF <= 0 or leftF >= 14) and (nowP - stageStart) >= 2.0) or (nowP - stageStart) >= 24 then
-										_enterStage("rage_refresh", nowP)
-									else
-										local tok = _findFieldToken(focusIcons, linkIcons, hrpP, nowP)
-										_trackTokTimeout(tok, nowP)
-										if tok then
-											_moveTowardPos(tok.Position, hrpP)
-										elseif hrpP.X < pMinX or hrpP.X > pMaxX or hrpP.Z < pMinZ or hrpP.Z > pMaxZ then
-											_moveTowardPos(pepCenter, hrpP)
-										else
-											v143("Pepper Patch", prepOpts)
-										end
-									end
-								end
-							else
-								-- Final Pepper Patch stage: refresh Precision (if needed) and farm Rage up to 4/4
+							elseif stage == "rage" then
+								if not curWantRP then _enterStage(stageIdx + 1, nowP); continue end
 								local needPRefresh = hasPrecise and (curP < 10 or (leftP > 0 and leftP < 25))
 								_G._AtlasCrabPrepPrecisionActive = needPRefresh
-								t6.status(nil, string.format("Crab Prep [%d/%d P/Rage]:", totalStages, totalStages), string.format("R %d/4 | P %d/10 (%ds) | F %d/10", curR, curP, math.floor(leftP), curF))
-								local doneRage = (curR >= 4) or ((nowP - stageStart) >= 26)
-								local donePrec = (not needPRefresh) or ((nowP - stageStart) >= 26)
-								if doneRage and donePrec then
-									break
+								if curR > maxProgVal then
+									maxProgVal = curR
+									lastProgAt = nowP
 								end
-								local markPos = needPRefresh and _findActivePreciseMark(hrpP, nowP) or nil
-								if markPos then
-									_moveTowardPos(markPos, hrpP)
+								t6.status(nil, string.format("Crab Prep [%d/%d Rage%s]:", stageIdx, totalStages, needPRefresh and "+P" or ""), string.format("R %d/4 | P %d/10 (%ds) | F %d/10", curR, curP, math.floor(leftP), curF))
+								if (curR >= 4 and not needPRefresh) or (nowP - stageStart) >= 26 or (nowP - lastProgAt) >= 18 then
+									_enterStage(stageIdx + 1, nowP)
 								else
-									local prioSet = needPRefresh and combinedPreciseRage or rageIcons
-									local tok = _findFieldToken(prioSet, linkIcons, hrpP, nowP)
+									local markPos = needPRefresh and _findActivePreciseMark(hrpP, nowP) or nil
+									if markPos then
+										_moveTowardPos(markPos, hrpP)
+									else
+										local prioSet = needPRefresh and combinedPreciseRage or rageIcons
+										local tok = _findFieldToken(prioSet, linkIcons, hrpP, nowP, 20)
+										_trackTokTimeout(tok, nowP)
+										if tok then
+											_moveTowardPos(tok.Position, hrpP)
+										else
+											_runFallbackFarm(nowP, hrpP)
+										end
+									end
+								end
+							elseif stage == "focus" then
+								if not curWantF then _enterStage(stageIdx + 1, nowP); continue end
+								_G._AtlasCrabPrepPrecisionActive = false
+								if curF > maxProgVal then
+									maxProgVal = curF
+									lastProgAt = nowP
+								end
+								t6.status(nil, string.format("Crab Prep [%d/%d Focus]:", stageIdx, totalStages), string.format("F %d/10 (%ds) | P %d/10 | R %d/4", curF, math.floor(leftF), curP, curR))
+								local focusReady = (curF >= 10) and (leftF <= 0 or leftF >= 14)
+								if focusReady or (nowP - stageStart) >= 45 or (nowP - lastProgAt) >= 20 then
+									break
+								else
+									-- When Focus is low on time (<=7s), prefer direct nearest Focus token within 22 studs to prevent stack drop
+									local directDist = (curF >= 1 and leftF > 0 and leftF <= 7) and 22 or 14
+									local tok = _findFieldToken(focusIcons, linkIcons, hrpP, nowP, directDist)
 									_trackTokTimeout(tok, nowP)
 									if tok then
 										_moveTowardPos(tok.Position, hrpP)
-									elseif hrpP.X < pMinX or hrpP.X > pMaxX or hrpP.Z < pMinZ or hrpP.Z > pMaxZ then
-										_moveTowardPos(pepCenter, hrpP)
 									else
-										v143("Pepper Patch", prepOpts)
+										_runFallbackFarm(nowP, hrpP)
 									end
 								end
+							else
+								break
 							end
 						end
 						_G._AtlasCrabPrepPrecisionActive = false
@@ -27102,38 +27250,148 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 				end
 				return okCall and (okMove ~= false)
 			end
-			local function _hasPriorityLootInField(fieldName)
+			local function _sbLootEnabled(kind)
+				local cfg = t12 and t12.stickbug
+				if not cfg then return true end
+				local legacy = (cfg.loot ~= false)
+				if kind == "stickbug" then
+					if cfg.lootStickBug ~= nil then return cfg.lootStickBug == true end
+					return legacy
+				elseif kind == "nymph" then
+					if cfg.lootNymph ~= nil then return cfg.lootNymph == true end
+					return legacy
+				elseif kind == "totem" then
+					if cfg.lootTotem ~= nil then return cfg.lootTotem == true end
+					return legacy
+				end
+				return legacy
+			end
+			local function _hasPriorityLootInField(fieldName, includeAllTokens)
 				local f = fieldName and t18 and t18.field and t18.field[fieldName]
 				if f then
 					if f.questloot and next(f.questloot) ~= nil then return true end
 					if f.priotokenloot and next(f.priotokenloot) ~= nil then return true end
 					if f.priotoken and next(f.priotoken) ~= nil then return true end
+					if f.treattoken and next(f.treattoken) ~= nil then return true end
+					if includeAllTokens ~= false then
+						if f.token and next(f.token) ~= nil then return true end
+						if f.bufftoken and next(f.bufftoken) ~= nil then return true end
+						if f.tokenlink and next(f.tokenlink) ~= nil then return true end
+					end
 				end
 				return false
 			end
-			local function _runSbLootSweep(ctx, fieldName, maxSec)
+			local function _findNearestFieldCollectible(fieldName, myPos, maxDist, maxYDiff, filterFn)
+				if not myPos then return nil end
+				local fzFolder = fieldName and workspace:FindFirstChild("FlowerZones") or nil
+				local fzPart = fzFolder and fzFolder:FindFirstChild(fieldName) or nil
+				local fp, hx, hz
+				if fzPart and fzPart:IsA("BasePart") then
+					fp = fzPart.Position
+					hx = fzPart.Size.X * 0.5 + 4
+					hz = fzPart.Size.Z * 0.5 + 4
+				end
+				local bestPos, bestDSq = nil, (maxDist or 95) ^ 2
+				local yLim = maxYDiff or 18
+				local function _tryPos(tp)
+					if not tp then return end
+					if math.abs(tp.Y - myPos.Y) > yLim then return end
+					local inFld = (not fp) or (math.abs(tp.X - fp.X) <= hx and math.abs(tp.Z - fp.Z) <= hz)
+					if not inFld then return end
+					if filterFn and not filterFn(tp) then return end
+					local dx, dz = tp.X - myPos.X, tp.Z - myPos.Z
+					local dSq = dx * dx + dz * dz
+					if dSq >= 2.25 and dSq < bestDSq then
+						bestDSq = dSq
+						bestPos = tp
+					end
+				end
+				-- 1) Live Collectibles (all types including Honey, Treat, Boost, Ability, drops)
+				local col = workspace:FindFirstChild("Collectibles")
+				if col then
+					for _, ch in ipairs(col:GetChildren()) do
+						if ch:IsA("BasePart") and (ch.Transparency or 0) < 0.85 then
+							if not (_G._AtlasIsTokenExpired and _G._AtlasIsTokenExpired(ch)) then
+								_tryPos(ch.Position)
+							end
+						end
+					end
+				end
+				-- 2) Tracked field token buckets (catches Honey tokens even if antilag.honeytokens hides visuals)
+				local f = fieldName and t18 and t18.field and t18.field[fieldName] or nil
+				if f then
+					for _, bName in ipairs({"questloot", "priotokenloot", "priotoken", "tokenlink", "bufftoken", "token", "treattoken"}) do
+						local bk = f[bName]
+						if bk then
+							for _, v in pairs(bk) do
+								local tp = (bName == "bufftoken") and (type(v) == "table" and v.Position or nil) or v
+								if typeof(tp) == "Vector3" then
+									_tryPos(tp)
+								end
+							end
+						end
+					end
+				end
+				return bestPos
+			end
+			local function _runSbLootSweep(ctx, fieldName, maxSec, wantSbLoot, wantNymphLoot, isNymphZoneFn)
 				local lStart = os.clock()
 				local lastFoundAt = lStart
-				while not ctx.cancelled and (os.clock() - lStart) < (maxSec or 6.5) do
+				local limit = maxSec or 8.5
+				local filterActive = (wantSbLoot ~= nil or wantNymphLoot ~= nil) and (isNymphZoneFn ~= nil)
+				local allowSb = (wantSbLoot == nil) or (wantSbLoot == true)
+				local allowNm = (wantNymphLoot == nil) or (wantNymphLoot == true)
+				if not allowSb and not allowNm then
+					return
+				end
+				local filterFn = nil
+				if filterActive and (allowSb ~= allowNm) then
+					filterFn = function(tp)
+						local inNm = isNymphZoneFn(tp)
+						return (inNm and allowNm) or (not inNm and allowSb)
+					end
+				end
+				while not ctx.cancelled and (os.clock() - lStart) < limit do
 					if not RunService.Heartbeat:Wait() then
 						break
 					end
 					if fieldName and t13[fieldName] then
 						v123(fieldName)
 					end
-					local hasPrio = _hasPriorityLootInField(fieldName)
-					if hasPrio then
+					local myPos = HumanoidRootPart and HumanoidRootPart.Position or nil
+					local hasPrio = (not filterFn) and _hasPriorityLootInField(fieldName, true) or false
+					local nearestCol = _findNearestFieldCollectible(fieldName, myPos, 95, 18, filterFn)
+					if hasPrio or nearestCol then
 						lastFoundAt = os.clock()
-					elseif (os.clock() - lStart) >= 2.2 and (os.clock() - lastFoundAt) >= 1.6 then
+					elseif (os.clock() - lStart) >= 2.8 and (os.clock() - lastFoundAt) >= 2.2 then
 						break
 					end
-					v143("stickbug", {
+					local optsL = {
 						loot = true,
 						loot2 = true,
 						ignoreprio = true,
+						ignoreheight = true,
 						ignoreconvert = true,
 						ignorestatus = true
-					})
+					}
+					if filterFn and not nearestCol then
+						continue
+					end
+					if nearestCol and (filterFn or not hasPrio) then
+						optsL.origin = nearestCol
+						optsL.range = filterFn and 10 or 14
+					end
+					local did = v143("stickbug", optsL)
+					if not did and nearestCol and Humanoid and Humanoid.Health > 0 and myPos then
+						local dx, dz = nearestCol.X - myPos.X, nearestCol.Z - myPos.Z
+						local dm = math.sqrt(dx * dx + dz * dz)
+						if dm > 2.0 then
+							Humanoid:Move(Vector3.new(dx / dm, 0, dz / dm), false)
+						end
+					end
+				end
+				if Humanoid and Humanoid.Parent then
+					pcall(function() Humanoid:Move(Vector3.zero, false) end)
 				end
 			end
 			local function matchFieldFromText(txt)
@@ -27381,17 +27639,21 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 									_travelToField(ctx, fieldName, _getObjPos(totem) or tPos, "SB Totem " .. fieldName)
 									continue
 								end
+								local wantTotemLoot = _sbLootEnabled("totem")
 								v143("stickbug", {
 									origin = _getObjPos(totem) or tPos,
 									range = 14,
-									loot = t12.stickbug.loot,
+									loot = wantTotemLoot,
+									loot2 = wantTotemLoot,
+									ignoreprio = wantTotemLoot,
+									ignoreheight = wantTotemLoot,
 									ignoreconvert = true,
 									ignoreavoidmobs = true,
 									ignorestatus = true
 								})
 							end
-							if t12.stickbug.loot then
-								_runSbLootSweep(ctx, fieldName, 7.0)
+							if _sbLootEnabled("totem") then
+								_runSbLootSweep(ctx, fieldName, 7.0, true, true, nil)
 							end
 						end
 					end
@@ -28041,8 +28303,8 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 							local da = ang - rec.a
 							while da > math.pi do da -= math.pi * 2 end
 							while da < -math.pi do da += math.pi * 2 end
-							local rawOmega = math.clamp(da / dt, -7.5, 7.5)
-							rec.omega = rec.omega * 0.3 + rawOmega * 0.7
+							local rawOmega = math.clamp(da / dt, -10.5, 10.5)
+							rec.omega = rec.omega * 0.22 + rawOmega * 0.78
 							rec.a, rec.t = ang, nowT
 						elseif dt > 0.5 then
 							rec.a, rec.omega, rec.t = ang, 0, nowT
@@ -28062,8 +28324,8 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 						if okP then part = p end
 					end
 					if not (part and part.Parent and part:IsA("BasePart")) then return nil end
-					local okG, cf, sz = pcall(function() return part.CFrame, part.Size end)
-					if not okG or not cf or not sz then return nil end
+					local okG, cf, sz, tr = pcall(function() return part.CFrame, part.Size, part.Transparency end)
+					if not okG or not cf or not sz or (tr and tr >= 0.92) then return nil end
 					local hx, hz = sz.X * 0.5, sz.Z * 0.5
 					local longX = hx >= hz
 					local omega = _trackSpinOmega(part, nowT)
@@ -28073,16 +28335,64 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 						cf = cf,
 						center = cf.Position,
 						longX = longX,
-						halfLen = (longX and hx or hz) + (extraLen or 4.5),
-						halfW = math.clamp(math.min(sz.X, sz.Z) * 0.5 + (extraW or 3.5), 3.5, 7.0),
+						halfLen = (longX and hx or hz) + (extraLen or 5.5),
+						halfW = math.clamp(math.min(sz.X, sz.Z) * 0.5 + (extraW or 4.2), 4.2, 8.5),
 						omega = omega,
 						aspect = aspect
 					}
 				end
 				local _sbSpinners, _sbTraps, _sbNymphs, _sbBosses = {}, {}, {}, {}
-				local _sbSeenMob = {}
+				local _sbSeenMob = setmetatable({}, {__mode = "k"})
 				local _sbCachedMobs, _sbCachedProj = {}, {}
 				local _sbLastScanAt = -1
+				local _sbPrevNymphs = {}
+				local _sbNymphLootZones = {}
+				local _sbPicLastPos, _sbPicSpPlaced, _sbPicSpTries, _sbPicSpTryAt = nil, false, 0, 0
+				local function _tryPlaceSbPicSprinkler(picPos, nowT)
+					if not picPos or (sbCfg.picSprinkler == false) then return end
+					if not (HumanoidRootPart and HumanoidRootPart.Parent and Humanoid and Humanoid.Health > 0) then return end
+					if not _sbPicLastPos or (picPos - _sbPicLastPos).Magnitude > 26 then
+						_sbPicLastPos = picPos
+						_sbPicSpPlaced = false
+						_sbPicSpTries = 0
+						_sbPicSpTryAt = 0
+					end
+					if _sbPicSpPlaced or (nowT - _sbPicSpTryAt) < 0.85 then return end
+					local dPic = (HumanoidRootPart.Position - picPos).Magnitude
+					if dPic > 24 then return end
+					local eqSp = u60(ClientStatCache.Get, nil, "EquippedSprinkler")
+					if not eqSp or eqSp == "" or eqSp == "None" then
+						_sbPicSpPlaced = true
+						return
+					end
+					local gFolder = workspace:FindFirstChild("Gadgets")
+					if gFolder then
+						for _, g in ipairs(gFolder:GetChildren()) do
+							local gn = string.lower(tostring(g.Name or ""))
+							if string.find(gn, "sprinkler", 1, true) or string.find(gn, "soaker", 1, true) or string.find(gn, "gusher", 1, true) or string.find(gn, "drencher", 1, true) or string.find(gn, "saturator", 1, true) then
+								local gp = _getObjPos(g)
+								if gp and (gp - picPos).Magnitude <= 26 then
+									_sbPicSpPlaced = true
+									return
+								end
+							end
+						end
+					end
+					if Humanoid.FloorMaterial == Enum.Material.Air then return end
+					_sbPicSpTryAt = nowT
+					_sbPicSpTries += 1
+					pcall(function()
+						Events.PlayerActivesCommand:FireServer({
+							Name = "Sprinkler Builder"
+						})
+					end)
+					if t6 and t6.status then
+						t6.status(nil, "Stick Bug: Placing sprinkler on 2D target")
+					end
+					if _sbPicSpTries >= 2 then
+						_sbPicSpPlaced = true
+					end
+				end
 				local function _collectSbThreats(myPos, trapRad, sbKeepR, nymphKeepR, nowT, groundY)
 					table.clear(_sbSpinners)
 					table.clear(_sbTraps)
@@ -28098,9 +28408,9 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 						if not isNymph and not isBoss then return end
 						_sbSeenMob[m] = true
 						local mp = _getObjPos(m)
-						if not mp or mp.Y >= 300 or (mp - myPos).Magnitude > 150 then return end
-						-- Falling nymph guard: nymphs drop from Stick Bug's head; ignore mid-air falling ones until near ground
-						local isFalling = isNymph and groundY ~= nil and (mp.Y - groundY) > 11
+						if not mp or mp.Y >= 300 or (mp - myPos).Magnitude > 160 then return end
+						-- Guard only truly high airborne falling nymphs; track jumping/landing ones early
+						local isFalling = isNymph and groundY ~= nil and (mp.Y - groundY) > 16
 						local vx, vz = _trackMobVel(m, mp, nowT)
 						local entry = {
 							inst = m,
@@ -28112,6 +28422,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 							falling = isFalling
 						}
 						if isNymph then
+							_sbPrevNymphs[m] = { pos = mp, t = nowT }
 							if not isFalling then
 								table.insert(nymphs, entry)
 							end
@@ -28119,7 +28430,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 							table.insert(bosses, entry)
 						end
 					end
-					if (nowT - _sbLastScanAt) >= 0.12 then
+					if (nowT - _sbLastScanAt) >= 0.06 then
 						_sbLastScanAt = nowT
 						table.clear(_sbCachedMobs)
 						table.clear(_sbCachedProj)
@@ -28136,22 +28447,34 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 						if particles then
 							for _, child in ipairs(particles:GetChildren()) do
 								local cn = child.Name
-								if cn == "Spinner" then
-									local sp = child:IsA("BasePart") and child or child:FindFirstChild("Part") or child:FindFirstChildWhichIsA("BasePart", true)
-									if sp and sp.Parent then
-										t18.spinner[sp] = true
+								local cl = string.lower(cn)
+								if cn == "Spinner" or string.find(cl, "spin", 1, true) or string.find(cl, "whirl", 1, true) or string.find(cl, "saw", 1, true) or string.find(cl, "blade", 1, true) then
+									if child:IsA("BasePart") then
+										if math.max(child.Size.X, child.Size.Z) >= 4.0 then
+											t18.spinner[child] = true
+										else
+											t18.traps[child] = true
+										end
+									else
+										local foundBeam = false
+										for _, d in ipairs(child:GetDescendants()) do
+											if d:IsA("BasePart") and math.max(d.Size.X, d.Size.Z) >= 4.0 then
+												t18.spinner[d] = true
+												foundBeam = true
+											end
+										end
+										if not foundBeam then
+											t18.traps[child] = true
+										end
 									end
 								elseif cn == "PollenHealthBar" then
 									if t18 and t18.stickbugtext then
 										t18.stickbugtext[child] = true
 									end
-								else
-									local cl = string.lower(cn)
-									if string.find(cl, "trap", 1, true) or string.find(cl, "splinter", 1, true) or string.find(cl, "saw", 1, true) or string.find(cl, "blade", 1, true) or string.find(cl, "spin", 1, true) then
-										t18.traps[child] = true
-									elseif string.find(cl, "thorn", 1, true) or string.find(cl, "spike", 1, true) or string.find(cl, "shockwave", 1, true) then
-										table.insert(_sbCachedProj, child)
-									end
+								elseif string.find(cl, "trap", 1, true) or string.find(cl, "splinter", 1, true) then
+									t18.traps[child] = true
+								elseif string.find(cl, "thorn", 1, true) or string.find(cl, "spike", 1, true) or string.find(cl, "shockwave", 1, true) then
+									table.insert(_sbCachedProj, child)
 								end
 							end
 						end
@@ -28171,6 +28494,22 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 							_scanMob(cm)
 						end
 					end
+					-- Detect killed Nymphs to open a short Nymph loot collection window
+					for nmInst, rec in pairs(_sbPrevNymphs) do
+						if typeof(nmInst) ~= "Instance" or not nmInst.Parent then
+							if rec and rec.pos then
+								table.insert(_sbNymphLootZones, { pos = rec.pos, exp = nowT + 12.0 })
+							end
+							_sbPrevNymphs[nmInst] = nil
+						elseif (nowT - (rec.t or 0)) > 6.0 then
+							_sbPrevNymphs[nmInst] = nil
+						end
+					end
+					for i = #_sbNymphLootZones, 1, -1 do
+						if nowT > _sbNymphLootZones[i].exp then
+							table.remove(_sbNymphLootZones, i)
+						end
+					end
 					for i = 1, #_sbCachedProj do
 						local cp = _sbCachedProj[i]
 						if cp and cp.Parent then
@@ -28180,11 +28519,11 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 							end
 						end
 					end
-					-- Dangerous Spinner beam attack (extra-safe OBB padding)
+					-- Dangerous Spinner beam attack (multi-arm safe OBB padding)
 					for sp in pairs(t18.spinner) do
 						if typeof(sp) == "Instance" and sp.Parent and sp:IsA("BasePart") then
-							if (sp.Position - myPos).Magnitude <= 150 then
-								local box = _tryBuildRotatingBox(sp, nowT, 4.8, 4.2)
+							if (sp.Position - myPos).Magnitude <= 155 then
+								local box = _tryBuildRotatingBox(sp, nowT, 5.5, 4.5)
 								if box then
 									table.insert(spinners, box)
 								end
@@ -28193,12 +28532,12 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 							t18.spinner[sp] = nil
 						end
 					end
-					-- Rotating field traps (treat elongated or spinning traps as exact OBBs so pixels never hit us!)
+					-- Rotating field traps (treat elongated or spinning traps as exact OBBs)
 					for tr in pairs(t18.traps) do
 						local tp = _getObjPos(tr)
 						if tp then
 							if (tp - myPos).Magnitude <= 145 then
-								local box = _tryBuildRotatingBox(tr, nowT, 3.8, 3.2)
+								local box = _tryBuildRotatingBox(tr, nowT, 4.5, 3.8)
 								if box and (math.abs(box.omega) > 0.08 or box.aspect > 1.45) then
 									table.insert(spinners, box)
 								else
@@ -28222,11 +28561,11 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 					local cf = s.cf
 					local okRel, rel = pcall(function() return cf:PointToObjectSpace(pt) end)
 					if not okRel or not rel then return 999 end
-					if math.abs(rel.Y) > 13 then
+					if math.abs(rel.Y) > 15 then
 						return 999
 					end
 					local rx, rz = rel.X, rel.Z
-					if dtAhead ~= 0 and math.abs(s.omega) > 0.04 then
+					if dtAhead ~= 0 and math.abs(s.omega) > 0.03 then
 						local ang = -s.omega * dtAhead
 						local ca, sa = math.cos(ang), math.sin(ang)
 						rx, rz = rel.X * ca - rel.Z * sa, rel.X * sa + rel.Z * ca
@@ -28234,12 +28573,14 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 					local along = s.longX and math.abs(rx) or math.abs(rz)
 					local perp = s.longX and math.abs(rz) or math.abs(rx)
 					local dAlong = along - s.halfLen
-					local dPerp = perp - (s.halfW + 2.0)
+					local dPerp = perp - (s.halfW + 2.4)
 					if dAlong > 0 and dPerp > 0 then
 						return math.sqrt(dAlong * dAlong + dPerp * dPerp)
 					end
 					return math.max(dAlong, dPerp)
 				end
+				local _sbSpinSteps = {0.14, 0.28, 0.44, 0.62, 0.80}
+				local _sbNymphSteps = {0.16, 0.34, 0.54}
 				local function _evalSbClearance(pt, spinners, traps, nymphs, bosses, hasBounds, fp, halfX, halfZ)
 					local minClear = 999
 					if hasBounds then
@@ -28260,9 +28601,8 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 						local cNow = dNow - b.r
 						if cNow < minClear then minClear = cNow end
 						if b.vx ~= 0 or b.vz ~= 0 then
-							-- Predictive dodge for Stick Bug rushing fast toward us
 							local spd = math.sqrt(b.vx * b.vx + b.vz * b.vz)
-							local steps = (spd > 18) and {0.22, 0.45, 0.68} or {0.28, 0.50}
+							local steps = (spd > 18) and {0.20, 0.42, 0.65} or {0.26, 0.48}
 							for si = 1, #steps do
 								local dtP = steps[si]
 								local px = b.pos.X + b.vx * dtP
@@ -28279,11 +28619,14 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 						local cNow = math.sqrt(dx * dx + dz * dz) - n.r
 						if cNow < minClear then minClear = cNow end
 						if n.vx ~= 0 or n.vz ~= 0 then
-							local px = n.pos.X + n.vx * 0.34
-							local pz = n.pos.Z + n.vz * 0.34
-							local pdx, pdz = pt.X - px, pt.Z - pz
-							local cPred = math.sqrt(pdx * pdx + pdz * pdz) - (n.r - 0.5)
-							if cPred < minClear then minClear = cPred end
+							for si = 1, #_sbNymphSteps do
+								local dtP = _sbNymphSteps[si]
+								local px = n.pos.X + n.vx * dtP
+								local pz = n.pos.Z + n.vz * dtP
+								local pdx, pdz = pt.X - px, pt.Z - pz
+								local cPred = math.sqrt(pdx * pdx + pdz * pdz) - (n.r - 0.4)
+								if cPred < minClear then minClear = cPred end
+							end
 						end
 					end
 					for i = 1, #traps do
@@ -28296,13 +28639,11 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 						local s = spinners[i]
 						local c0 = _spinnerClearAt(s, pt, 0)
 						if c0 < minClear then minClear = c0 end
-						if math.abs(s.omega) > 0.05 then
-							local c1 = _spinnerClearAt(s, pt, 0.16)
-							if c1 < minClear then minClear = c1 end
-							local c2 = _spinnerClearAt(s, pt, 0.32)
-							if c2 < minClear then minClear = c2 end
-							local c3 = _spinnerClearAt(s, pt, 0.48)
-							if c3 < minClear then minClear = c3 end
+						if math.abs(s.omega) > 0.03 then
+							for si = 1, #_sbSpinSteps do
+								local cs = _spinnerClearAt(s, pt, _sbSpinSteps[si])
+								if cs < minClear then minClear = cs end
+							end
 						end
 					end
 					return minClear
@@ -28318,7 +28659,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 							local d = (bosses[i].pos - myPos).Magnitude
 							if d < bestD then bestD = d; bestB = bosses[i] end
 						end
-						return bestB.pos, sbKeepR + 1, 40
+						return bestB.pos, sbKeepR + 1, 42
 					end
 					if #nymphs > 0 then
 						local bestN, bestD = nymphs[1], math.huge
@@ -28326,18 +28667,79 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 							local d = (nymphs[i].pos - myPos).Magnitude
 							if d < bestD then bestD = d; bestN = nymphs[i] end
 						end
-						return bestN.pos, nymphKeepR + 1, 35
+						return bestN.pos, nymphKeepR + 1, 36
 					end
 					return nil, 0, 0
 				end
-				-- Strict combat rule: during active Stick Bug combat, ONLY distract for P3 (Special) loot drops!
-				local function _pickSafeSbLoot(myPos, fieldName, maxR, spinners, traps, nymphs, bosses, hasBounds, fp, halfX, halfZ)
-					if not _G._AtlasPickSafeP3Loot then return nil end
-					return _G._AtlasPickSafeP3Loot(myPos, maxR, fieldName, function(tp)
+				local function _isInNymphLootZone(tp)
+					for i = 1, #_sbNymphLootZones do
+						local z = _sbNymphLootZones[i]
+						local dx, dz = tp.X - z.pos.X, tp.Z - z.pos.Z
+						if (dx * dx + dz * dz) <= (26 * 26) then
+							return true
+						end
+					end
+					return false
+				end
+				local function _pickSafeSbLoot(myPos, fieldName, maxR, spinners, traps, nymphs, bosses, hasBounds, fp, halfX, halfZ, wantSbLoot, wantNymphLoot)
+					if not wantSbLoot and not wantNymphLoot then return nil end
+					if wantSbLoot and _G._AtlasPickSafeP3Loot then
+						local p3 = _G._AtlasPickSafeP3Loot(myPos, maxR, fieldName, function(tp)
+							local inField = (not hasBounds) or (math.abs(tp.X - fp.X) <= halfX and math.abs(tp.Z - fp.Z) <= halfZ)
+							if not inField then return false end
+							return _evalSbClearance(tp, spinners, traps, nymphs, bosses, hasBounds, fp, halfX, halfZ) > 1.2
+						end, 16)
+						if p3 then return p3, "sb" end
+					end
+					-- Collect ALL dropped Stick Bug / Nymph collectibles & tracked tokens (including Honey, treats, tickets, etc.)
+					local bestPos, bestDSq, bestKind = nil, maxR * maxR, nil
+					local function _tryLootPos(tp, prioBonus)
+						if not tp then return end
+						if math.abs(tp.Y - myPos.Y) > 16 then return end
 						local inField = (not hasBounds) or (math.abs(tp.X - fp.X) <= halfX and math.abs(tp.Z - fp.Z) <= halfZ)
-						if not inField then return false end
-						return _evalSbClearance(tp, spinners, traps, nymphs, bosses, hasBounds, fp, halfX, halfZ) > 0.8
-					end, 14)
+						if not inField then return end
+						local isNymphDrop = _isInNymphLootZone(tp)
+						local allowDrop = (isNymphDrop and wantNymphLoot) or (wantSbLoot and not isNymphDrop)
+						if not allowDrop then return end
+						local dx, dz = tp.X - myPos.X, tp.Z - myPos.Z
+						local dSq = dx * dx + dz * dz
+						local effDSq = prioBonus and (dSq * 0.85) or dSq
+						if dSq >= 2.25 and effDSq < bestDSq then
+							if _evalSbClearance(tp, spinners, traps, nymphs, bosses, hasBounds, fp, halfX, halfZ) > 1.5 then
+								bestDSq = effDSq
+								bestPos = tp
+								bestKind = isNymphDrop and "nymph" or "sb"
+							end
+						end
+					end
+					local col = workspace:FindFirstChild("Collectibles")
+					if col then
+						for _, ch in ipairs(col:GetChildren()) do
+							if ch:IsA("BasePart") and (ch.Transparency or 0) < 0.85 then
+								if not (_G._AtlasIsTokenExpired and _G._AtlasIsTokenExpired(ch)) then
+									_tryLootPos(ch.Position, false)
+								end
+							end
+						end
+					end
+					-- Also check tracked field token buckets (includes Honey tokens even when antilag.honeytokens hides visuals)
+					local fldTbl = fieldName and t18 and t18.field and t18.field[fieldName] or nil
+					if fldTbl then
+						for _, bName in ipairs({"questloot", "priotokenloot", "priotoken", "tokenlink", "bufftoken", "token", "treattoken"}) do
+							local bk = fldTbl[bName]
+							if bk then
+								local isPrio = (bName == "questloot" or bName == "priotokenloot" or bName == "priotoken" or bName == "tokenlink")
+								for _, v in pairs(bk) do
+									local tp = (bName == "bufftoken") and (type(v) == "table" and v.Position or nil) or v
+									if typeof(tp) == "Vector3" then
+										_tryLootPos(tp, isPrio)
+									end
+								end
+							end
+						end
+					end
+					if bestPos then return bestPos, bestKind end
+					return nil, nil
 				end
 				local function _pickSafeSbToken(myPos, maxR, spinners, traps, nymphs, bosses, hasBounds, fp, halfX, halfZ, anchorPos, anchorMaxR)
 					local bestPos, bestScore = nil, -math.huge
@@ -28353,9 +28755,9 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 									local inField = (not hasBounds) or (math.abs(tp.X - fp.X) <= halfX and math.abs(tp.Z - fp.Z) <= halfZ)
 									if inField then
 										local d = (tp - myPos).Magnitude
-										if d >= 2 and d <= maxR and _evalSbClearance(tp, spinners, traps, nymphs, bosses, hasBounds, fp, halfX, halfZ) > 0.8 then
-											local inAggro = (not anchorPos) or ((tp - anchorPos).Magnitude <= (anchorMaxR + 3))
-											local aggroMult = inAggro and 1.85 or 0.55
+										if d >= 2 and d <= maxR and _evalSbClearance(tp, spinners, traps, nymphs, bosses, hasBounds, fp, halfX, halfZ) > 1.4 then
+											local inAggro = (not anchorPos) or ((tp - anchorPos).Magnitude <= (anchorMaxR + 4))
+											local aggroMult = inAggro and 1.85 or 0.65
 											local sc = (info.prio or 6) * 3.8 * aggroMult / (d * 0.08 + 1.0)
 											if sc > bestScore then
 												bestScore = sc
@@ -28368,22 +28770,26 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 						end
 					end
 					if bestPos then return bestPos end
-					-- Fallback scan for live ground collectibles inside the active field (prefer inside bee aggro range)
-					local collectibles = workspace:FindFirstChild("Collectibles")
-					if collectibles then
-						for _, ch in ipairs(collectibles:GetChildren()) do
-							if ch:IsA("BasePart") and ch.Transparency < 0.75 then
-								local tp = ch.Position
-								if math.abs(tp.Y - myPos.Y) <= 12 then
-									local inField = (not hasBounds) or (math.abs(tp.X - fp.X) <= halfX and math.abs(tp.Z - fp.Z) <= halfZ)
-									if inField then
-										local d = (tp - myPos).Magnitude
-										if d >= 2 and d <= maxR and _evalSbClearance(tp, spinners, traps, nymphs, bosses, hasBounds, fp, halfX, halfZ) > 1.2 then
-											local inAggro = (not anchorPos) or ((tp - anchorPos).Magnitude <= anchorMaxR)
-											local sc = (inAggro and 14 or 5) / (d * 0.1 + 1.0)
-											if sc > bestScore then
-												bestScore = sc
-												bestPos = tp
+					-- Fallback scan for live ground collectibles inside the active field (when Stick Bug loot is allowed)
+					if _sbLootEnabled("stickbug") then
+						local collectibles = workspace:FindFirstChild("Collectibles")
+						if collectibles then
+							for _, ch in ipairs(collectibles:GetChildren()) do
+								if ch:IsA("BasePart") and (ch.Transparency or 0) < 0.82 then
+									if not (_G._AtlasIsTokenExpired and _G._AtlasIsTokenExpired(ch)) then
+										local tp = ch.Position
+										if math.abs(tp.Y - myPos.Y) <= 14 then
+											local inField = (not hasBounds) or (math.abs(tp.X - fp.X) <= halfX and math.abs(tp.Z - fp.Z) <= halfZ)
+											if inField then
+												local d = (tp - myPos).Magnitude
+												if d >= 2 and d <= maxR and _evalSbClearance(tp, spinners, traps, nymphs, bosses, hasBounds, fp, halfX, halfZ) > 1.6 then
+													local inAggro = (not anchorPos) or ((tp - anchorPos).Magnitude <= anchorMaxR)
+													local sc = (inAggro and 14 or 6) / (d * 0.1 + 1.0)
+													if sc > bestScore then
+														bestScore = sc
+														bestPos = tp
+													end
+												end
 											end
 										end
 									end
@@ -28400,7 +28806,9 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 				end
 				local function _pickSbDodgeDir(myPos, goalPos, spinners, traps, nymphs, bosses, hasBounds, fp, halfX, halfZ, anchorPos, anchorMinR, anchorMaxR)
 					local bestDirX, bestDirZ, bestScore = nil, nil, -math.huge
-					-- Check if Stick Bug is rushing straight toward us; reward perpendicular sidestep!
+					local c0 = _evalSbClearance(myPos, spinners, traps, nymphs, bosses, hasBounds, fp, halfX, halfZ)
+					local trapped = c0 < 0
+					-- Check if Stick Bug OR any Nymph is rushing toward us; reward perpendicular sidestep!
 					local rushBx, rushBz, rushSpd = 0, 0, 0
 					for i = 1, #bosses do
 						local b = bosses[i]
@@ -28414,38 +28822,63 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 							end
 						end
 					end
+					for i = 1, #nymphs do
+						local n = nymphs[i]
+						local dx, dz = myPos.X - n.pos.X, myPos.Z - n.pos.Z
+						local dist = math.sqrt(dx * dx + dz * dz)
+						if dist > 0.8 and dist < 38 then
+							local closing = (dx * n.vx + dz * n.vz) / dist
+							if closing > rushSpd then
+								rushSpd = closing
+								rushBx, rushBz = n.vx, n.vz
+							end
+						end
+					end
 					local rushLen = math.sqrt(rushBx * rushBx + rushBz * rushBz)
 					if rushLen > 0.5 then rushBx, rushBz = rushBx / rushLen, rushBz / rushLen end
 					for i = 1, 16 do
 						local cx, cz = _sbAngles[i][1], _sbAngles[i][2]
-						local p1 = Vector3.new(myPos.X + cx * 6.5, myPos.Y, myPos.Z + cz * 6.5)
-						local p2 = Vector3.new(myPos.X + cx * 13.0, myPos.Y, myPos.Z + cz * 13.0)
+						local p1 = Vector3.new(myPos.X + cx * 4.5, myPos.Y, myPos.Z + cz * 4.5)
+						local p2 = Vector3.new(myPos.X + cx * 9.5, myPos.Y, myPos.Z + cz * 9.5)
+						local p3 = Vector3.new(myPos.X + cx * 14.5, myPos.Y, myPos.Z + cz * 14.5)
 						local c1 = _evalSbClearance(p1, spinners, traps, nymphs, bosses, hasBounds, fp, halfX, halfZ)
 						local c2 = _evalSbClearance(p2, spinners, traps, nymphs, bosses, hasBounds, fp, halfX, halfZ)
-						local sc = math.min(c1, 14) * 1.45 + math.min(c2, 16) * 0.95
-						if c1 < 0 then sc -= 18 end
-						if c2 < 0 then sc -= 10 end
-						-- Priority: stay inside bee aggro range so bees keep damaging Stick Bug / Nymphs!
-						if anchorPos and anchorMaxR > 0 then
+						local c3 = _evalSbClearance(p3, spinners, traps, nymphs, bosses, hasBounds, fp, halfX, halfZ)
+						-- Safety strictly dominates: never walk into spinners/nymphs just to hug anchorMaxR!
+						local sc = math.min(c1, 14) * 2.1 + math.min(c2, 16) * 1.4 + math.min(c3, 18) * 0.8
+						if trapped then
+							-- Strongly reward escaping outward from inside the beam / nymph circle
+							sc += (c1 - c0) * 6.5 + (c2 - c0) * 3.8 + (c3 - c0) * 1.8
+							if c1 >= 0 then sc += 16
+							elseif c2 >= 0 then sc += 9
+							elseif c3 >= 0 then sc += 4 end
+							if c1 < c0 - 0.1 then sc -= 42 end
+						else
+							if c1 < 0 then sc -= 52 end
+							if c2 < 0 then sc -= 30 end
+							if c3 < 0 then sc -= 12 end
+						end
+						-- Only apply bee aggro pull when the direction stays safe!
+						if anchorPos and anchorMaxR > 0 and c1 >= 0 and c2 >= 0 then
 							local adx, adz = p2.X - anchorPos.X, p2.Z - anchorPos.Z
 							local ad = math.sqrt(adx * adx + adz * adz)
 							if ad <= anchorMaxR and ad >= anchorMinR then
-								sc += 9.5
+								sc += 6.0
 							elseif ad > anchorMaxR then
-								sc -= math.min((ad - anchorMaxR) * 1.4, 24)
+								sc -= math.min((ad - anchorMaxR) * 0.65, 9.0)
 							end
 						end
-						-- Perpendicular sidestep bonus against fast rushing Stick Bug
-						if rushSpd > 10 and rushLen > 0.5 then
+						-- Perpendicular sidestep bonus against rushing Stick Bug or closing Nymph
+						if rushSpd > 6 and rushLen > 0.5 then
 							local align = math.abs(cx * rushBx + cz * rushBz)
-							sc += (1.0 - align) * 6.5
+							sc += (1.0 - align) * 8.0
 						end
-						if goalPos then
+						if goalPos and c1 >= 0 then
 							local gx, gz = goalPos.X - myPos.X, goalPos.Z - myPos.Z
 							local gm = math.sqrt(gx * gx + gz * gz)
 							if gm > 0.5 then
 								local dot = (cx * gx + cz * gz) / gm
-								sc += dot * 2.5
+								sc += dot * 2.8
 							end
 						end
 						if sc > bestScore then
@@ -28473,20 +28906,23 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 						end
 						-- Priority 1: Destroy Stick Bug Totems when enabled
 						if hasTotem then
+							if t18 then t18._sbDodgeActive = false end
 							_stopSbRawMove()
 							destroyStickBugTotems(ctx)
 							continue
 						end
 						local nextField = curPicField or _getSbTargetField(sbInfo, sbRoot)
 						if nextField and nextField ~= lastField then
+							if t18 then t18._sbDodgeActive = false end
 							_stopSbRawMove()
-							if sbCfg.loot then
-								_runSbLootSweep(ctx, lastField, 5.5)
+							if _sbLootEnabled("stickbug") or _sbLootEnabled("nymph") then
+								_runSbLootSweep(ctx, lastField, 8.5, _sbLootEnabled("stickbug"), _sbLootEnabled("nymph"), _isInNymphLootZone)
 							end
 							lastField = nextField
 							t6.status(nil, curPic and ("Stick Bug: 2D target in " .. nextField) or ("Chasing Stick Bug to " .. nextField))
 							_travelToField(ctx, nextField, curPicPos, "Stick Bug " .. nextField)
 						elseif HumanoidRootPart and not _isInFieldBounds(HumanoidRootPart.Position, lastField, 10) then
+							if t18 then t18._sbDodgeActive = false end
 							_stopSbRawMove()
 							_travelToField(ctx, lastField, curPicPos, "Stick Bug " .. lastField)
 							continue
@@ -28515,40 +28951,51 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 							halfX, halfZ = math.max(fs.X * 0.5 - 3, 1), math.max(fs.Z * 0.5 - 3, 1)
 						end
 						local trapRad = math.clamp(tonumber(combat and combat.trapradius) or 14, 9, 28)
-						local sbKeepR = 17.5
-						local nymphKeepR = 12
+						local sbKeepR = 18.5
+						local nymphKeepR = 15.0
 						local spinners, traps, nymphs, bosses = _collectSbThreats(myPos, trapRad, sbKeepR, nymphKeepR, nowTick, groundY)
 						local anchorPos, anchorMinR, anchorMaxR = _pickBeeAggroAnchor(curPicPos, bosses, nymphs, myPos, sbKeepR, nymphKeepR)
 						local wantToken = sbCfg.tokenPriority ~= false
-						-- Priority 2: Stick Bug 2D model (PollenHealthBar) on the field (farm directly on it!)
+						local wantSbLoot = _sbLootEnabled("stickbug")
+						local wantNymphLoot = _sbLootEnabled("nymph")
+						-- Priority 2: Stick Bug 2D model (PollenHealthBar) on the field (place sprinkler before/while breaking!)
 						local picTarget = curPicPos
-						-- Priority 3: Safe P3 (Special) loot drops ONLY during combat
-						local lootTarget = _pickSafeSbLoot(myPos, lastField, 54, spinners, traps, nymphs, bosses, hasBounds, fp, halfX, halfZ)
+						-- Priority 3: Safe loot drops (split: Stick Bug loot vs Nymph death-zone loot)
+						local lootTarget, lootKind = _pickSafeSbLoot(myPos, lastField, 60, spinners, traps, nymphs, bosses, hasBounds, fp, halfX, halfZ, wantSbLoot, wantNymphLoot)
 						-- Priority 4: Safe combat tokens (strongly favoring tokens inside bee aggro range)
-						local tokTarget = wantToken and _pickSafeSbToken(myPos, 46, spinners, traps, nymphs, bosses, hasBounds, fp, halfX, halfZ, anchorPos, anchorMaxR) or nil
-						-- Priority 5: Safe Flames / Dark Scythe extension (strictly below dodge, P3 loot, 2D model, and combat tokens)
+						local tokTarget = wantToken and _pickSafeSbToken(myPos, 54, spinners, traps, nymphs, bosses, hasBounds, fp, halfX, halfZ, anchorPos, anchorMaxR) or nil
+						-- Priority 5: Safe Flames / Dark Scythe extension
 						local flameTarget = nil
 						if not lootTarget and not picTarget and not tokTarget and _G._AtlasFindSafeCombatFlame then
 							flameTarget = _G._AtlasFindSafeCombatFlame(myPos, 44, lastField, function(tp)
 								local inField = (not hasBounds) or (math.abs(tp.X - fp.X) <= halfX and math.abs(tp.Z - fp.Z) <= halfZ)
 								if not inField then return false end
-								return _evalSbClearance(tp, spinners, traps, nymphs, bosses, hasBounds, fp, halfX, halfZ) > 1.2
+								return _evalSbClearance(tp, spinners, traps, nymphs, bosses, hasBounds, fp, halfX, halfZ) > 1.5
 							end, anchorPos, anchorMaxR)
 						end
-						local goalPos = lootTarget or picTarget or tokTarget or flameTarget or anchorPos or (hasBounds and fp or nil)
+						local goalPos = lootTarget or tokTarget or picTarget or flameTarget or anchorPos or (hasBounds and fp or nil)
 						local curClear = _evalSbClearance(myPos, spinners, traps, nymphs, bosses, hasBounds, fp, halfX, halfZ)
 						local outsideAggro = (anchorPos ~= nil and anchorMaxR > 0 and ((myPos - anchorPos).Magnitude > anchorMaxR))
-						-- Immediate adaptive ground dodge against rushing Stick Bug, rotating Spinner/traps, and ground Nymphs
-						-- while keeping inside bee aggro range!
-						if (curClear < 2.2 or outsideAggro) and Humanoid and Humanoid.Health > 0 then
+						-- Place sprinkler right before/when breaking the 2D Stick Bug picture (when not urgently dodging)
+						if picTarget and curClear >= 3.5 then
+							_tryPlaceSbPicSprinkler(picTarget, nowTick)
+						end
+						-- Immediate adaptive ground dodge against rotating Spinner/traps, rushing Stick Bug, and ground Nymphs
+						if (curClear < 5.2 or outsideAggro) and Humanoid and Humanoid.Health > 0 then
 							local dx, dz = _pickSbDodgeDir(myPos, goalPos, spinners, traps, nymphs, bosses, hasBounds, fp, halfX, halfZ, anchorPos, anchorMinR, anchorMaxR)
 							if dx and dz then
+								if t18 then
+									t18._sbDodgeActive = true
+									t18._sbDodgeAt = nowTick
+								end
 								Humanoid:Move(Vector3.new(dx, 0, dz), false)
 								_usedSbRawMove = true
 							else
+								if t18 then t18._sbDodgeActive = false end
 								_stopSbRawMove()
 							end
 						else
+							if t18 then t18._sbDodgeActive = false end
 							_stopSbRawMove()
 							local sbAvoid = {}
 							for k, v in pairs(t18.avoid) do
@@ -28566,13 +29013,13 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 								sbAvoid[traps[i].pos] = traps[i].r
 							end
 							for i = 1, #spinners do
-								sbAvoid[spinners[i].part] = spinners[i].halfLen + 3.0
+								sbAvoid[spinners[i].part] = spinners[i].halfW + 4.0
 							end
 							local opts = {
-								-- Do NOT distract onto P1/P2 loot during combat; only enable loot when actively moving to a P3 target
-								loot = (lootTarget ~= nil),
-								loot2 = (lootTarget ~= nil),
-								ignoreprio = (lootTarget ~= nil),
+								loot = (lootTarget ~= nil) or wantSbLoot,
+								loot2 = (lootTarget ~= nil) or wantSbLoot,
+								ignoreprio = true,
+								ignoreheight = (lootTarget ~= nil),
 								avoid = sbAvoid,
 								ignoreconvert = true,
 								ignoreavoidmobs = true,
@@ -28585,18 +29032,18 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 									lz = math.clamp(lz, fp.Z - halfZ, fp.Z + halfZ)
 								end
 								opts.origin = Vector3.new(lx, lootTarget.Y, lz)
-								opts.range = 8
+								opts.range = 12
 								if t6 and t6.status then
-									t6.status(nil, "Stick Bug: P3 Loot in", lastField)
+									t6.status(nil, lootKind == "nymph" and ("Stick Bug: Nymph loot in " .. lastField) or ("Stick Bug: Loot in " .. lastField))
 								end
-							elseif picTarget then
+							elseif picTarget and (not tokTarget or (tokTarget - myPos).Magnitude > 22) then
 								local px, pz = picTarget.X, picTarget.Z
 								if hasBounds then
 									px = math.clamp(px, fp.X - halfX, fp.X + halfX)
 									pz = math.clamp(pz, fp.Z - halfZ, fp.Z + halfZ)
 								end
 								opts.origin = Vector3.new(px, picTarget.Y, pz)
-								opts.range = 10
+								opts.range = 14
 								if t6 and t6.status then
 									t6.status(nil, "Stick Bug: Farming 2D model in", lastField)
 								end
@@ -28607,7 +29054,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 									tz = math.clamp(tz, fp.Z - halfZ, fp.Z + halfZ)
 								end
 								opts.origin = Vector3.new(tx, tokTarget.Y, tz)
-								opts.range = 9
+								opts.range = 12
 							elseif flameTarget then
 								local fx, fz = flameTarget.X, flameTarget.Z
 								if hasBounds then
@@ -28626,18 +29073,19 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 									az = math.clamp(az, fp.Z - halfZ, fp.Z + halfZ)
 								end
 								opts.origin = Vector3.new(ax, anchorPos.Y, az)
-								opts.range = math.max(12, anchorMaxR - 2)
+								opts.range = math.max(14, anchorMaxR - 2)
 							end
 							v143("stickbug", opts)
 						end
 					end
 				end)
+				if t18 then t18._sbDodgeActive = false end
 				_stopSbRawMove()
 				if not okSb then
 					warn("[AtlasStickBug] error: " .. tostring(errSb))
 				end
-				if sbCfg.loot then
-					_runSbLootSweep(ctx, lastField, 7.0)
+				if _sbLootEnabled("stickbug") or _sbLootEnabled("nymph") then
+					_runSbLootSweep(ctx, lastField, 10.0, _sbLootEnabled("stickbug"), _sbLootEnabled("nymph"), _isInNymphLootZone)
 				end
 				if _G.AtlasReturnEventField then
 					_G.AtlasReturnEventField("Stick Bug", "Challenge finished")
@@ -34614,8 +35062,12 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 						end
 						antState.espFolder = nil
 					end
-					if ScreenGui then
-						antState.destroyConn = ScreenGui.Destroying:Connect(_clearAntESP)
+					pcall(function()
+						local oldAnt = workspace:FindFirstChild("AtlasAntESP")
+						if oldAnt then oldAnt:Destroy() end
+					end)
+					if _AtlasCore and _AtlasCore.RegisterCleanup then
+						_AtlasCore.RegisterCleanup(_clearAntESP)
 					end
 					local function _getAntEspEntry(key, isLob)
 						if not antState.espFolder or not antState.espFolder.Parent then
@@ -38981,62 +39433,14 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 			if t12.planters.method == "Nectar" then
 				local nectarCfg = t12.planters.nectar or {}
 				local filterTbl = (type(nectarCfg.farmfields) == "table" and next(nectarCfg.farmfields) ~= nil) and nectarCfg.farmfields or nil
-				local mode = nectarCfg.farmfieldmode or "Any"
-				local mainFld = (mode == "Main Field" and t12.autofarm and t12.autofarm.field1) or nil
-				local nectarSecs = nil
-				if mode == "Lowest Nectar" and _G._AtlasGetNectarSnapshot then
-					local okSnap, snap = pcall(_G._AtlasGetNectarSnapshot)
-					if okSnap and type(snap) == "table" then
-						nectarSecs = {}
-						for _, ns in ipairs(snap) do
-							if ns and type(ns.name) == "string" then
-								nectarSecs[string.lower(ns.name)] = tonumber(ns.remSec) or ((tonumber(ns.frac) or 0) * 86400)
-							end
-						end
-					end
-				end
-				local bestV, bestFld, bestScore = nil, nil, nil
+				local bestV, bestFld = nil, nil
 				for _, v in ipairs(v3015) do
 					local g = tonumber(v and v.GrowthPercent) or 0
 					if v and v.IsMine and v.Active ~= false and not v.Collected and g < 0.999 and (not v.PotModel or v.PotModel.Parent) then
 						local fld = v67(v.Pos)
 						if fld and (not filterTbl or filterTbl[fld] == true) then
-							if mode == "Any" then
-								bestV, bestFld = v, fld
-								break
-							elseif mode == "Main Field" then
-								if mainFld and fld == mainFld then
-									bestV, bestFld = v, fld
-									break
-								elseif not bestV then
-									bestV, bestFld = v, fld
-								end
-							elseif mode == "Most Grown" then
-								if not bestScore or g > bestScore then
-									bestV, bestFld, bestScore = v, fld, g
-								end
-							elseif mode == "Least Grown" then
-								if not bestScore or g < bestScore then
-									bestV, bestFld, bestScore = v, fld, g
-								end
-							elseif mode == "Lowest Nectar" then
-								local nSec = math.huge
-								if nectarSecs and t20 then
-									for _, nKey in ipairs({"comforting", "motivating", "satisfying", "refreshing", "invigorating"}) do
-										local fList = t20[nKey]
-										if fList and table.find(fList, fld) and nectarSecs[nKey] then
-											nSec = math.min(nSec, nectarSecs[nKey])
-											break
-										end
-									end
-								end
-								if not bestV or nSec < bestScore then
-									bestV, bestFld, bestScore = v, fld, nSec
-								end
-							else
-								bestV, bestFld = v, fld
-								break
-							end
+							bestV, bestFld = v, fld
+							break
 						end
 					end
 				end
@@ -42084,7 +42488,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 				return
 			end
 			if t18.smartInspirePart and _G._AtlasCanReachToken and HumanoidRootPart then
-				if not _G._AtlasCanReachToken(t18.smartInspirePart, HumanoidRootPart.Position, os.clock(), Humanoid and Humanoid.WalkSpeed, false, 0.20) then
+				if not _G._AtlasCanReachToken(t18.smartInspirePart, HumanoidRootPart.Position, os.clock(), Humanoid and Humanoid.WalkSpeed, false, 0.08) then
 					t18.smartInspireTarget = nil
 					t18.smartInspirePart = nil
 					t18.smartInspireDupedKey = nil
@@ -42111,8 +42515,8 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 		end, true, "inspireext", {"loot"})
 		t1:Add("boostext", function(ctx)
 			local afB = t12 and t12.autofarm
-			local bp = afB and (tonumber(afB.boostPriority) or 0) or 0
-			if not (afB and afB.smartBoostExt ~= false and afB.enabled and u27 and bp > 0) then
+			local anyB = afB and (afB.boostExtRed or afB.boostExtBlue or afB.boostExtWhite or afB.boostExtFocus or afB.boostExtHaste or afB.boostExtRage or afB.boostExtPrecision or afB.boostExtMelody or afB.boostExtBabyLove or afB.boostExtBearMorph)
+			if not (afB and afB.smartBoostExt ~= false and afB.enabled and u27 and anyB) then
 				t1.tasks.boostext = nil
 				return
 			end
@@ -44271,6 +44675,12 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 					_G._AtlasLobPlanner = nil
 					_G._AtlasLobReject = nil
 					_G._AtlasCollectedParts = nil
+					if t18 and type(t18) == "table" then
+						pcall(table.clear, t18)
+					end
+					if _AtlasCore and type(_AtlasCore.ModuleCache) == "table" then
+						pcall(table.clear, _AtlasCore.ModuleCache)
+					end
 					t24 = nil
 					u129 = nil
 					t11 = nil
@@ -44287,9 +44697,6 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 					u126 = nil
 					t14 = nil
 					t15 = nil
-					_G.AtlasMove13 = nil
-					_G._AtlasInstantCloseGlider = nil
-					_G.AtlasTimings = nil
 					t28 = nil
 					t29 = nil
 					handlers = nil
@@ -44326,6 +44733,17 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 					u37 = nil
 					u116 = nil
 					_G.atlas = nil
+					do
+						local _gDrop = {}
+						for gk in pairs(_G) do
+							if type(gk) == "string" and (string.sub(gk, 1, 5) == "Atlas" or string.sub(gk, 1, 6) == "_Atlas") then
+								_gDrop[#_gDrop + 1] = gk
+							end
+						end
+						for i_ = 1, #_gDrop do
+							_G[_gDrop[i_]] = nil
+						end
+					end
 				end)
 				vector2 = Vector2.new(450, 280)
 				vector22 = Vector2.new(450, 280)
@@ -45042,7 +45460,7 @@ do
 					_hDrag = true; _hStart = inp.Position; _wStart = Frame3.Position
 				end
 			end)
-			UserInputService.InputChanged:Connect(function(inp)
+			t10:Add("consoleDragChanged", UserInputService.InputChanged:Connect(function(inp)
 				if not _hDrag or not _hStart or not _wStart then return end
 				if inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch then
 					local d = inp.Position - _hStart
@@ -45052,12 +45470,12 @@ do
 						math.clamp(_wStart.Y.Offset + d.Y, 4, math.max(4, curSz.Y - Frame3.Size.Y.Offset - 4))
 					)
 				end
-			end)
-			UserInputService.InputEnded:Connect(function(inp)
+			end))
+			t10:Add("consoleDragEnded", UserInputService.InputEnded:Connect(function(inp)
 				if _hDrag and (inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch) then
 					_hDrag = false
 				end
-			end)
+			end))
 		end
 
 		local _cTabBar = instanceNew("Frame")
@@ -45151,7 +45569,7 @@ do
 					_rDrag = true; _rStart = inp.Position; _sStart = Frame3.Size
 				end
 			end)
-			UserInputService.InputChanged:Connect(function(inp)
+			t10:Add("consoleResizeChanged", UserInputService.InputChanged:Connect(function(inp)
 				if not _rDrag or not _rStart or not _sStart then return end
 				if inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch then
 					local d = inp.Position - _rStart
@@ -45161,12 +45579,12 @@ do
 					vector24 = Vector2.new(nw, nh)
 					Frame3.Size = UDim2.fromOffset(nw, nh)
 				end
-			end)
-			UserInputService.InputEnded:Connect(function(inp)
+			end))
+			t10:Add("consoleResizeEnded", UserInputService.InputEnded:Connect(function(inp)
 				if _rDrag and (inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch) then
 					_rDrag = false
 				end
-			end)
+			end))
 		end
 		_cMinBtn.Activated:Connect(function()
 			_cExp = not _cExp
@@ -45346,6 +45764,11 @@ do
 					local evicted = table.remove(bucket, 1)
 					if not t2.disconnect and t12.webhook.enabled and t12.webhook.console and t12.webhook.url ~= "" then
 						table.insert(t208, evicted.text)
+						if #t208 > 100 then
+							local dropW = #t208 - 80
+							table.move(t208, dropW + 1, #t208, 1)
+							for wi = #t208 - dropW + 1, #t208 do t208[wi] = nil end
+						end
 						if #t208 >= 20 then
 							local v3889 = table.clone(t208)
 							table.clear(t208)
@@ -49893,6 +50316,15 @@ do
 					tracker._conn = h:GetPropertyChangedSignal("Value"):Connect(function()
 						tracker.update(tonumber(h.Value))
 					end)
+					if _AtlasCore and _AtlasCore.RegisterCleanup and not tracker._cleanupRegistered then
+						tracker._cleanupRegistered = true
+						_AtlasCore.RegisterCleanup(function()
+							if tracker._conn then
+								pcall(function() tracker._conn:Disconnect() end)
+								tracker._conn = nil
+							end
+						end)
+					end
 				end)
 				return ok
 			end
@@ -49959,6 +50391,7 @@ do
 		local elapsed, frames, _srvTimeObj = 0, 0, nil
 		t10:Add("homeMetrics", RunService.RenderStepped:Connect(function(dt)
 			if not _AtlasCore.Active or not (ScreenGui and ScreenGui.Parent) then return end
+			if not ScreenGui.Enabled then elapsed, frames = 0, 0 return end
 			elapsed += dt
 			frames += 1
 			if elapsed < 1 then return end
@@ -51348,19 +51781,19 @@ do
 						startH = body.Size.Y.Offset
 					end
 				end)
-				UserInputService.InputChanged:Connect(function(inp)
+				t10:Add("viewGrabResizeChanged", UserInputService.InputChanged:Connect(function(inp)
 					if resizing and (inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch) then
 						local nh = math.clamp(startH +(inp.Position.Y - startY), 120, 560)
 						body.Size = UDim2.new(1, - 10, 0, nh)
 						picker.Size = UDim2.new(1, - 10, 0, nh)
 						if folder.Open then t5.RefreshFolder(folder) end
 					end
-				end)
-				UserInputService.InputEnded:Connect(function(inp)
+				end))
+				t10:Add("viewGrabResizeEnded", UserInputService.InputEnded:Connect(function(inp)
 					if resizing and (inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch) then
 						resizing = false
 					end
-				end)
+				end))
 			end
 			local tiles, tileStrokes, rows = {}, {}, {}
 			local lastToggleAt = 0
@@ -52000,17 +52433,17 @@ do
 							startH = queuePane.Size.Y.Offset
 						end
 					end)
-					UserInputService.InputChanged:Connect(function(inp)
+					t10:Add("queuePaneResizeChanged", UserInputService.InputChanged:Connect(function(inp)
 						if resizing and (inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch) then
 							queuePane.Size = UDim2.new(1, - 4, 0, math.clamp(startH +(inp.Position.Y - startY), 80, 440))
 							if bf.Open then t5.RefreshFolder(bf) end
 						end
-					end)
-					UserInputService.InputEnded:Connect(function(inp)
+					end))
+					t10:Add("queuePaneResizeEnded", UserInputService.InputEnded:Connect(function(inp)
 						if resizing and (inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch) then
 							resizing = false
 						end
-					end)
+					end))
 				end
 				local pool = {}
 				local expandedRows = {}
@@ -52058,7 +52491,7 @@ do
 						curY +=(_rowHs[srcIdx] or 30)
 					end
 				end
-				UserInputService.InputChanged:Connect(function(inp)
+				t10:Add("queuePaneDragChanged", UserInputService.InputChanged:Connect(function(inp)
 					if not dragFrom or not dragCell then return end
 					if inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch then
 						local relY = inp.Position.Y - queuePane.AbsolutePosition.Y + queuePane.CanvasPosition.Y
@@ -52075,8 +52508,8 @@ do
 							insertBar.Visible = true
 						end
 					end
-				end)
-				UserInputService.InputEnded:Connect(function(inp)
+				end))
+				t10:Add("queuePaneDragEnded", UserInputService.InputEnded:Connect(function(inp)
 					if not dragFrom then return end
 					if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
 						local fIdx, tIdx, lifted = dragFrom, dragTo, dragCell
@@ -52099,7 +52532,7 @@ do
 							end
 						end
 					end
-				end)
+				end))
 				local function _buildIngredientLines(recipeName, count, data, depth, outLines)
 					local def = safeBlenderRecipe(recipeName)
 					if not def or not def.Ingredients or count <= 0 then return end
@@ -54778,17 +55211,17 @@ do
 						_drag, _dragStart, _dragPos = true, inp.Position, ssaGui.Position
 					end
 				end)
-				UserInputService.InputChanged:Connect(function(inp)
+				t10:Add("ssaDragChanged", UserInputService.InputChanged:Connect(function(inp)
 					if _drag and (inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch) then
 						local d = inp.Position - _dragStart
 						ssaGui.Position = UDim2.new(_dragPos.X.Scale, _dragPos.X.Offset + d.X, _dragPos.Y.Scale, _dragPos.Y.Offset + d.Y)
 					end
-				end)
-				UserInputService.InputEnded:Connect(function(inp)
+				end))
+				t10:Add("ssaDragEnded", UserInputService.InputEnded:Connect(function(inp)
 					if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
 						_drag = false
 					end
-				end)
+				end))
 				local ssaSub = instanceNew("TextLabel")
 				ssaSub.BackgroundTransparency = 1
 				ssaSub.Position = UDim2.fromOffset(12, 40)
@@ -57599,9 +58032,22 @@ do
 						u60(ClientStatCache.Update)
 						local stats = u60(ClientStatCache.Get)
 						if not stats then return "No stats" end
-						stats.Settings = stats.Settings or {}
-						stats.Settings.RollToMutation = true
-						pcall(function() Events.PlayerSettingsEvent:FireServer("RollToMutation", true) end)
+						local function _mutWait(sec)
+							local deadline = os.clock() + sec
+							while not mutAbort and os.clock() < deadline do
+								task.wait(math.min(0.1, math.max(0.02, deadline - os.clock())))
+							end
+						end
+						local function _mutSig(b)
+							if not (b and type(b.Mutas) == "table") then return "" end
+							local parts = {}
+							for mk, mv in pairs(b.Mutas) do
+								parts[#parts + 1] = tostring(mk) .. "=" .. tostring(mv)
+							end
+							table.sort(parts)
+							return table.concat(parts, ",")
+						end
+						if mutAbort then return "Stopped" end
 						local allowNeon = forceNeon or (t12.hive and t12.hive.neonberry)
 						local wMap, totalW = _getMutWeights()
 						-- Build queue of ONLY bees whose current mutation does not match their goal
@@ -57639,7 +58085,8 @@ do
 											cy = tonumber(c.y:sub(2)),
 											goal = goal,
 											fails = 0,
-											neonTries = 0,
+											neonFails = 0,
+											tries = 0,
 										})
 									end
 								end
@@ -57648,113 +58095,111 @@ do
 						if #mismatchQueue == 0 then
 							return impSkip > 0 and "Skipped impossible goals" or "All matched"
 						end
-						-- Phase 1: pre-radiate all non-radioactive mismatched bees first
-						if allowNeon then
-							for _, entry in ipairs(mismatchQueue) do
-								if mutAbort then return "Stopped" end
-								local curHive = stats.Honeycomb or {}
-								local bee = (curHive[entry.c.x] or {})[entry.c.y]
-								if bee and bee.Type == entry.c.name and not (bee.Radiation and bee.Radiation ~= 0) then
-									local nStock = (stats.Eggs and tonumber(stats.Eggs.Neonberry)) or 0
-									if nStock < 1 then break end
-									entry.neonTries += 1
-									local left, success, comb = Events.ConstructHiveCellFromEgg:InvokeServer(entry.cx, entry.cy, "Neonberry", 1, false)
-									if success and type(left) == "number" and left >= 0 and left < nStock and comb and comb[entry.c.x] and comb[entry.c.x][entry.c.y] and comb[entry.c.x][entry.c.y].Type == entry.c.name then
-										stats.Eggs.Neonberry = left
-										stats.Honeycomb = comb
-										neon += 1
-										bLbl.Text = string.format("Radiating (%d/%d)", neon, #mismatchQueue)
-									end
-									task.wait(0.11)
-								end
-							end
-						end
-						-- Phase 2: round-robin multi-roll across ALL mismatched bees so none starves the rest
-						local rollCounter = 0
-						while #mismatchQueue > 0 and not mutAbort do
-							local idx = 1
-							while idx <= #mismatchQueue and not mutAbort do
-								local entry = mismatchQueue[idx]
-								local c = entry.c
+						-- Roll one bee at a time ("Until Mutation"): radiate only the current bee when needed,
+						-- then feed Bitterberries calmly until it hits one of the allowed target mutations.
+						local totalMiss = #mismatchQueue
+						local doneMiss = 0
+						for _, entry in ipairs(mismatchQueue) do
+							if mutAbort then return "Stopped" end
+							local c = entry.c
+							doneMiss += 1
+							local prevSig = nil
+							while not mutAbort do
 								local curHive = stats.Honeycomb or {}
 								local bee = (curHive[c.x] or {})[c.y]
 								if not bee or bee.Type ~= c.name then
 									skipped += 1
-									table.remove(mismatchQueue, idx)
-									continue
+									break
 								end
 								if _beeMatchesMutGoal(bee, entry.goal) then
 									matched += 1
-									table.remove(mismatchQueue, idx)
 									pcall(applyHighlights)
-									continue
+									pcall(updateStockBadges, stats)
+									_mutWait(0.50)
+									break
 								end
-								local radioactive = bee.Radiation and bee.Radiation ~= 0
+								if prevSig == nil then prevSig = _mutSig(bee) end
+								local radioactive = (bee.Radiation and bee.Radiation ~= 0)
 								if not radioactive then
 									local nStock = (stats.Eggs and tonumber(stats.Eggs.Neonberry)) or 0
-									if allowNeon and nStock >= 1 and entry.neonTries < 3 then
-										entry.neonTries += 1
-										local leftN, okN, combN = Events.ConstructHiveCellFromEgg:InvokeServer(entry.cx, entry.cy, "Neonberry", 1, false)
-										if okN and type(leftN) == "number" and leftN >= 0 and leftN < nStock and combN and combN[c.x] and combN[c.x][c.y] and combN[c.x][c.y].Type == c.name then
-											stats.Eggs.Neonberry = leftN
-											stats.Honeycomb = combN
-											neon += 1
-											idx += 1
-											task.wait(0.11)
-											continue
-										end
-										entry.fails += 1
-										if entry.fails >= 3 then
-											skipped += 1
-											table.remove(mismatchQueue, idx)
-										else
-											idx += 1
-											task.wait(0.20)
-										end
+									if not allowNeon or nStock < 1 then
+										skipped += 1
+										break
+									end
+									local leftN, okN, combN = Events.ConstructHiveCellFromEgg:InvokeServer(entry.cx, entry.cy, "Neonberry", 1, false)
+									if okN and type(leftN) == "number" and leftN >= 0 and leftN < nStock and combN and combN[c.x] and combN[c.x][c.y] and combN[c.x][c.y].Type == c.name then
+										entry.neonFails = 0
+										stats.Eggs.Neonberry = leftN
+										stats.Honeycomb = combN
+										neon += 1
+										pcall(updateStockBadges, stats)
+										local nTxt = string.format("Neon %d/%d • %s %d,%d • ok %d • used %d", doneMiss, totalMiss, c.name, entry.cx, entry.cy, matched, spent)
+										mutStatus.Text = nTxt
+										status.Text = nTxt
+										bLbl.Text = string.format("Radiating (%d/%d)", doneMiss, totalMiss)
+										_mutWait(0.60)
 										continue
 									end
-									skipped += 1
-									table.remove(mismatchQueue, idx)
+									entry.neonFails += 1
+									if entry.neonFails >= 3 then
+										skipped += 1
+										break
+									end
+									_mutWait(0.75)
 									continue
 								end
 								local bStock = (stats.Eggs and tonumber(stats.Eggs.Bitterberry)) or 0
 								if bStock < 1 then
 									return "Out of Bitterberry"
 								end
-								local left, success, comb = Events.ConstructHiveCellFromEgg:InvokeServer(entry.cx, entry.cy, "Bitterberry", 1, false)
-								if not success or type(left) ~= "number" or left < 0 or left >= bStock or not comb or not comb[c.x] or not comb[c.x][c.y] or comb[c.x][c.y].Type ~= c.name then
+								local left, success, comb = Events.ConstructHiveCellFromEgg:InvokeServer(entry.cx, entry.cy, "Bitterberry", 1, "Mutation")
+								if not success or type(left) ~= "number" or left < 0 or left > bStock or not comb or not comb[c.x] or not comb[c.x][c.y] or comb[c.x][c.y].Type ~= c.name then
 									entry.fails += 1
 									if entry.fails >= 3 then
 										skipped += 1
-										table.remove(mismatchQueue, idx)
-									else
-										idx += 1
-										task.wait(0.24)
+										break
 									end
+									_mutWait(0.75)
+									continue
+								end
+								local newBee = comb[c.x][c.y]
+								local usedNow = math.max(0, bStock - left)
+								local curSig = _mutSig(newBee)
+								if usedNow == 0 and curSig == prevSig then
+									entry.fails += 1
+									if entry.fails >= 3 then
+										skipped += 1
+										break
+									end
+									_mutWait(0.75)
 									continue
 								end
 								entry.fails = 0
 								stats.Eggs.Bitterberry = left
 								stats.Honeycomb = comb
-								spent += bStock - left
-								rollCounter += 1
-								local newBee = comb[c.x][c.y]
+								spent += usedNow
+								entry.tries += usedNow
 								if _beeMatchesMutGoal(newBee, entry.goal) then
 									matched += 1
-									table.remove(mismatchQueue, idx)
 									pcall(applyHighlights)
 									pcall(updateStockBadges, stats)
-								else
-									idx += 1
-									if rollCounter % 3 == 0 then
-										pcall(updateStockBadges, stats)
-									end
+									local hitTxt = string.format("Matched %d/%d • %s %d,%d • fed %d • used %d", doneMiss, totalMiss, c.name, entry.cx, entry.cy, entry.tries, spent)
+									mutStatus.Text = hitTxt
+									status.Text = hitTxt
+									bLbl.Text = string.format("Until Mut (%d left)", math.max(0, totalMiss - doneMiss))
+									_mutWait(0.65)
+									break
 								end
-								local progTxt = string.format("Multi %d left • %s %d,%d • ok %d • used %d", #mismatchQueue, c.name, entry.cx, entry.cy, matched, spent)
+								local rolledOther = (curSig ~= "" and curSig ~= prevSig)
+								prevSig = curSig
+								pcall(updateStockBadges, stats)
+								local progTxt = rolledOther
+									and string.format("New mut (miss) • %s %d,%d • -%d • used %d", c.name, entry.cx, entry.cy, usedNow, spent)
+									or string.format("Until Mut %d/%d • %s %d,%d • -%d • used %d", doneMiss, totalMiss, c.name, entry.cx, entry.cy, usedNow, spent)
 								mutStatus.Text = progTxt
 								status.Text = progTxt
-								bLbl.Text = string.format("Multi Roll (%d left)", #mismatchQueue)
-								task.wait(0.11)
+								bLbl.Text = string.format("Until Mut (%d left)", math.max(0, totalMiss - doneMiss + 1))
+								_mutWait(0.85)
 							end
 						end
 						if mutAbort then return "Stopped" end
@@ -60049,6 +60494,7 @@ do
 			local _hcAllLoaded = false
 			local _hcActiveCache = { ts = -999, version = 0, byNorm = {}, byShape = {}, byBeeShape = {}, count = 0 }
 			local _runeComboLogged = {} -- field+combo -> true
+			local _runeComboLoggedN = 0
 			local function _normComboStr(s)
 				s = string.lower(tostring(s or ""))
 				return (s:gsub("[^%w]", ""))
@@ -60319,7 +60765,12 @@ do
 						if mRes == true and mName then
 							local lgKey = tostring(inf.field or "") .. ":" .. tostring(mName)
 							if not _runeComboLogged[lgKey] then
+								if _runeComboLoggedN >= 128 then
+									table.clear(_runeComboLogged)
+									_runeComboLoggedN = 0
+								end
 								_runeComboLogged[lgKey] = true
+								_runeComboLoggedN += 1
 								if t6 and t6.log then
 									t6.log(string.format("RUNE COMBO MATCH: %s -> %s", tostring(inf.field or "?"), tostring(mName)))
 								end
@@ -60711,6 +61162,14 @@ do
 				end
 				table.clear(_runeDragConns)
 				if _activeRunes then table.clear(_activeRunes) end
+				if _runeRowPool then table.clear(_runeRowPool) end
+				if _runeDismissedStr then table.clear(_runeDismissedStr) end
+				if _runeComboLogged then table.clear(_runeComboLogged) end
+				_runeComboLoggedN = 0
+				if _runeGui then
+					pcall(function() _runeGui:Destroy() end)
+					_runeGui, _runeCard, _runeListFrame = nil, nil, nil
+				end
 			end)
 			pcall(function()
 				local _skipRuneRoots = {
@@ -61821,14 +62280,42 @@ do
 		local smartPanel = v3816("Boost Token Smart Logic", Farming, v4527)
 		-- Ensure defaults (preserve all legacy config keys for preset compatibility)
 		if t12.autofarm.smartInspire == nil then t12.autofarm.smartInspire = true end
+		if t12.autofarm.inspirePriority == nil then t12.autofarm.inspirePriority = 3 end
+		t12.autofarm.inspirePriority = math.clamp(math.floor((tonumber(t12.autofarm.inspirePriority) or 3) + 0.5), 1, 4)
 		if t12.autofarm.inspireIncludeDuped == nil then t12.autofarm.inspireIncludeDuped = true end
+		if t12.autofarm.inspireSrcStar == nil then t12.autofarm.inspireSrcStar = true end
+		if t12.autofarm.inspireSrcBeesmas == nil then t12.autofarm.inspireSrcBeesmas = true end
+		if t12.autofarm.inspireSrcMap == nil then t12.autofarm.inspireSrcMap = true end
+		if t12.autofarm.inspireSrcLob == nil then t12.autofarm.inspireSrcLob = true end
+		if t12.autofarm.inspireSrcDuped == nil then t12.autofarm.inspireSrcDuped = (t12.autofarm.inspireIncludeDuped ~= false) end
+		t12.autofarm.inspireIncludeDuped = (t12.autofarm.inspireSrcDuped == true)
+		local _defaultInspSrcOrder = {star = 1, beesmas = 2, token = 3, lob = 4, duped = 5}
+		if type(t12.autofarm.inspireSrcOrder) ~= "table" then t12.autofarm.inspireSrcOrder = {} end
+		for sk, sv in pairs(_defaultInspSrcOrder) do
+			local cur = tonumber(t12.autofarm.inspireSrcOrder[sk])
+			t12.autofarm.inspireSrcOrder[sk] = cur and math.clamp(math.floor(cur + 0.5), 1, 5) or sv
+		end
 		if t12.autofarm.inspireWarnSec == nil then t12.autofarm.inspireWarnSec = 1.5 end
 		t12.autofarm.inspireWarnSec = math.clamp(tonumber(t12.autofarm.inspireWarnSec) or 1.5, 0.1, INSPIRE_BUFF_DUR)
+		if t12.autofarm.inspireExpiryMargin == nil then t12.autofarm.inspireExpiryMargin = 0.50 end
+		t12.autofarm.inspireExpiryMargin = math.clamp(tonumber(t12.autofarm.inspireExpiryMargin) or 0.50, 0.10, 1.50)
 		if t12.autofarm.inspireTLSaveExp == nil then t12.autofarm.inspireTLSaveExp = true end
 		if t12.autofarm.inspireWaitFirstOnly == nil then t12.autofarm.inspireWaitFirstOnly = true end
 		if t12.autofarm.inspireHoldSingle == nil then t12.autofarm.inspireHoldSingle = true end
+		if t12.autofarm.inspireHoldSingleMaxStack == nil then t12.autofarm.inspireHoldSingleMaxStack = 0 end
+		t12.autofarm.inspireHoldSingleMaxStack = math.clamp(math.floor((tonumber(t12.autofarm.inspireHoldSingleMaxStack) or 0) + 0.5), 0, 10)
+		if t12.autofarm.inspireDeferNonMap == nil then t12.autofarm.inspireDeferNonMap = false end
 		if t12.autofarm.inspireSaveBuffs == nil then t12.autofarm.inspireSaveBuffs = true end
 		if t12.autofarm.inspireAvoidTLMulti == nil then t12.autofarm.inspireAvoidTLMulti = true end
+		if t12.autofarm.inspireForceOnDying == nil then t12.autofarm.inspireForceOnDying = true end
+		if t12.autofarm.inspireTLMinCount == nil then t12.autofarm.inspireTLMinCount = 2 end
+		t12.autofarm.inspireTLMinCount = math.clamp(math.floor((tonumber(t12.autofarm.inspireTLMinCount) or 2) + 0.5), 1, 6)
+		if t12.autofarm.inspireTLMaxCount == nil then t12.autofarm.inspireTLMaxCount = 4 end
+		t12.autofarm.inspireTLMaxCount = math.clamp(math.floor((tonumber(t12.autofarm.inspireTLMaxCount) or 4) + 0.5), 2, 10)
+		if t12.autofarm.inspireTLStackLimit == nil then t12.autofarm.inspireTLStackLimit = 6 end
+		t12.autofarm.inspireTLStackLimit = math.clamp(math.floor((tonumber(t12.autofarm.inspireTLStackLimit) or 6) + 0.5), 1, 15)
+		if t12.autofarm.inspireEmergDyingCount == nil then t12.autofarm.inspireEmergDyingCount = 2 end
+		t12.autofarm.inspireEmergDyingCount = math.clamp(math.floor((tonumber(t12.autofarm.inspireEmergDyingCount) or 2) + 0.5), 1, 6)
 		if t12.autofarm.smartSmileyChoice == nil then t12.autofarm.smartSmileyChoice = true end
 		if t12.autofarm.smartPreciseMark == nil then t12.autofarm.smartPreciseMark = true end
 		if t12.autofarm.inspireStarHoldTokens == nil then t12.autofarm.inspireStarHoldTokens = 5 end
@@ -61837,8 +62324,6 @@ do
 		t12.autofarm.smartCenterAnchor = false
 
 		if t12.autofarm.smartBoostExt == nil then t12.autofarm.smartBoostExt = true end
-		if t12.autofarm.boostPriority == nil then t12.autofarm.boostPriority = 3 end
-		t12.autofarm.boostPriority = math.clamp(math.floor((tonumber(t12.autofarm.boostPriority) or 0) + 0.5), 0, 3)
 		if t12.autofarm.boostExtRed == nil then t12.autofarm.boostExtRed = false end
 		if t12.autofarm.boostExtBlue == nil then t12.autofarm.boostExtBlue = true end
 		if t12.autofarm.boostExtWhite == nil then t12.autofarm.boostExtWhite = false end
@@ -61854,9 +62339,7 @@ do
 		if t12.autofarm.collectAllLobs == nil then t12.autofarm.collectAllLobs = false end
 		if t12.autofarm.lobsAbsolute == nil then t12.autofarm.lobsAbsolute = false end
 		if t12.autofarm.lightTokenPass == nil then t12.autofarm.lightTokenPass = false end
-		if t12.autofarm.boostExtWarnSec == nil then t12.autofarm.boostExtWarnSec = 2.0 end
-		t12.autofarm.boostExtWarnSec = math.clamp(tonumber(t12.autofarm.boostExtWarnSec) or 2.0, 0.5, 10.0)
-		if t12.autofarm.boostExtPerBuff == nil then t12.autofarm.boostExtPerBuff = true end
+		t12.autofarm.boostExtPerBuff = true
 		if t12.autofarm.lobs == nil then t12.autofarm.lobs = false end
 		if t12.autofarm.lobsAbsolute == true then
 			t12.autofarm.lobsMode = "absolute"
@@ -61899,7 +62382,16 @@ do
 			local cur = tonumber(t12.autofarm.boostExtWarnByBuff[bk])
 			t12.autofarm.boostExtWarnByBuff[bk] = cur and math.clamp(cur, 0.2, 10.0) or bv
 		end
+		local _defaultBoostPrio = {
+			["Blue Boost"] = 2, ["Red Boost"] = 2, ["White Boost"] = 2,
+			["Focus"] = 3, ["Haste"] = 1, ["Rage"] = 2, ["Precision"] = 3,
+			["Melody"] = 1, ["Baby Love"] = 1, ["Bear Morph"] = 0,
+		}
 		if type(t12.autofarm.boostExtPrioByBuff) ~= "table" then t12.autofarm.boostExtPrioByBuff = {} end
+		for bk, bv in pairs(_defaultBoostPrio) do
+			local cur = tonumber(t12.autofarm.boostExtPrioByBuff[bk])
+			t12.autofarm.boostExtPrioByBuff[bk] = (cur and cur >= 0) and math.clamp(math.floor(cur + 0.5), 0, 3) or bv
+		end
 
 		-- Boost & combat definitions with authentic in-game BSS BuffTile icon IDs & tile colors
 		local _boostDefs = {
@@ -61951,24 +62443,58 @@ do
 		_ensureDynamicBoostIcons()
 
 		local _origBoostExtPrio = t1.priority.boostext
-		local function _applyBoostPriority(lvl)
-			lvl = math.clamp(math.floor((tonumber(lvl) or 0) + 0.5), 0, 3)
-			local effMax = lvl
-			if t12.autofarm.boostExtPrioByBuff then
-				for _, v in pairs(t12.autofarm.boostExtPrioByBuff) do
-					local pv = tonumber(v)
-					if pv and pv >= 0 and pv > effMax then effMax = math.floor(pv + 0.5) end
+		local _origInspireExtPrio = t1.priority.inspireext
+		local _getEffBuffPrio = function(afB, buffKey)
+			local defP = _defaultBoostPrio[buffKey] or 0
+			if afB and afB.boostExtPrioByBuff then
+				local ov = tonumber(afB.boostExtPrioByBuff[buffKey])
+				if ov and ov >= 0 then
+					return math.clamp(math.floor(ov + 0.5), 0, 3)
 				end
 			end
-			local newPrio = _origBoostExtPrio
-			if effMax == 1 then
-				newPrio = (t1.priority.dupedsmiley or t1.priority.inspireext or _origBoostExtPrio) - 0.05
-			elseif effMax == 2 then
-				newPrio = (t1.priority.sprinklers or _origBoostExtPrio) - 0.05
-			elseif effMax == 3 then
-				newPrio = (t1.priority.graphstatus2 or t1.priority.avoidaphid or 5) + 0.05
+			return defP
+		end
+		_G._AtlasGetEffBuffPrio = _getEffBuffPrio
+
+		local function _hasAnyBoostEnabled(afB)
+			if not afB then return false end
+			for _, def in ipairs(_boostDefs) do
+				if afB[def.cfg] == true then return true end
 			end
-			if newPrio then
+			return false
+		end
+
+		local _lastAppliedBoostPrio = nil
+		local function _applyBoostPriority(targetLvl)
+			local afB = t12 and t12.autofarm
+			local anyOn = _hasAnyBoostEnabled(afB)
+			local effLvl = targetLvl
+			if effLvl == nil then
+				effLvl = 0
+				if afB then
+					for _, def in ipairs(_boostDefs) do
+						if afB[def.cfg] == true then
+							local p = _getEffBuffPrio(afB, def.key)
+							if p > effLvl then effLvl = p end
+						end
+					end
+				end
+			else
+				effLvl = math.clamp(math.floor((tonumber(effLvl) or 0) + 0.5), 0, 3)
+			end
+			-- 0 = normal priority, 1 = above average, 2 = higher, 3 = highest
+			local newPrio = _origBoostExtPrio
+			if effLvl == 0 then
+				newPrio = (t1.priority.token or 84) - 0.15
+			elseif effLvl == 1 then
+				newPrio = (t1.priority.prioritytoken or 78) - 0.15
+			elseif effLvl == 2 then
+				newPrio = (t1.priority.dupedsmiley or t1.priority.inspireext or _origBoostExtPrio) - 0.10
+			elseif effLvl == 3 then
+				newPrio = (t1.priority.graphstatus2 or t1.priority.avoidaphid or 54) + 0.08
+			end
+			if newPrio and newPrio ~= _lastAppliedBoostPrio then
+				_lastAppliedBoostPrio = newPrio
 				t1.priority.boostext = newPrio
 				for _, entry in ipairs(t1.fallback) do
 					if entry.name == "boostext" then
@@ -61981,7 +62507,7 @@ do
 			if t12.autofarm.lobsAbsolute or t12.autofarm.lobsMode == "absolute" then
 				if _G.AtlasApplyLobsPriority then pcall(_G.AtlasApplyLobsPriority, "absolute") end
 			end
-			if effMax == 0 then
+			if not anyOn or (afB and afB.smartBoostExt == false) then
 				if t18 then
 					t18.smartBoostTarget = nil
 					t18.smartBoostId = nil
@@ -61992,19 +62518,36 @@ do
 			end
 		end
 		_G.AtlasApplyBoostPriority = _applyBoostPriority
-		_applyBoostPriority(t12.autofarm.boostPriority)
+		_applyBoostPriority()
 
-		local _getEffBuffPrio = function(afB, buffKey)
-			local g = math.clamp(math.floor((tonumber(afB.boostPriority) or 0) + 0.5), 0, 3)
-			if afB.boostExtPerBuff ~= false and afB.boostExtPrioByBuff then
-				local ov = tonumber(afB.boostExtPrioByBuff[buffKey])
-				if ov and ov >= 0 then
-					return math.clamp(math.floor(ov + 0.5), 0, 3)
-				end
+		local _lastAppliedInspPrio = nil
+		local function _applyInspirePriority(lvl)
+			local ip = math.clamp(math.floor((tonumber(lvl) or tonumber(t12.autofarm.inspirePriority) or 3) + 0.5), 1, 4)
+			t12.autofarm.inspirePriority = ip
+			local newPrio = _origInspireExtPrio
+			if ip == 1 then
+				newPrio = (t1.priority.prioritytoken or 78) - 0.25
+			elseif ip == 2 then
+				newPrio = (t1.priority.dupedsmiley or _origInspireExtPrio or 69) - 0.15
+			elseif ip == 3 then
+				newPrio = (t1.priority.sprinklers or _origInspireExtPrio or 58) - 0.15
+			elseif ip == 4 then
+				newPrio = (t1.priority.graphstatus2 or t1.priority.avoidaphid or 54) + 0.04
 			end
-			return g
+			if newPrio and newPrio ~= _lastAppliedInspPrio then
+				_lastAppliedInspPrio = newPrio
+				t1.priority.inspireext = newPrio
+				for _, entry in ipairs(t1.fallback) do
+					if entry.name == "inspireext" then
+						entry.priority = newPrio
+						break
+					end
+				end
+				table.sort(t1.fallback, function(a, b) return a.priority < b.priority end)
+			end
 		end
-		_G._AtlasGetEffBuffPrio = _getEffBuffPrio
+		_G.AtlasApplyInspirePriority = _applyInspirePriority
+		_applyInspirePriority(t12.autofarm.inspirePriority)
 
 		-- Helper: dynamic stack cap honoring Hive Combo (+5 headroom for stackable buffs when Hive Combo active)
 		local function _getDynamicMaxStacks(def, afB)
@@ -62015,7 +62558,7 @@ do
 			return base
 		end
 
-		-- Lob matching & priority system
+		-- Lob matching & priority system (kept for external task handlers)
 		local _lobIconToName = {
 			["1442863423"] = "Blue Boost",
 			["1442859163"] = "Red Boost",
@@ -62037,7 +62580,6 @@ do
 			["2542899798"] = "Glitter",
 			["8055428094"] = "Loaded Dice",
 			["2863468407"] = "Field Dice",
-			-- Additional Lob icons from Atlas 1.3
 			["177997841"]  = "Glob",
 			["1442725244"] = "Buzz Bomb",
 			["1442700745"] = "Rage",
@@ -62058,19 +62600,12 @@ do
 			end
 			return (nm and sel[nm] == true) or false
 		end
-		local _lobModeChoices = {
-			{id = "normal",       label = "Normal"},
-			{id = "above_normal", label = "Above Norm"},
-			{id = "above_all",    label = "Above All"},
-			{id = "absolute",     label = "Absolute"},
-		}
 		local _lobModePrio = {
-			normal = (t1.priority.token or 14) - 0.1,
-			above_normal = (t1.priority.priotoken or 11) - 0.1,
-			above_all = (t1.priority.avoidaphid or 5) + 0.05,
-			absolute = (t1.priority.graphstatus2 or t1.priority.avoidaphid or 5) + 0.01,
+			normal = (t1.priority.token or 84) - 0.1,
+			above_normal = (t1.priority.priotoken or t1.priority.prioritytoken or 78) - 0.1,
+			above_all = (t1.priority.avoidaphid or 54) + 0.05,
+			absolute = (t1.priority.graphstatus2 or t1.priority.avoidaphid or 54) + 0.01,
 		}
-		local _syncLobsUI
 		local function _applyLobsPriority(lvlOrMode)
 			local mode = t12.autofarm.lobsMode
 			if type(lvlOrMode) == "string" then
@@ -62091,7 +62626,7 @@ do
 			end
 			local newPrio
 			if mode == "absolute" then
-				local floorRef = (t1.priority.graphstatus2 or t1.priority.avoidaphid or 5) + 0.01
+				local floorRef = (t1.priority.graphstatus2 or t1.priority.avoidaphid or 54) + 0.01
 				local tokenMin = math.min(
 					t1.priority.combococonut or 99,
 					t1.priority.boostext or 99,
@@ -62103,7 +62638,7 @@ do
 					t1.priority.prioritytoken or 99,
 					t1.priority.token or 99
 				)
-				local safeMin = (t1.priority.avoidaphid or 5) + 0.005
+				local safeMin = (t1.priority.avoidaphid or 54) + 0.005
 				newPrio = math.max(safeMin, math.min(floorRef, tokenMin - 0.05))
 			else
 				newPrio = _lobModePrio[mode]
@@ -62124,9 +62659,10 @@ do
 				end
 			end
 			table.sort(t1.fallback, function(a, b) return a.priority < b.priority end)
-			if _syncLobsUI then pcall(_syncLobsUI) end
 		end
 		_G.AtlasApplyLobsPriority = _applyLobsPriority
+		_G.AtlasSyncLobsUI = function() end
+		_applyLobsPriority(t12.autofarm.lobsMode)
 
 		-- === TOP LIVE STATUS STRIP ===
 		local statusCard = instanceNew("Frame")
@@ -62162,9 +62698,11 @@ do
 		local _syncBoostRows
 		local _syncSynUI
 
-		-- === 3 MASTER TOGGLES (preserve farming.* handles) ===
+		-- === MASTER TOGGLES ===
 		farming.boostExtSmart = v3818("Smart Boost & Combat Logic", smartPanel, function(on)
-			if t10 and t10.duped then pcall(t10.duped, on and (tonumber(t12.autofarm.boostPriority) or 0) > 0 and t12.autofarm.boostExtIncludeDuped ~= false) end
+			if t10 and t10.duped then
+				pcall(t10.duped, (on and _hasAnyBoostEnabled(t12.autofarm) and t12.autofarm.boostExtIncludeDuped ~= false) or (t12.autofarm.smartInspire and t12.autofarm.inspireSrcDuped ~= false))
+			end
 			if not on then
 				if t18 then
 					t18.smartBoostTarget = nil; t18.smartBoostId = nil
@@ -62173,60 +62711,11 @@ do
 				end
 				t1.tasks.boostext = nil
 			end
+			_applyBoostPriority()
+			if _syncBoostRows then _syncBoostRows() end
 			if _G.AtlasSavePreset then _G.AtlasSavePreset() end
 		end, t12.autofarm, "smartBoostExt", {
-			Tooltip = "Builds stackable buffs to max (10+, dynamic Hive Combo cap), then drops priority to normal & reserves 1 token to refresh near expiry."
-		})
-		v3818("Smart Inspire Logic", smartPanel, function(on)
-			if t10 and t10.duped then pcall(t10.duped, on and t12.autofarm.inspireIncludeDuped ~= false) end
-			if not on then
-				if t18 then
-					t18.smartInspireTarget = nil; t18.smartInspireDupedKey = nil
-					t18._smartInspireUrgentPos = nil; t18.inspireBlockTokenLink = false
-				end
-				t1.tasks.inspireext = nil
-			end
-			if _G.AtlasSavePreset then _G.AtlasSavePreset() end
-		end, t12.autofarm, "smartInspire", {
-			Tooltip = "Source order: Star Shower (<=10) > Beesmas Lights (<=4) > Map > Lobs > Duped.\nOnly Map & Duped Inspires may be held for extension."
-		})
-		farming.lobs = v3818("Farm Predicted Lobs", smartPanel, function(on)
-			if not on then t1.tasks.lobs = nil end
-			if _syncLobsUI then pcall(_syncLobsUI) end
-			if _G.AtlasSavePreset then _G.AtlasSavePreset() end
-		end, t12.autofarm, "lobs", {
-			Tooltip = "Predicts landing spots of arcing lob tokens & integrates them into smart routing."
-		})
-		farming.collectAllLobs = v3818("Collect All Lobs Above All", smartPanel, function(on)
-			_applyLobsPriority(on and "above_all" or "above_normal")
-			if farming.lobsAbsolute then pcall(t5.ToggleSwitch, farming.lobsAbsolute, false, true) end
-			if on then
-				if t18 and t18.predictedLobs and next(t18.predictedLobs) ~= nil then
-					t1.tasks.lobs = true
-				end
-			elseif not t12.autofarm.lobs then
-				t1.tasks.lobs = nil
-			end
-			if _G.AtlasSavePreset then _G.AtlasSavePreset() end
-		end, t12.autofarm, "collectAllLobs")
-		farming.lobsAbsolute = v3818("Lobs Absolute Priority", smartPanel, function(on)
-			if on then
-				t12.autofarm.lobs = true
-				if farming.lobs then pcall(t5.ToggleSwitch, farming.lobs, true, true) end
-				_applyLobsPriority("absolute")
-				if farming.collectAllLobs then pcall(t5.ToggleSwitch, farming.collectAllLobs, true, true) end
-				if t18 and t18.predictedLobs and next(t18.predictedLobs) ~= nil then
-					t1.tasks.lobs = true
-					if t1.task2 and t1.task2.name ~= "lobs" and not t1.context.avoid and t1.priority.lobs and t1.priority.lobs < t1.task2.priority then
-						t1.context.cancelled2 = true
-					end
-				end
-			else
-				_applyLobsPriority(t12.autofarm.collectAllLobs and "above_all" or "above_normal")
-			end
-			if _G.AtlasSavePreset then _G.AtlasSavePreset() end
-		end, t12.autofarm, "lobsAbsolute", {
-			Tooltip = "Places lobs strictly above ALL tokens (boost, inspire, link, priority, normal).\nRushes straight to lob #1 with no token detours, then chains straight to lob #2."
+			Tooltip = "Each boost below has its own checkbox, refresh threshold (s), and priority (P0-P3).\nP0 = normal, P1 = above avg, P2 = higher, P3 = highest.\nWhen timers hit Warn(s), P3 refreshes first, then P2, P1, P0."
 		})
 		farming.lightTokenPass = v3818("Light Pass-Through Token Collect", smartPanel, function()
 			if _G.AtlasSavePreset then _G.AtlasSavePreset() end
@@ -62234,175 +62723,7 @@ do
 			Tooltip = "Immediately retargets to the next token as soon as you cross\nthe current token's X/Z axes within pickup range (no circling back)."
 		})
 
-		-- Compact 4-mode Lob Priority bar
-		local _lobBar = instanceNew("Frame")
-		_lobBar.Size = UDim2.new(1, -4, 0, 21)
-		_lobBar.BackgroundTransparency = 1
-		_lobBar.Parent = smartPanel.Box
-		local _lbLay = instanceNew("UIListLayout")
-		_lbLay.FillDirection = Enum.FillDirection.Horizontal
-		_lbLay.Padding = UDim.new(0, 3)
-		_lbLay.Parent = _lobBar
-		local _modeToggles = {}
-		for _, mc in ipairs(_lobModeChoices) do
-			local tb = instanceNew("TextButton")
-			tb.Size = UDim2.new(1 / #_lobModeChoices, -2.5, 1, 0)
-			tb.BackgroundColor3 = Color3.fromRGB(30, 30, 42)
-			tb.BorderSizePixel = 0
-			tb.Font = Enum.Font.GothamBold
-			tb.TextSize = 8
-			tb.TextColor3 = Color3.fromRGB(176, 174, 204)
-			tb.Text = mc.label
-			tb.Parent = _lobBar
-			local tc = instanceNew("UICorner") tc.CornerRadius = UDim.new(0, 4) tc.Parent = tb
-			local ts = instanceNew("UIStroke") ts.Thickness = 1 ts.Transparency = 0.55 ts.Color = Color3.fromRGB(68, 64, 92) ts.Parent = tb
-			tb.MouseButton1Click:Connect(function()
-				t12.autofarm.lobs = true
-				_applyLobsPriority(mc.id)
-				if farming.lobs then pcall(t5.ToggleSwitch, farming.lobs, true, true) end
-				if farming.collectAllLobs then pcall(t5.ToggleSwitch, farming.collectAllLobs, mc.id == "above_all" or mc.id == "absolute", true) end
-				if farming.lobsAbsolute then pcall(t5.ToggleSwitch, farming.lobsAbsolute, mc.id == "absolute", true) end
-				if _G.AtlasSavePreset then _G.AtlasSavePreset() end
-			end)
-			_modeToggles[mc.id] = {btn = tb, stroke = ts}
-		end
-		_syncLobsUI = function()
-			local cur = t12.autofarm.lobsMode or "above_normal"
-			for _, mc in ipairs(_lobModeChoices) do
-				local ref = _modeToggles[mc.id]
-				if ref then
-					local act = (cur == mc.id)
-					ref.btn.BackgroundColor3 = act and Color3.fromRGB(108, 69, 173) or Color3.fromRGB(30, 30, 42)
-					ref.btn.TextColor3 = act and Color3.fromRGB(244, 244, 252) or Color3.fromRGB(176, 174, 204)
-					ref.stroke.Color = act and Color3.fromRGB(138, 102, 212) or Color3.fromRGB(68, 64, 92)
-					ref.stroke.Transparency = act and 0.15 or 0.55
-				end
-			end
-		end
-		_G.AtlasSyncLobsUI = _syncLobsUI
-		_applyLobsPriority(t12.autofarm.lobsMode)
-
-		v3820("Selected Lobs Above All", smartPanel, {
-			"Blue Boost", "Red Boost", "White Boost", "Focus", "Inspire",
-			"Melody", "Baby Love", "Precision", "Rage", "Haste", "Bear Morph",
-			"Token Link", "Festive Gift", "Pollen Mark", "Honey Mark",
-			"Ticket", "Stinger", "Glitter", "Loaded Dice", "Field Dice",
-		}, true, function()
-			_applyLobsPriority(t12.autofarm.lobsMode)
-			if _G.AtlasSavePreset then _G.AtlasSavePreset() end
-		end, t12.autofarm, "lobsSelectedAboveAll", {Multiple = true, Width = 240})
-
-		-- === 4 TOKEN TYPES STRIP + INLINE TOGGLES ===
-		local _srcStrip = instanceNew("TextLabel")
-		_srcStrip.Size = UDim2.new(1, -6, 0, 15)
-		_srcStrip.BackgroundColor3 = Color3.fromRGB(26, 26, 36)
-		_srcStrip.BorderSizePixel = 0
-		_srcStrip.Font = Enum.Font.GothamBold
-		_srcStrip.TextSize = 8
-		_srcStrip.TextColor3 = Color3.fromRGB(168, 148, 216)
-		_srcStrip.Text = "ORDER:  Star/Lights (<=10/4)  >  Map  >  Lobs  >  Duped"
-		_srcStrip.Parent = smartPanel.Box
-		local ssc = instanceNew("UICorner") ssc.CornerRadius = UDim.new(0, 4) ssc.Parent = _srcStrip
-
-		local _incRow = instanceNew("Frame")
-		_incRow.Size = UDim2.new(1, -4, 0, 22)
-		_incRow.BackgroundTransparency = 1
-		_incRow.Parent = smartPanel.Box
-		local function _mkInlineCheck(labelText, xScale, xOff, wScale, wOff, cfgKey, onToggle)
-			local btn = instanceNew("TextButton")
-			btn.AutoButtonColor = false
-			btn.BackgroundTransparency = 1
-			btn.Position = UDim2.new(xScale, xOff, 0, 0)
-			btn.Size = UDim2.new(wScale, wOff, 1, 0)
-			btn.Text = ""
-			btn.Parent = _incRow
-			local box = instanceNew("Frame")
-			box.AnchorPoint = Vector2.new(0, 0.5)
-			box.Position = UDim2.new(0, 0, 0.5, 0)
-			box.Size = UDim2.fromOffset(16, 16)
-			box.BorderSizePixel = 0
-			box.Parent = btn
-			local bc = instanceNew("UICorner") bc.CornerRadius = UDim.new(0, 4) bc.Parent = box
-			local chk = instanceNew("TextLabel")
-			chk.BackgroundTransparency = 1
-			chk.Size = UDim2.fromScale(1, 1)
-			chk.Font = Enum.Font.GothamBold
-			chk.TextSize = 11
-			chk.TextColor3 = Color3.new(1, 1, 1)
-			chk.Text = "✓"
-			chk.Parent = box
-			local lbl = instanceNew("TextLabel")
-			lbl.BackgroundTransparency = 1
-			lbl.Position = UDim2.fromOffset(20, 0)
-			lbl.Size = UDim2.new(1, -21, 1, 0)
-			lbl.Font = Enum.Font.GothamBold
-			lbl.TextSize = 9
-			lbl.TextXAlignment = Enum.TextXAlignment.Left
-			lbl.TextTruncate = Enum.TextTruncate.AtEnd
-			lbl.TextColor3 = Color3.fromRGB(230, 224, 220)
-			lbl.Text = labelText
-			lbl.Parent = btn
-			local function _sync()
-				local on = t12.autofarm[cfgKey] == true
-				box.BackgroundColor3 = on and Color3.fromRGB(108, 69, 173) or Color3.fromRGB(36, 36, 50)
-				chk.Visible = on
-			end
-			_sync()
-			btn.MouseButton1Click:Connect(function()
-				local nxt = not (t12.autofarm[cfgKey] == true)
-				t12.autofarm[cfgKey] = nxt
-				_sync()
-				if onToggle then onToggle(nxt) end
-			end)
-			return {
-				Instance = btn,
-				Set = function(v)
-					t12.autofarm[cfgKey] = (v == true)
-					_sync()
-				end,
-				Sync = _sync,
-			}
-		end
-		farming.boostExtIncludeDuped = _mkInlineCheck("Duped", 0, 0, 0.30, -2, "boostExtIncludeDuped", function(on)
-			t12.autofarm.inspireIncludeDuped = on
-			if t10 and t10.duped then pcall(t10.duped, on and (t12.autofarm.smartBoostExt == true or t12.autofarm.smartInspire == true)) end
-			if _G.AtlasSavePreset then _G.AtlasSavePreset() end
-		end)
-		farming.boostExtIncludeLobs = _mkInlineCheck("Lobs", 0.30, 2, 0.27, -2, "boostExtIncludeLobs", function()
-			if _G.AtlasSavePreset then _G.AtlasSavePreset() end
-		end)
-		local _smileyChk = _mkInlineCheck("Smiley Auto", 0.57, 2, 0.43, -2, "smartSmileyChoice", function(on)
-			if not on and t18 then
-				t18._smartWantSmiley = false
-				t18._smartBlockSmiley = false
-			end
-			if _G.AtlasSavePreset then _G.AtlasSavePreset() end
-		end)
-
-		-- Global priority & timing sliders (preserve farming.* handles)
-		local _boostPrioLabels = {[0] = "0 Normal", [1] = "1 High", [2] = "2 V.High", [3] = "3 Super"}
-		farming.boostPriority = v3821("Global Priority (0-3)", smartPanel, function(v)
-			local lvl = math.clamp(math.floor((tonumber(v) or 0) + 0.5), 0, 3)
-			t12.autofarm.boostPriority = lvl
-			_applyBoostPriority(lvl)
-			if t10 and t10.duped then
-				pcall(t10.duped, lvl > 0 and t12.autofarm.smartBoostExt == true and t12.autofarm.boostExtIncludeDuped ~= false)
-			end
-			if _G.AtlasSavePreset then _G.AtlasSavePreset() end
-		end, 0, 3, t12.autofarm, "boostPriority", {
-			Left = true, Res = 1,
-			Format = function(v)
-				local lvl = math.clamp(math.floor((tonumber(v) or 0) + 0.5), 0, 3)
-				return _boostPrioLabels[lvl] or tostring(lvl)
-			end,
-		})
-		farming.boostExtWarnSec = v3821("Global Refresh Before (s)", smartPanel, nil, 0.5, 10.0, t12.autofarm, "boostExtWarnSec", {Left = true, Res = 0.1})
-		farming.boostExtPerBuff = v3818("Use Per-Buff Timing & Priority", smartPanel, function()
-			_applyBoostPriority(t12.autofarm.boostPriority)
-			if _G.AtlasSavePreset then _G.AtlasSavePreset() end
-		end, t12.autofarm, "boostExtPerBuff")
-
-		-- === COMPACT BOOST & COMBAT TABLE WITH AUTHENTIC ICONS & LIVE BARS ===
+		-- === PER-BOOST SMART LOGIC TABLE WITH CHECKBOXES, AUTHENTIC ICONS & LIVE BARS ===
 		local bHeader = instanceNew("Frame")
 		bHeader.Size = UDim2.new(1, -4, 0, 15)
 		bHeader.BackgroundTransparency = 1
@@ -62417,7 +62738,7 @@ do
 			l.Text = txt
 			l.Parent = bHeader
 		end
-		_mkH("Buff / Combat (live stack)", UDim2.fromOffset(4, 0), UDim2.new(1, -106, 1, 0), Enum.TextXAlignment.Left)
+		_mkH("On  Buff / Combat (live)", UDim2.fromOffset(4, 0), UDim2.new(1, -106, 1, 0), Enum.TextXAlignment.Left)
 		_mkH("Warn(s)", UDim2.new(1, -98, 0, 0), UDim2.fromOffset(48, 15), Enum.TextXAlignment.Center)
 		_mkH("Prio", UDim2.new(1, -46, 0, 0), UDim2.fromOffset(42, 15), Enum.TextXAlignment.Center)
 
@@ -62428,10 +62749,31 @@ do
 		local bLay = instanceNew("UIListLayout")
 		bLay.Padding = UDim.new(0, 2)
 		bLay.Parent = bWrap
+
+		-- Warm brownish-muted palette for disabled tokens
+		local _offRowBg     = Color3.fromRGB(48, 34, 28)
+		local _offRowStroke = Color3.fromRGB(84, 58, 48)
+		local _offRingBg    = Color3.fromRGB(58, 42, 34)
+		local _offIconTint  = Color3.fromRGB(122, 90, 74)
+		local _offTextCol   = Color3.fromRGB(134, 102, 86)
+		local _offBoxBg     = Color3.fromRGB(58, 40, 34)
+		local _offCtrlBg    = Color3.fromRGB(40, 29, 24)
+		local _offCtrlTxt   = Color3.fromRGB(126, 96, 82)
+		local _onRowBg      = Color3.fromRGB(28, 28, 38)
+		local _onBoxBg      = Color3.fromRGB(108, 69, 173)
+		local _onCtrlBg     = Color3.fromRGB(18, 18, 26)
+		local _onCtrlTxt    = Color3.fromRGB(234, 234, 244)
+		local _prioColors = {
+			[0] = Color3.fromRGB(64, 62, 82),
+			[1] = Color3.fromRGB(56, 136, 94),
+			[2] = Color3.fromRGB(204, 114, 48),
+			[3] = Color3.fromRGB(108, 69, 173),
+		}
+
 		for _, def in ipairs(_boostDefs) do
 			local row = instanceNew("Frame")
 			row.Size = UDim2.new(1, 0, 0, 24)
-			row.BackgroundColor3 = Color3.fromRGB(28, 28, 38)
+			row.BackgroundColor3 = _onRowBg
 			row.BorderSizePixel = 0
 			row.Parent = bWrap
 			local rc = instanceNew("UICorner") rc.CornerRadius = UDim.new(0, 5) rc.Parent = row
@@ -62447,10 +62789,26 @@ do
 			fillBg.Parent = row
 			local fbc = instanceNew("UICorner") fbc.CornerRadius = UDim.new(0, 5) fbc.Parent = fillBg
 
-			-- Authentic in-game BSS square BuffTile slot (synced live from BuffTile module whenever available)
+			-- Per-boost Smart Boost Logic checkbox
+			local chkBtn = instanceNew("TextButton")
+			chkBtn.AutoButtonColor = false
+			chkBtn.Size = UDim2.fromOffset(16, 16)
+			chkBtn.Position = UDim2.new(0, 4, 0.5, -8)
+			chkBtn.BackgroundColor3 = _onBoxBg
+			chkBtn.BorderSizePixel = 0
+			chkBtn.Font = Enum.Font.GothamBold
+			chkBtn.TextSize = 11
+			chkBtn.TextColor3 = Color3.new(1, 1, 1)
+			chkBtn.Text = "✓"
+			chkBtn.ZIndex = 3
+			chkBtn.Parent = row
+			local cbc = instanceNew("UICorner") cbc.CornerRadius = UDim.new(0, 4) cbc.Parent = chkBtn
+			local cbs = instanceNew("UIStroke") cbs.Thickness = 1 cbs.Transparency = 0.45 cbs.Color = Color3.fromRGB(138, 102, 212) cbs.Parent = chkBtn
+
+			-- Authentic in-game BSS square BuffTile slot
 			local icoRing = instanceNew("Frame")
-			icoRing.Size = UDim2.fromOffset(20, 20)
-			icoRing.Position = UDim2.new(0, 3, 0.5, -10)
+			icoRing.Size = UDim2.fromOffset(19, 19)
+			icoRing.Position = UDim2.new(0, 23, 0.5, -9.5)
 			icoRing.BackgroundColor3 = def.tileBg or Color3.fromRGB(26, 28, 38)
 			icoRing.BackgroundTransparency = 0.22
 			icoRing.BorderSizePixel = 0
@@ -62469,8 +62827,8 @@ do
 			img.Parent = icoRing
 
 			local tog = instanceNew("TextButton")
-			tog.Size = UDim2.new(1, -124, 1, 0)
-			tog.Position = UDim2.fromOffset(25, 0)
+			tog.Size = UDim2.new(1, -144, 1, 0)
+			tog.Position = UDim2.fromOffset(45, 0)
 			tog.BackgroundTransparency = 1
 			tog.Font = Enum.Font.GothamMedium
 			tog.TextSize = 10
@@ -62482,11 +62840,11 @@ do
 			local warnBox = instanceNew("TextBox")
 			warnBox.Size = UDim2.fromOffset(46, 18)
 			warnBox.Position = UDim2.new(1, -97, 0.5, -9)
-			warnBox.BackgroundColor3 = Color3.fromRGB(18, 18, 26)
+			warnBox.BackgroundColor3 = _onCtrlBg
 			warnBox.BorderSizePixel = 0
 			warnBox.Font = Enum.Font.GothamBold
 			warnBox.TextSize = 9
-			warnBox.TextColor3 = Color3.fromRGB(234, 234, 244)
+			warnBox.TextColor3 = _onCtrlTxt
 			warnBox.ClearTextOnFocus = false
 			warnBox.ZIndex = 3
 			warnBox.Parent = row
@@ -62503,11 +62861,17 @@ do
 			prioBtn.Parent = row
 			local pc = instanceNew("UICorner") pc.CornerRadius = UDim.new(0, 4) pc.Parent = prioBtn
 
-			tog.MouseButton1Click:Connect(function()
+			local function _toggleBoost()
 				t12.autofarm[def.cfg] = not (t12.autofarm[def.cfg] == true)
+				if t10 and t10.duped then
+					pcall(t10.duped, (t12.autofarm.smartBoostExt ~= false and _hasAnyBoostEnabled(t12.autofarm) and t12.autofarm.boostExtIncludeDuped ~= false) or (t12.autofarm.smartInspire and t12.autofarm.inspireSrcDuped ~= false))
+				end
+				_applyBoostPriority()
 				if _syncBoostRows then _syncBoostRows() end
 				if _G.AtlasSavePreset then _G.AtlasSavePreset() end
-			end)
+			end
+			chkBtn.MouseButton1Click:Connect(_toggleBoost)
+			tog.MouseButton1Click:Connect(_toggleBoost)
 			warnBox.FocusLost:Connect(function()
 				local n = tonumber(warnBox.Text)
 				if n then
@@ -62517,17 +62881,19 @@ do
 				if _G.AtlasSavePreset then _G.AtlasSavePreset() end
 			end)
 			prioBtn.MouseButton1Click:Connect(function()
-				local cur = tonumber(t12.autofarm.boostExtPrioByBuff[def.key])
-				local nxt
-				if cur == nil or cur < 0 then nxt = 0
-				elseif cur < 3 then nxt = math.floor(cur) + 1
-				else nxt = nil end
+				local cur = _getEffBuffPrio(t12.autofarm, def.key)
+				local nxt = (cur + 1) % 4
 				t12.autofarm.boostExtPrioByBuff[def.key] = nxt
-				_applyBoostPriority(t12.autofarm.boostPriority)
+				_applyBoostPriority()
 				if _syncBoostRows then _syncBoostRows() end
 				if _G.AtlasSavePreset then _G.AtlasSavePreset() end
 			end)
-			_boostRowRefs[def.key] = {row = row, stroke = rs, fill = fillBg, icoRing = icoRing, icoStroke = irs, img = img, tog = tog, warnBox = warnBox, prioBtn = prioBtn}
+			_boostRowRefs[def.key] = {
+				row = row, stroke = rs, fill = fillBg,
+				chkBtn = chkBtn, chkStroke = cbs,
+				icoRing = icoRing, icoStroke = irs, img = img,
+				tog = tog, warnBox = warnBox, prioBtn = prioBtn,
+			}
 		end
 
 		local _liveTileCache = {}
@@ -62536,9 +62902,6 @@ do
 			local cached = _liveTileCache[def.key]
 			if cached then
 				if cached.img and r.img.Image ~= cached.img then r.img.Image = cached.img end
-				if cached.imgCol and r.img.ImageColor3 ~= cached.imgCol then r.img.ImageColor3 = cached.imgCol end
-				if cached.bgCol and r.icoRing.BackgroundColor3 ~= cached.bgCol then r.icoRing.BackgroundColor3 = cached.bgCol end
-				if cached.bgTr ~= nil then r.icoRing.BackgroundTransparency = cached.bgTr end
 				return
 			end
 			pcall(function()
@@ -62570,9 +62933,6 @@ do
 					if imgTex ~= "" then
 						_liveTileCache[def.key] = {img = imgTex, imgCol = imgCol, bgCol = bgCol, bgTr = bgTr}
 						r.img.Image = imgTex
-						if imgCol then r.img.ImageColor3 = imgCol end
-						if bgCol then r.icoRing.BackgroundColor3 = bgCol end
-						r.icoRing.BackgroundTransparency = bgTr
 					end
 				end
 			end)
@@ -62594,21 +62954,37 @@ do
 					if on and st >= dynMax and def.stackable then tag = tag .. " MAX" end
 					local togTxt = def.key .. tag
 					if r.tog.Text ~= togTxt then r.tog.Text = togTxt end
-					local togCol = on and (st >= dynMax and Color3.fromRGB(255, 232, 134) or def.col) or Color3.fromRGB(132, 114, 108)
+					local togCol = on and (st >= dynMax and Color3.fromRGB(255, 232, 134) or def.col) or _offTextCol
 					if r.tog.TextColor3 ~= togCol then r.tog.TextColor3 = togCol end
-					local rTr = on and 0.05 or 0.45
-					if r.row.BackgroundTransparency ~= rTr then r.row.BackgroundTransparency = rTr end
-					local sTr = on and (st > 0 and 0.35 or 0.72) or 0.90
-					if r.stroke.Transparency ~= sTr then r.stroke.Transparency = sTr end
-					local iTr = on and 0 or 0.50
-					if r.img.ImageTransparency ~= iTr then r.img.ImageTransparency = iTr end
-					if r.icoRing then
-						local ringTr = on and (st > 0 and 0.05 or 0.22) or 0.65
-						if not _liveTileCache[def.key] then r.icoRing.BackgroundTransparency = ringTr end
+
+					-- Stronger muted brownish appearance for disabled tokens
+					r.row.BackgroundColor3 = on and _onRowBg or _offRowBg
+					r.row.BackgroundTransparency = on and 0.05 or 0.22
+					r.stroke.Color = on and def.col or _offRowStroke
+					r.stroke.Transparency = on and (st > 0 and 0.35 or 0.72) or 0.50
+
+					r.chkBtn.BackgroundColor3 = on and _onBoxBg or _offBoxBg
+					r.chkBtn.Text = on and "✓" or ""
+					r.chkStroke.Color = on and Color3.fromRGB(138, 102, 212) or _offRowStroke
+					r.chkStroke.Transparency = on and 0.30 or 0.45
+
+					local cached = _liveTileCache[def.key]
+					if on then
+						r.img.ImageColor3 = (cached and cached.imgCol) or Color3.new(1, 1, 1)
+						r.img.ImageTransparency = 0
+						r.icoRing.BackgroundColor3 = (cached and cached.bgCol) or def.tileBg or Color3.fromRGB(26, 28, 38)
+						r.icoRing.BackgroundTransparency = (cached and cached.bgTr ~= nil) and cached.bgTr or (st > 0 and 0.05 or 0.22)
+						r.icoStroke.Color = def.col
+						r.icoStroke.Transparency = st > 0 and 0.1 or 0.4
+					else
+						r.img.ImageColor3 = _offIconTint
+						r.img.ImageTransparency = 0.56
+						r.icoRing.BackgroundColor3 = _offRingBg
+						r.icoRing.BackgroundTransparency = 0.35
+						r.icoStroke.Color = _offRowStroke
+						r.icoStroke.Transparency = 0.52
 					end
-					if r.icoStroke then
-						r.icoStroke.Transparency = on and (st > 0 and 0.1 or 0.4) or 0.75
-					end
+
 					if r.fill then
 						local effDur = (_G._AtlasGetBuffDur and _G._AtlasGetBuffDur(def.key, def.dur)) or def.dur
 						local frac = (on and st > 0 and effDur > 0) and math.clamp(lf / effDur, 0, 1) or 0
@@ -62617,82 +62993,394 @@ do
 							r.fill.Size = UDim2.new(frac, 0, 1, 0)
 						end
 					end
+
 					local wv = tonumber(t12.autofarm.boostExtWarnByBuff[def.key]) or _defaultBoostWarn[def.key] or 2.0
 					if not r.warnBox:IsFocused() then
 						local wTxt = string.format("%.1f", wv)
 						if r.warnBox.Text ~= wTxt then r.warnBox.Text = wTxt end
 					end
-					local pv = t12.autofarm.boostExtPrioByBuff[def.key]
-					if pv == nil or pv < 0 then
-						r.prioBtn.Text = "G"
-						r.prioBtn.BackgroundColor3 = Color3.fromRGB(44, 34, 34)
-					else
-						local ip = math.clamp(math.floor(pv + 0.5), 0, 3)
-						r.prioBtn.Text = "P" .. tostring(ip)
-						r.prioBtn.BackgroundColor3 = (ip == 3 and Color3.fromRGB(108, 69, 173)) or (ip == 2 and Color3.fromRGB(204, 114, 48)) or (ip == 1 and Color3.fromRGB(58, 146, 98)) or Color3.fromRGB(52, 50, 68)
-					end
+					r.warnBox.BackgroundColor3 = on and _onCtrlBg or _offCtrlBg
+					r.warnBox.TextColor3 = on and _onCtrlTxt or _offCtrlTxt
+
+					local ip = _getEffBuffPrio(t12.autofarm, def.key)
+					r.prioBtn.Text = "P" .. tostring(ip)
+					r.prioBtn.BackgroundColor3 = on and (_prioColors[ip] or _prioColors[0]) or Color3.fromRGB(52, 38, 32)
+					r.prioBtn.TextColor3 = on and Color3.fromRGB(244, 244, 252) or _offCtrlTxt
 				end
 			end
 		end
 		_G.AtlasSyncBoostRows = _syncBoostRows
 		_syncBoostRows()
 
-		-- === COLLAPSIBLE INSPIRE & SYNERGY SETTINGS ===
-		local synBtn = instanceNew("TextButton")
-		synBtn.Size = UDim2.new(1, -4, 0, 24)
-		synBtn.BackgroundColor3 = Color3.fromRGB(30, 30, 44)
-		synBtn.BorderSizePixel = 0
-		synBtn.Font = Enum.Font.GothamBold
-		synBtn.TextSize = 10.5
-		synBtn.TextColor3 = Color3.fromRGB(236, 236, 246)
-		synBtn.Text = "+  Inspire & Synergy Settings"
-		synBtn.Parent = smartPanel.Box
-		local sybc = instanceNew("UICorner") sybc.CornerRadius = UDim.new(0, 5) sybc.Parent = synBtn
-		local sybs = instanceNew("UIStroke") sybs.Color = Color3.fromRGB(78, 72, 108) sybs.Transparency = 0.4 sybs.Thickness = 1 sybs.Parent = synBtn
-		local synHolder = instanceNew("Frame")
-		synHolder.Visible = false
-		synHolder.Size = UDim2.new(1, -4, 0, 0)
-		synHolder.AutomaticSize = Enum.AutomaticSize.Y
-		synHolder.BackgroundColor3 = Color3.fromRGB(24, 24, 34)
-		synHolder.BorderSizePixel = 0
-		synHolder.Parent = smartPanel.Box
-		local syhc = instanceNew("UICorner") syhc.CornerRadius = UDim.new(0, 5) syhc.Parent = synHolder
-		local syhLay = instanceNew("UIListLayout") syhLay.Padding = UDim.new(0, 2) syhLay.Parent = synHolder
-		local synBox = {Box = synHolder}
-		local _synOpen = false
-		synBtn.MouseButton1Click:Connect(function()
-			_synOpen = not _synOpen
-			synHolder.Visible = _synOpen
-			synBtn.Text = (_synOpen and "-  " or "+  ") .. "Inspire & Synergy Settings"
+		-- === COLLAPSIBLE MINI SUB-CATEGORY: INSPIRE LOGICS ===
+		local inspBtn = instanceNew("TextButton")
+		inspBtn.Size = UDim2.new(1, -4, 0, 24)
+		inspBtn.BackgroundColor3 = Color3.fromRGB(36, 28, 52)
+		inspBtn.BorderSizePixel = 0
+		inspBtn.Font = Enum.Font.GothamBold
+		inspBtn.TextSize = 10.5
+		inspBtn.TextColor3 = Color3.fromRGB(238, 232, 252)
+		inspBtn.Text = "+  Inspire Logics"
+		inspBtn.Parent = smartPanel.Box
+		local ibc = instanceNew("UICorner") ibc.CornerRadius = UDim.new(0, 5) ibc.Parent = inspBtn
+		local ibs = instanceNew("UIStroke") ibs.Color = Color3.fromRGB(122, 86, 186) ibs.Transparency = 0.35 ibs.Thickness = 1 ibs.Parent = inspBtn
+
+		local inspHolder = instanceNew("Frame")
+		inspHolder.Visible = false
+		inspHolder.Size = UDim2.new(1, -4, 0, 0)
+		inspHolder.AutomaticSize = Enum.AutomaticSize.Y
+		inspHolder.BackgroundColor3 = Color3.fromRGB(24, 22, 36)
+		inspHolder.BorderSizePixel = 0
+		inspHolder.Parent = smartPanel.Box
+		local ihc = instanceNew("UICorner") ihc.CornerRadius = UDim.new(0, 5) ihc.Parent = inspHolder
+		local ihs = instanceNew("UIStroke") ihs.Color = Color3.fromRGB(84, 66, 122) ihs.Transparency = 0.55 ihs.Thickness = 1 ihs.Parent = inspHolder
+		local ihPad = instanceNew("UIPadding")
+		ihPad.PaddingTop = UDim.new(0, 4); ihPad.PaddingBottom = UDim.new(0, 4)
+		ihPad.PaddingLeft = UDim.new(0, 4); ihPad.PaddingRight = UDim.new(0, 4)
+		ihPad.Parent = inspHolder
+		local ihLay = instanceNew("UIListLayout") ihLay.Padding = UDim.new(0, 3) ihLay.Parent = inspHolder
+		local inspBox = {Box = inspHolder}
+
+		local _inspOpen = false
+		inspBtn.MouseButton1Click:Connect(function()
+			_inspOpen = not _inspOpen
+			inspHolder.Visible = _inspOpen
+			inspBtn.Text = (_inspOpen and "-  " or "+  ") .. "Inspire Logics"
 		end)
-		local _swHoldSingle = v3818("Hold Single Inspire (Chain)", synBox, nil, t12.autofarm, "inspireHoldSingle", {
-			Tooltip = "Waits until near-despawn on a lone map/duped Inspire in case another spawns to chain."
+
+		local _swSmartInsp = v3818("Smart Inspire Logic", inspBox, function(on)
+			if t10 and t10.duped then
+				pcall(t10.duped, (on and t12.autofarm.inspireSrcDuped ~= false) or (t12.autofarm.smartBoostExt ~= false and _hasAnyBoostEnabled(t12.autofarm) and t12.autofarm.boostExtIncludeDuped ~= false))
+			end
+			if not on then
+				if t18 then
+					t18.smartInspireTarget = nil; t18.smartInspireDupedKey = nil
+					t18._smartInspireUrgentPos = nil; t18.inspireBlockTokenLink = false
+				end
+				t1.tasks.inspireext = nil
+			end
+			if _G.AtlasSavePreset then _G.AtlasSavePreset() end
+		end, t12.autofarm, "smartInspire", {
+			Tooltip = "Configurable Inspire token collection, chaining, Token Link control, and source priority."
 		})
-		local _swSaveBuffs = v3818("Save Buffs (Inspire Sacrifice)", synBox, nil, t12.autofarm, "inspireSaveBuffs", {
-			Tooltip = "Compares Direct vs Token Link when buffs are dying, sacrificing 1-2 Inspires if net value is better."
+
+		-- Switchable Inspire Priority 1-4 Bar
+		local _inspPrioLbl = instanceNew("TextLabel")
+		_inspPrioLbl.Size = UDim2.new(1, -2, 0, 14)
+		_inspPrioLbl.BackgroundTransparency = 1
+		_inspPrioLbl.Font = Enum.Font.GothamBold
+		_inspPrioLbl.TextSize = 9
+		_inspPrioLbl.TextXAlignment = Enum.TextXAlignment.Left
+		_inspPrioLbl.TextColor3 = Color3.fromRGB(182, 168, 224)
+		_inspPrioLbl.Text = "Inspire Priority (1-4)"
+		_inspPrioLbl.Parent = inspHolder
+
+		local _inspPrioBar = instanceNew("Frame")
+		_inspPrioBar.Size = UDim2.new(1, -2, 0, 22)
+		_inspPrioBar.BackgroundTransparency = 1
+		_inspPrioBar.Parent = inspHolder
+		local _ipLay = instanceNew("UIListLayout")
+		_ipLay.FillDirection = Enum.FillDirection.Horizontal
+		_ipLay.Padding = UDim.new(0, 3)
+		_ipLay.Parent = _inspPrioBar
+		local _inspPrioChoices = {
+			{lvl = 1, label = "1 Norm",  col = Color3.fromRGB(64, 62, 82)},
+			{lvl = 2, label = "2 Above", col = Color3.fromRGB(56, 136, 94)},
+			{lvl = 3, label = "3 High",  col = Color3.fromRGB(204, 114, 48)},
+			{lvl = 4, label = "4 Max",   col = Color3.fromRGB(108, 69, 173)},
+		}
+		local _inspPrioBtns = {}
+		local _syncInspPrioBar
+		for _, pc in ipairs(_inspPrioChoices) do
+			local pb = instanceNew("TextButton")
+			pb.Size = UDim2.new(0.25, -2.5, 1, 0)
+			pb.BackgroundColor3 = Color3.fromRGB(30, 30, 44)
+			pb.BorderSizePixel = 0
+			pb.Font = Enum.Font.GothamBold
+			pb.TextSize = 9
+			pb.TextColor3 = Color3.fromRGB(184, 178, 212)
+			pb.Text = pc.label
+			pb.Parent = _inspPrioBar
+			local pbc = instanceNew("UICorner") pbc.CornerRadius = UDim.new(0, 4) pbc.Parent = pb
+			local pbs = instanceNew("UIStroke") pbs.Thickness = 1 pbs.Transparency = 0.55 pbs.Color = Color3.fromRGB(78, 70, 108) pbs.Parent = pb
+			pb.MouseButton1Click:Connect(function()
+				_applyInspirePriority(pc.lvl)
+				if _syncInspPrioBar then _syncInspPrioBar() end
+				if _G.AtlasSavePreset then _G.AtlasSavePreset() end
+			end)
+			_inspPrioBtns[pc.lvl] = {btn = pb, stroke = pbs, col = pc.col}
+		end
+		_syncInspPrioBar = function()
+			local cur = math.clamp(math.floor((tonumber(t12.autofarm.inspirePriority) or 3) + 0.5), 1, 4)
+			for _, pc in ipairs(_inspPrioChoices) do
+				local ref = _inspPrioBtns[pc.lvl]
+				if ref then
+					local act = (cur == pc.lvl)
+					ref.btn.BackgroundColor3 = act and ref.col or Color3.fromRGB(30, 30, 44)
+					ref.btn.TextColor3 = act and Color3.fromRGB(248, 248, 255) or Color3.fromRGB(168, 162, 194)
+					ref.stroke.Color = act and Color3.fromRGB(204, 186, 255) or Color3.fromRGB(78, 70, 108)
+					ref.stroke.Transparency = act and 0.25 or 0.55
+				end
+			end
+		end
+		_syncInspPrioBar()
+
+		-- Per-source enable checkboxes & priority ranks (1 = collected first .. 5 = last)
+		local _srcHeaderLbl = instanceNew("TextLabel")
+		_srcHeaderLbl.Size = UDim2.new(1, -2, 0, 14)
+		_srcHeaderLbl.BackgroundTransparency = 1
+		_srcHeaderLbl.Font = Enum.Font.GothamBold
+		_srcHeaderLbl.TextSize = 9
+		_srcHeaderLbl.TextXAlignment = Enum.TextXAlignment.Left
+		_srcHeaderLbl.TextColor3 = Color3.fromRGB(182, 168, 224)
+		_srcHeaderLbl.Text = "Sources (check + rank #1-#5)"
+		_srcHeaderLbl.Parent = inspHolder
+
+		local _inspSrcDefs = {
+			{key = "star",    cfg = "inspireSrcStar",    label = "Star Shower"},
+			{key = "beesmas", cfg = "inspireSrcBeesmas", label = "Beesmas Lights"},
+			{key = "token",   cfg = "inspireSrcMap",     label = "Map Tokens"},
+			{key = "lob",     cfg = "inspireSrcLob",     label = "Lobs"},
+			{key = "duped",   cfg = "inspireSrcDuped",   label = "Duped Tokens"},
+		}
+		local _inspSrcRefs = {}
+		local _syncInspSrcRows
+		for _, sd in ipairs(_inspSrcDefs) do
+			local sRow = instanceNew("Frame")
+			sRow.Size = UDim2.new(1, -2, 0, 22)
+			sRow.BackgroundColor3 = Color3.fromRGB(30, 28, 42)
+			sRow.BorderSizePixel = 0
+			sRow.Parent = inspHolder
+			local srcC = instanceNew("UICorner") srcC.CornerRadius = UDim.new(0, 4) srcC.Parent = sRow
+			local srcS = instanceNew("UIStroke") srcS.Thickness = 1 srcS.Transparency = 0.65 srcS.Color = Color3.fromRGB(92, 78, 128) srcS.Parent = sRow
+
+			local sChk = instanceNew("TextButton")
+			sChk.AutoButtonColor = false
+			sChk.Size = UDim2.fromOffset(15, 15)
+			sChk.Position = UDim2.new(0, 4, 0.5, -7.5)
+			sChk.BorderSizePixel = 0
+			sChk.Font = Enum.Font.GothamBold
+			sChk.TextSize = 10
+			sChk.TextColor3 = Color3.new(1, 1, 1)
+			sChk.Parent = sRow
+			local scc2 = instanceNew("UICorner") scc2.CornerRadius = UDim.new(0, 4) scc2.Parent = sChk
+
+			local sLbl = instanceNew("TextButton")
+			sLbl.BackgroundTransparency = 1
+			sLbl.Position = UDim2.fromOffset(24, 0)
+			sLbl.Size = UDim2.new(1, -66, 1, 0)
+			sLbl.Font = Enum.Font.GothamMedium
+			sLbl.TextSize = 9.5
+			sLbl.TextXAlignment = Enum.TextXAlignment.Left
+			sLbl.Text = sd.label
+			sLbl.Parent = sRow
+
+			local sRank = instanceNew("TextButton")
+			sRank.Size = UDim2.fromOffset(36, 16)
+			sRank.Position = UDim2.new(1, -40, 0.5, -8)
+			sRank.BorderSizePixel = 0
+			sRank.Font = Enum.Font.GothamBold
+			sRank.TextSize = 9
+			sRank.TextColor3 = Color3.fromRGB(240, 236, 252)
+			sRank.Parent = sRow
+			local srkC = instanceNew("UICorner") srkC.CornerRadius = UDim.new(0, 4) srkC.Parent = sRank
+
+			local function _togSrc()
+				local nxt = not (t12.autofarm[sd.cfg] ~= false)
+				t12.autofarm[sd.cfg] = nxt
+				if sd.key == "duped" then
+					t12.autofarm.inspireIncludeDuped = nxt
+					if t10 and t10.duped then
+						pcall(t10.duped, (t12.autofarm.smartInspire and nxt) or (t12.autofarm.smartBoostExt ~= false and _hasAnyBoostEnabled(t12.autofarm) and t12.autofarm.boostExtIncludeDuped ~= false))
+					end
+				end
+				if _syncInspSrcRows then _syncInspSrcRows() end
+				if _G.AtlasSavePreset then _G.AtlasSavePreset() end
+			end
+			sChk.MouseButton1Click:Connect(_togSrc)
+			sLbl.MouseButton1Click:Connect(_togSrc)
+			sRank.MouseButton1Click:Connect(function()
+				local cur = tonumber(t12.autofarm.inspireSrcOrder[sd.key]) or _defaultInspSrcOrder[sd.key] or 3
+				local nxt = (cur % 5) + 1
+				t12.autofarm.inspireSrcOrder[sd.key] = nxt
+				if _syncInspSrcRows then _syncInspSrcRows() end
+				if _G.AtlasSavePreset then _G.AtlasSavePreset() end
+			end)
+			_inspSrcRefs[sd.key] = {row = sRow, stroke = srcS, chk = sChk, lbl = sLbl, rank = sRank, cfg = sd.cfg}
+		end
+		_syncInspSrcRows = function()
+			for _, sd in ipairs(_inspSrcDefs) do
+				local ref = _inspSrcRefs[sd.key]
+				if ref then
+					local on = (t12.autofarm[ref.cfg] ~= false)
+					local rk = math.clamp(math.floor((tonumber(t12.autofarm.inspireSrcOrder[sd.key]) or _defaultInspSrcOrder[sd.key] or 3) + 0.5), 1, 5)
+					ref.row.BackgroundColor3 = on and Color3.fromRGB(30, 28, 42) or _offRowBg
+					ref.stroke.Color = on and Color3.fromRGB(92, 78, 128) or _offRowStroke
+					ref.chk.BackgroundColor3 = on and _onBoxBg or _offBoxBg
+					ref.chk.Text = on and "✓" or ""
+					ref.lbl.TextColor3 = on and Color3.fromRGB(232, 228, 248) or _offTextCol
+					ref.rank.Text = "#" .. tostring(rk)
+					ref.rank.BackgroundColor3 = on and ((rk == 1 and Color3.fromRGB(108, 69, 173)) or (rk == 2 and Color3.fromRGB(82, 92, 168)) or (rk == 3 and Color3.fromRGB(58, 128, 96)) or Color3.fromRGB(66, 62, 82)) or Color3.fromRGB(52, 38, 32)
+					ref.rank.TextColor3 = on and Color3.fromRGB(246, 244, 255) or _offCtrlTxt
+				end
+			end
+		end
+		_syncInspSrcRows()
+
+		local _swHoldSingle = v3818("Hold Single Inspire (Chain)", inspBox, nil, t12.autofarm, "inspireHoldSingle", {
+			Tooltip = "Waits until near-despawn on a lone Inspire in case another spawns to chain."
 		})
-		local _swAvoidTL = v3818("Multi-Inspire: Avoid TL", synBox, nil, t12.autofarm, "inspireAvoidTLMulti", {
-			Tooltip = "Blocks Token Link when 2-4 Inspires are on field.\nEmergency override still uses TL if >=2 buffs are dying & unreachable directly."
+		local _swFirstOnly = v3818("Wait Until Despawn: First Only", inspBox, nil, t12.autofarm, "inspireWaitFirstOnly", {
+			Tooltip = "Only waits near-despawn for the very first stack (0 -> 1); chains immediately afterwards."
 		})
-		local _swPrecMark = v3818("Gifted Precise Mark (Safe Only)", synBox, nil, t12.autofarm, "smartPreciseMark", {
+		local _swDeferNonMap = v3818("Allow Holding Lobs/Stars Too", inspBox, nil, t12.autofarm, "inspireDeferNonMap", {
+			Tooltip = "When enabled, Lobs and Star/Lights Inspires also follow hold/chain timing instead of immediate pickup."
+		})
+		local _swSaveBuffs = v3818("Save Buffs (Inspire Sacrifice)", inspBox, nil, t12.autofarm, "inspireSaveBuffs", {
+			Tooltip = "Compares Direct vs Token Link when buffs are dying, sacrificing Inspires if net value is better."
+		})
+		local _swAvoidTL = v3818("Multi-Inspire: Avoid TL", inspBox, nil, t12.autofarm, "inspireAvoidTLMulti", {
+			Tooltip = "Blocks Token Link when Inspire count & stack are inside your configured window."
+		})
+		local _swTLSave = v3818("TL Save Unreachable Token", inspBox, nil, t12.autofarm, "inspireTLSaveExp", {
+			Tooltip = "Unblocks Token Link if the best Inspire cannot be reached before expiring."
+		})
+		local _swForceDying = v3818("Force Collect If Buffs Dying", inspBox, nil, t12.autofarm, "inspireForceOnDying", {
+			Tooltip = "Overrides hold/wait rules when tracked buffs are close to expiring."
+		})
+		local _swSmiley = v3818("Auto Smiley Token Choice", inspBox, function(on)
+			if not on and t18 then
+				t18._smartWantSmiley = false
+				t18._smartBlockSmiley = false
+			end
+			if _G.AtlasSavePreset then _G.AtlasSavePreset() end
+		end, t12.autofarm, "smartSmileyChoice", {
+			Tooltip = "Picks between Smiley token and direct pickup for duped Inspire/boost clusters."
+		})
+		local _swPrecMark = v3818("Gifted Precise Mark (Safe Only)", inspBox, nil, t12.autofarm, "smartPreciseMark", {
 			Tooltip = "Allows stepping on Precise Mark when tokens do NOT need to be conserved."
 		})
-		local _swTLSave = v3818("TL Save Unreachable Token", synBox, nil, t12.autofarm, "inspireTLSaveExp")
-		local _swFirstOnly = v3818("Wait Until Despawn: First Only", synBox, nil, t12.autofarm, "inspireWaitFirstOnly")
-		local _slInspWarn = v3821("Inspire Collect Before (s)", synBox, nil, 0.1, INSPIRE_BUFF_DUR, t12.autofarm, "inspireWarnSec", {Left = true, Res = 0.1})
-		local _slStarHold = v3821("Star/Lights Hold Window (tok)", synBox, nil, 1, 20, t12.autofarm, "inspireStarHoldTokens", {Left = true, Res = 1})
+
+		local _slInspWarn = v3821("Inspire Collect Before (s)", inspBox, nil, 0.1, INSPIRE_BUFF_DUR, t12.autofarm, "inspireWarnSec", {Left = true, Res = 0.1})
+		local _slExpMargin = v3821("Token Expiry Margin (s)", inspBox, nil, 0.1, 1.5, t12.autofarm, "inspireExpiryMargin", {Left = true, Res = 0.05})
+		local _slStarHold = v3821("Star/Lights Hold Window (tok)", inspBox, nil, 1, 20, t12.autofarm, "inspireStarHoldTokens", {Left = true, Res = 1})
+		local _slHoldMaxSt = v3821("Hold Single Max Stack", inspBox, nil, 0, 10, t12.autofarm, "inspireHoldSingleMaxStack", {Left = true, Res = 1})
+		local _slTLMin = v3821("Avoid TL Min Inspires", inspBox, nil, 1, 6, t12.autofarm, "inspireTLMinCount", {Left = true, Res = 1})
+		local _slTLMax = v3821("Avoid TL Max Inspires", inspBox, nil, 2, 10, t12.autofarm, "inspireTLMaxCount", {Left = true, Res = 1})
+		local _slTLStack = v3821("Avoid TL Below Stack", inspBox, nil, 1, 15, t12.autofarm, "inspireTLStackLimit", {Left = true, Res = 1})
+		local _slEmergDying = v3821("Emergency TL Dying Buffs", inspBox, nil, 1, 6, t12.autofarm, "inspireEmergDyingCount", {Left = true, Res = 1})
 
 		_syncSynUI = function()
-			if _smileyChk and _smileyChk.Sync then _smileyChk.Sync() end
+			if _syncInspPrioBar then _syncInspPrioBar() end
+			if _syncInspSrcRows then _syncInspSrcRows() end
+			if _swSmartInsp then pcall(t5.ToggleSwitch, _swSmartInsp, t12.autofarm.smartInspire == true, true) end
 			if _swHoldSingle then pcall(t5.ToggleSwitch, _swHoldSingle, t12.autofarm.inspireHoldSingle == true, true) end
+			if _swFirstOnly then pcall(t5.ToggleSwitch, _swFirstOnly, t12.autofarm.inspireWaitFirstOnly == true, true) end
+			if _swDeferNonMap then pcall(t5.ToggleSwitch, _swDeferNonMap, t12.autofarm.inspireDeferNonMap == true, true) end
 			if _swSaveBuffs then pcall(t5.ToggleSwitch, _swSaveBuffs, t12.autofarm.inspireSaveBuffs == true, true) end
 			if _swAvoidTL then pcall(t5.ToggleSwitch, _swAvoidTL, t12.autofarm.inspireAvoidTLMulti == true, true) end
-			if _swPrecMark then pcall(t5.ToggleSwitch, _swPrecMark, t12.autofarm.smartPreciseMark == true, true) end
 			if _swTLSave then pcall(t5.ToggleSwitch, _swTLSave, t12.autofarm.inspireTLSaveExp == true, true) end
-			if _swFirstOnly then pcall(t5.ToggleSwitch, _swFirstOnly, t12.autofarm.inspireWaitFirstOnly == true, true) end
+			if _swForceDying then pcall(t5.ToggleSwitch, _swForceDying, t12.autofarm.inspireForceOnDying ~= false, true) end
+			if _swSmiley then pcall(t5.ToggleSwitch, _swSmiley, t12.autofarm.smartSmileyChoice ~= false, true) end
+			if _swPrecMark then pcall(t5.ToggleSwitch, _swPrecMark, t12.autofarm.smartPreciseMark == true, true) end
 			if _slInspWarn then pcall(t5.SetSlider, _slInspWarn, t12.autofarm.inspireWarnSec or 1.5, true) end
+			if _slExpMargin then pcall(t5.SetSlider, _slExpMargin, t12.autofarm.inspireExpiryMargin or 0.5, true) end
 			if _slStarHold then pcall(t5.SetSlider, _slStarHold, t12.autofarm.inspireStarHoldTokens or 5, true) end
+			if _slHoldMaxSt then pcall(t5.SetSlider, _slHoldMaxSt, t12.autofarm.inspireHoldSingleMaxStack or 0, true) end
+			if _slTLMin then pcall(t5.SetSlider, _slTLMin, t12.autofarm.inspireTLMinCount or 2, true) end
+			if _slTLMax then pcall(t5.SetSlider, _slTLMax, t12.autofarm.inspireTLMaxCount or 4, true) end
+			if _slTLStack then pcall(t5.SetSlider, _slTLStack, t12.autofarm.inspireTLStackLimit or 6, true) end
+			if _slEmergDying then pcall(t5.SetSlider, _slEmergDying, t12.autofarm.inspireEmergDyingCount or 2, true) end
 		end
+		_G.AtlasSyncInspireUI = _syncSynUI
+
+		-- === SEPARATE COLLAPSIBLE MINI SUB-CATEGORY: LOBS ===
+		local lobBtn = instanceNew("TextButton")
+		lobBtn.Size = UDim2.new(1, -4, 0, 24)
+		lobBtn.BackgroundColor3 = Color3.fromRGB(28, 34, 46)
+		lobBtn.BorderSizePixel = 0
+		lobBtn.Font = Enum.Font.GothamBold
+		lobBtn.TextSize = 10.5
+		lobBtn.TextColor3 = Color3.fromRGB(228, 236, 248)
+		lobBtn.Text = "+  Lobs"
+		lobBtn.Parent = smartPanel.Box
+		local lbc = instanceNew("UICorner") lbc.CornerRadius = UDim.new(0, 5) lbc.Parent = lobBtn
+		local lbs = instanceNew("UIStroke") lbs.Color = Color3.fromRGB(82, 108, 146) lbs.Transparency = 0.4 lbs.Thickness = 1 lbs.Parent = lobBtn
+
+		local lobHolder = instanceNew("Frame")
+		lobHolder.Visible = false
+		lobHolder.Size = UDim2.new(1, -4, 0, 0)
+		lobHolder.AutomaticSize = Enum.AutomaticSize.Y
+		lobHolder.BackgroundColor3 = Color3.fromRGB(22, 26, 36)
+		lobHolder.BorderSizePixel = 0
+		lobHolder.Parent = smartPanel.Box
+		local lhc = instanceNew("UICorner") lhc.CornerRadius = UDim.new(0, 5) lhc.Parent = lobHolder
+		local lhs = instanceNew("UIStroke") lhs.Color = Color3.fromRGB(64, 82, 114) lhs.Transparency = 0.55 lhs.Thickness = 1 lhs.Parent = lobHolder
+		local lhPad = instanceNew("UIPadding")
+		lhPad.PaddingTop = UDim.new(0, 4); lhPad.PaddingBottom = UDim.new(0, 4)
+		lhPad.PaddingLeft = UDim.new(0, 4); lhPad.PaddingRight = UDim.new(0, 4)
+		lhPad.Parent = lobHolder
+		local lhLay = instanceNew("UIListLayout") lhLay.Padding = UDim.new(0, 3) lhLay.Parent = lobHolder
+		local lobBox = {Box = lobHolder}
+
+		local _lobOpen = false
+		lobBtn.MouseButton1Click:Connect(function()
+			_lobOpen = not _lobOpen
+			lobHolder.Visible = _lobOpen
+			lobBtn.Text = (_lobOpen and "-  " or "+  ") .. "Lobs"
+		end)
+
+		farming.lobs = v3818("Farm Predicted Lobs", lobBox, function(on)
+			if not on then t1.tasks.lobs = nil end
+			if _G.AtlasSavePreset then _G.AtlasSavePreset() end
+		end, t12.autofarm, "lobs", {
+			Tooltip = "Predicts landing spots of arcing lob tokens & integrates them into smart routing."
+		})
+		farming.collectAllLobs = v3818("Collect All Lobs Above All", lobBox, function(on)
+			_applyLobsPriority(on and "above_all" or "above_normal")
+			if farming.lobsAbsolute then pcall(t5.ToggleSwitch, farming.lobsAbsolute, false, true) end
+			if on then
+				if t18 and t18.predictedLobs and next(t18.predictedLobs) ~= nil then
+					t1.tasks.lobs = true
+				end
+			elseif not t12.autofarm.lobs then
+				t1.tasks.lobs = nil
+			end
+			if _G.AtlasSavePreset then _G.AtlasSavePreset() end
+		end, t12.autofarm, "collectAllLobs")
+		farming.lobsAbsolute = v3818("Lobs Absolute Priority", lobBox, function(on)
+			if on then
+				t12.autofarm.lobs = true
+				if farming.lobs then pcall(t5.ToggleSwitch, farming.lobs, true, true) end
+				_applyLobsPriority("absolute")
+				if farming.collectAllLobs then pcall(t5.ToggleSwitch, farming.collectAllLobs, true, true) end
+				if t18 and t18.predictedLobs and next(t18.predictedLobs) ~= nil then
+					t1.tasks.lobs = true
+					if t1.task2 and t1.task2.name ~= "lobs" and not t1.context.avoid and t1.priority.lobs and t1.priority.lobs < t1.task2.priority then
+						t1.context.cancelled2 = true
+					end
+				end
+			else
+				_applyLobsPriority(t12.autofarm.collectAllLobs and "above_all" or "above_normal")
+			end
+			if _G.AtlasSavePreset then _G.AtlasSavePreset() end
+		end, t12.autofarm, "lobsAbsolute", {
+			Tooltip = "Places lobs strictly above ALL tokens (boost, inspire, link, priority, normal)."
+		})
+		farming.boostExtIncludeLobs = v3818("Boost Ext: Include Lobs", lobBox, function()
+			if _G.AtlasSavePreset then _G.AtlasSavePreset() end
+		end, t12.autofarm, "boostExtIncludeLobs", {
+			Tooltip = "Allows Smart Boost Logic to track and target arcing lob boost tokens."
+		})
+		farming.boostExtIncludeDuped = v3818("Boost Ext: Include Duped", lobBox, function(on)
+			if t10 and t10.duped then
+				pcall(t10.duped, (on and t12.autofarm.smartBoostExt ~= false and _hasAnyBoostEnabled(t12.autofarm)) or (t12.autofarm.smartInspire and t12.autofarm.inspireSrcDuped ~= false))
+			end
+			if _G.AtlasSavePreset then _G.AtlasSavePreset() end
+		end, t12.autofarm, "boostExtIncludeDuped", {
+			Tooltip = "Allows Smart Boost Logic to track and target duped boost tokens."
+		})
+
 		t5.ToggleFolder(smartPanel, true)
 		if t5.RefreshFolder then pcall(t5.RefreshFolder, smartPanel) end
 
@@ -62732,7 +63420,7 @@ do
 			end
 		end)
 
-		local _buffBarCache = {}
+		local _buffBarCache = setmetatable({}, {__mode = "v"})
 		local _buffStateCache = {}
 		local function _readBuffStateExt(name, dur)
 			if not BuffTile or not BuffTile.GetBuffInfo then return 0, 0 end
@@ -62817,24 +63505,24 @@ do
 		local _uiSyncAt = 0
 		local _monColRef, _monRootRef, _monHumRef, _monLastCh = nil, nil, nil, nil
 		local _monStatesBuf, _monDyingBuf, _monTlBuf = {}, {}, {}
-		local _monSrcRank = {star = 1, beesmas = 2, token = 3, lob = 4, duped = 5}
 		t9:Add("boostExtMonitor", function()
 			local sleeping = false
 			while smartPanel and smartPanel.Box and smartPanel.Box.Parent do
 				local afB = t12 and t12.autofarm
 				local runInsp = afB and afB.smartInspire and afB.enabled and u27
-				local maxActivePrio = 0
+				local maxActivePrio = -1
 				local anyBoost = false
 				if afB then
 					for _, def in ipairs(_boostDefs) do
-						if afB[def.cfg] then
+						if afB[def.cfg] == true then
 							anyBoost = true
 							local ep = _getEffBuffPrio(afB, def.key)
 							if ep > maxActivePrio then maxActivePrio = ep end
 						end
 					end
 				end
-				local runBoost = afB and afB.smartBoostExt and anyBoost and afB.enabled and u27 and maxActivePrio > 0
+				-- Priority 0 is normal priority (still monitored & collected!)
+				local runBoost = afB and afB.smartBoostExt ~= false and anyBoost and afB.enabled and u27
 				if not (runInsp or runBoost) then
 					if not sleeping then
 						sleeping = true
@@ -62879,13 +63567,14 @@ do
 						local dx0, dz0 = pos.X - root.Position.X, pos.Z - root.Position.Z
 						return (dx0 * dx0 + dz0 * dz0) <= 2704
 					end
+					local pingS = (_G._AtlasGetPingSec and _G._AtlasGetPingSec()) or 0.06
 					local function _etaTo(pos)
 						if not (root and pos) then return math.huge end
 						local dx, dz = pos.X - root.Position.X, pos.Z - root.Position.Z
-						return math.sqrt(dx * dx + dz * dz) / spd + 0.12
+						return math.sqrt(dx * dx + dz * dz) / spd + 0.10 + pingS * 0.85
 					end
 
-					-- 1) Read Inspire & all configured boost/combat states
+					-- 1) Read Inspire & all enabled boost/combat states
 					local inspStacks, inspLeft = _readBuffStateExt("Inspire", INSPIRE_BUFF_DUR)
 					if t18 then t18.inspireStacks = inspStacks; t18.inspireLeft = inspLeft end
 					local states = _monStatesBuf
@@ -62893,14 +63582,13 @@ do
 					table.clear(dyingBuffs)
 					local dyingUnreachable = 0
 					local urgentBuffPos, urgentBuffLeft = nil, math.huge
-					local thrGlobal = math.clamp(tonumber(afB.boostExtWarnSec) or 2.0, 0.5, 10.0)
 					local needPrecConserve = false
 					for _, def in ipairs(_boostDefs) do
 						local st, lf = 0, 0
-						if afB[def.cfg] then
+						if afB[def.cfg] == true then
 							st, lf = _readBuffStateExt(def.key, def.dur)
 							local effDurD = (_G._AtlasGetBuffDur and _G._AtlasGetBuffDur(def.key, def.dur)) or def.dur
-							local rawThr = (afB.boostExtPerBuff ~= false and afB.boostExtWarnByBuff and tonumber(afB.boostExtWarnByBuff[def.key])) or thrGlobal
+							local rawThr = (afB.boostExtWarnByBuff and tonumber(afB.boostExtWarnByBuff[def.key])) or _defaultBoostWarn[def.key] or 2.0
 							local effThr = math.min(math.clamp(rawThr, 0.2, 10.0), effDurD * 0.6)
 							local dynMax = _getDynamicMaxStacks(def, afB)
 							if st > 0 and lf <= effThr + 0.8 then
@@ -62949,30 +63637,55 @@ do
 						end
 					end
 
-					-- 4) Gather Inspire candidates with strict source order: Star/Lights > Map > Lobs > Duped
+					-- 3) Classify & gather Inspire candidates honoring configurable sources & rank order (#1..#5)
 					local nearStarEv, ssRem, blRem, activeShower, activeSS, activeBL = _getStarEventHold(nowC)
 					local inspCount = 0
 					local inspDupedCount = 0
 					local inspUrgentPos, inspUrgentSlack = nil, math.huge
-					local bestInsp = nil -- {pos, key, kind, dKey, eta, tokLeft, srcRank, score}
-					local _srcRank = _monSrcRank
-					local function _considerInsp(pos, cKey, kind, dKey, tokLeft)
+					local bestInsp = nil
+					local srcOrd = afB.inspireSrcOrder or _defaultInspSrcOrder
+					local function _srcEnabled(kind)
+						if kind == "star" then return afB.inspireSrcStar ~= false end
+						if kind == "beesmas" then return afB.inspireSrcBeesmas ~= false end
+						if kind == "lob" then return afB.inspireSrcLob ~= false end
+						if kind == "duped" then return afB.inspireSrcDuped ~= false end
+						return afB.inspireSrcMap ~= false
+					end
+					local function _classifyMapInspKind(pos)
+						if t18 and t18.shower then
+							for sKey, sv in pairs(t18.shower) do
+								if type(sv) == "table" and sv.End and sv.End > nowC then
+									local sp = (typeof(sKey) == "Vector3") and sKey or sv.Pos
+									if typeof(sp) == "Vector3" then
+										local dx, dz = pos.X - sp.X, pos.Z - sp.Z
+										local rad = math.max(6, tonumber(sv.Radius) or 6)
+										if (dx * dx + dz * dz) <= (rad * rad) then
+											return (sv.Kind == "beesmas") and "beesmas" or "star"
+										end
+									end
+								end
+							end
+						end
+						return "token"
+					end
+					local expMarginCfg = math.clamp(tonumber(afB.inspireExpiryMargin) or 0.50, 0.10, 1.50)
+					local function _considerInsp(pos, cKey, kind, dKey, tokLeft, isFading, hasExact)
+						if not _srcEnabled(kind) then return end
 						if not (root and hum and hum.Health > 0 and _inScope(pos)) then return end
 						local eta = _etaTo(pos)
-						-- Strict reachability check: skip tokens we cannot reach before expiry
-						if tokLeft ~= nil and tokLeft < (eta + 0.35) then return end
-						local sr = _srcRank[kind] or 5
+						if tokLeft ~= nil and tokLeft < (eta + 0.12) then return end
+						local sr = math.clamp(tonumber(srcOrd[kind]) or _defaultInspSrcOrder[kind] or 5, 1, 5)
 						local slack = (tokLeft ~= nil) and (tokLeft - eta) or 3.0
 						if slack < inspUrgentSlack then inspUrgentSlack = slack; inspUrgentPos = pos end
-						-- Only Map (token) & Duped Inspires may be deferred; stars/lights/lobs collected promptly
-						local urgent = (tokLeft ~= nil and slack <= 0.45)
+						local blinkUrg = (isFading == true and not hasExact and tokLeft ~= nil and slack <= (expMarginCfg + 0.35))
+						local urgent = blinkUrg or (tokLeft ~= nil and slack <= expMarginCfg)
 						local score = sr * 3.0 + eta * 0.4 - (urgent and 8.0 or 0)
-						-- Anti-stall hysteresis: keep committed target unless decisively beaten
-						if _commit.inspKey == cKey and (nowC - _commit.inspAt) <= 0.35 then
+						local holdCommit = urgent and 0.55 or 0.35
+						if _commit.inspKey == cKey and (nowC - _commit.inspAt) <= holdCommit then
 							score -= 2.2
 						end
 						if (not bestInsp) or score < bestInsp.score then
-							bestInsp = {pos = pos, part = (kind == "token") and cKey or nil, key = cKey, kind = kind, dKey = dKey, eta = eta, tokLeft = tokLeft, srcRank = sr, score = score, urgent = urgent}
+							bestInsp = {pos = pos, part = (kind == "token" or kind == "star" or kind == "beesmas") and cKey or nil, key = cKey, kind = kind, dKey = dKey, eta = eta, tokLeft = tokLeft, isFading = isFading == true, hasExact = hasExact == true, blinkUrg = blinkUrg, srcRank = sr, score = score, urgent = urgent}
 						end
 					end
 					if runInsp and root and hum and hum.Health > 0 then
@@ -62980,33 +63693,56 @@ do
 							_monColRef = workspace:FindFirstChild("Collectibles")
 						end
 						local colFolder = _monColRef
-						if colFolder then
+						local collectedParts = _G._AtlasCollectedParts
+						if colFolder and (afB.inspireSrcMap ~= false or afB.inspireSrcStar ~= false or afB.inspireSrcBeesmas ~= false) then
 							local _inspCache = t18._inspDecalCache
 							if not _inspCache then _inspCache = setmetatable({}, {__mode = "k"}); t18._inspDecalCache = _inspCache end
 							for _, part in ipairs(colFolder:GetChildren()) do
-								if part:IsA("BasePart") and part.Transparency < 0.5 and _inScope(part.Position) then
-									local isInsp = _inspCache[part]
-									if isInsp == nil then
-										local dec = part:FindFirstChild("FrontDecal")
-										if dec then
-											isInsp = (string.find(tostring(dec.Texture), "2000457501", 1, true) ~= nil)
-											_inspCache[part] = isInsp
+								if part:IsA("BasePart") and (not collectedParts or not collectedParts[part]) then
+									local effTr = math.max(tonumber(part.Transparency) or 0, tonumber(part.LocalTransparencyModifier) or 0)
+									if effTr < 0.85 and _inScope(part.Position) then
+										local isInsp = _inspCache[part]
+										if isInsp == nil then
+											local dec = part:FindFirstChild("FrontDecal")
+											if dec then
+												isInsp = (string.find(tostring(dec.Texture), "2000457501", 1, true) ~= nil)
+												_inspCache[part] = isInsp
+											end
 										end
-									end
-									if isInsp then
-										inspCount += 1
-										if not _inspireSeenAt[part] then _inspireSeenAt[part] = nowC end
-										local tokLeft = math.max(0, INSPIRE_TOKEN_LIFE - (nowC - _inspireSeenAt[part]))
-										if _G._AtlasEstimateTokenLife then
-											local estL = _G._AtlasEstimateTokenLife(part, nowC, false)
-											if estL ~= nil and estL < tokLeft then tokLeft = estL end
+										if isInsp then
+											local mKind = _classifyMapInspKind(part.Position)
+											if _srcEnabled(mKind) then
+												if not _inspireSeenAt[part] then _inspireSeenAt[part] = nowC end
+												local seenLeft = math.max(0, INSPIRE_TOKEN_LIFE - (nowC - _inspireSeenAt[part]))
+												local tokLeft, isFading, hasExact, isExpired = seenLeft, false, false, false
+												if _G._AtlasEstimateTokenLife then
+													local estL, estFade, _, estExact, estExp = _G._AtlasEstimateTokenLife(part, nowC, false)
+													isExpired = (estExp == true)
+													isFading = (estFade == true)
+													hasExact = (estExact == true)
+													if estL ~= nil then
+														if hasExact then
+															tokLeft = estL
+														elseif isFading then
+															tokLeft = math.min(estL, seenLeft)
+														else
+															tokLeft = seenLeft
+														end
+													end
+												elseif _G._AtlasIsTokenExpired and _G._AtlasIsTokenExpired(part) then
+													isExpired = true
+												end
+												if not isExpired then
+													inspCount += 1
+													_considerInsp(part.Position, part, mKind, nil, tokLeft, isFading, hasExact)
+												end
+											end
 										end
-										_considerInsp(part.Position, part, "token", nil, tokLeft)
 									end
 								end
 							end
 						end
-						if afB.inspireIncludeDuped ~= false and t18 and t18.dupedtokens then
+						if afB.inspireSrcDuped ~= false and t18 and t18.dupedtokens then
 							if not t18._inspireDupedHooked and t10 and t10.duped then
 								t18._inspireDupedHooked = true; pcall(t10.duped, true)
 							end
@@ -63016,17 +63752,20 @@ do
 									local eta = _etaTo(dv.Position)
 									local age = nowC - (dv.Start or 0)
 									if dv.ChargeStart or age >= math.max(0, 2.0 - math.min(eta, 1.5)) then
-										_considerInsp(dv.Position, "d:" .. tostring(dk), "duped", dk, nil)
+										_considerInsp(dv.Position, "d:" .. tostring(dk), "duped", dk, nil, false, false)
 									end
 								end
 							end
 						end
-						if afB.boostExtIncludeLobs and t18 and t18.predictedLobs then
+						if afB.inspireSrcLob ~= false and t18 and t18.predictedLobs then
 							for lk, lv in pairs(t18.predictedLobs) do
 								if lv and lv.LandPos and (not lv.ExpireAt or lv.ExpireAt > nowC) and _inScope(lv.LandPos) then
 									if tostring(lv.IconId or ""):match("%d+") == "2000457501" then
 										local tokLeft = math.max(0.1, (lv.ExpireAt or (nowC + 2.5)) - nowC)
-										_considerInsp(lv.LandPos, "l:" .. tostring(lk), "lob", lv.LandAt, tokLeft)
+										local landIn = math.max(0, (lv.LandAt or nowC) - nowC)
+										if landIn <= tokLeft then
+											_considerInsp(lv.LandPos, "l:" .. tostring(lk), "lob", lv.LandAt, tokLeft, false, lv.ExpireAt ~= nil)
+										end
 									end
 								end
 							end
@@ -63038,62 +63777,54 @@ do
 						t18._smartInspireUrgentPos = inspUrgentPos
 					end
 
-					-- 5) Scan Boost & Combat token candidates (dynamic Hive Combo cap, reserve 1 near expiry once maxed)
-					local bestBoost = nil -- {pos, idKey, cKey, kind, dKey, def, eta, tokLeft, score}
+					-- 4) Scan Boost & Combat token candidates with strict per-buff priority ordering:
+					--    Urgent (remaining time <= Warn(s)): P3 first -> P2 -> P1 -> P0
+					--    Building (below max stacks): P3 first -> P2 -> P1 -> P0
+					--    P0 is normal priority (NOT skipped!)
+					local bestBoost = nil
 					local directSaveCount = 0
 					if runBoost and root and hum and hum.Health > 0 then
 						local function _considerBoost(pos, idKey, cKey, kind, dKey, def, tokLeft)
 							if not def or not _inScope(pos) then return end
+							if afB[def.cfg] ~= true then return end
 							local effBp = _getEffBuffPrio(afB, def.key)
-							if effBp <= 0 then return end
 							local eta = _etaTo(pos)
 							if (kind == "token" or kind == "lob") and tokLeft and tokLeft < (eta + 0.35) then return end
 							local bs = states[def.key] or {stacks = 0, left = 0}
 							local dynMax = _getDynamicMaxStacks(def, afB)
 							local effDefDur = (_G._AtlasGetBuffDur and _G._AtlasGetBuffDur(def.key, def.dur)) or def.dur
-							local rawBuffThr = (afB.boostExtPerBuff ~= false and afB.boostExtWarnByBuff and tonumber(afB.boostExtWarnByBuff[def.key])) or thrGlobal
+							local rawBuffThr = (afB.boostExtWarnByBuff and tonumber(afB.boostExtWarnByBuff[def.key])) or _defaultBoostWarn[def.key] or 2.0
 							local effThr = math.min(math.clamp(rawBuffThr, 0.2, 10.0), effDefDur * 0.6)
 							local isMaxed = (bs.stacks >= dynMax)
 							local bufSlack = bs.left - eta
-							local tokUrgent = (tokLeft ~= nil) and ((tokLeft - eta) <= 0.65)
-							local trig, urgency = false, 999
-							if isMaxed then
-								-- Maxed stack: drop priority to normal & strictly reserve 1 token to refresh near expiry
-								if bufSlack <= effThr then
-									trig = true
-									urgency = -12 + bufSlack - (tokUrgent and 2.5 or 0)
-									directSaveCount += 1
-									if bs.left < urgentBuffLeft then urgentBuffLeft = bs.left; urgentBuffPos = pos end
-								end
-							else
-								-- Below cap: build stack aggressively according to priority
-								if effBp >= 2 then
-									trig = true
-									urgency = (bs.stacks <= 0 and -21 or -16) + eta * 0.22 - (tokUrgent and 2.5 or 0)
-								else
-									trig = true
-									urgency = (bs.stacks > 0) and math.min(bufSlack, (tokLeft and (tokLeft - eta)) or 999, -2) or (-11 + eta)
-								end
-								if bs.stacks > 0 and bufSlack <= effThr then
-									directSaveCount += 1
-									if bs.left < urgentBuffLeft then urgentBuffLeft = bs.left; urgentBuffPos = pos end
-								end
+							local isUrgentRefresh = (bs.stacks > 0 and bufSlack <= effThr)
+							local trig = false
+							local score = 9999
+							if isUrgentRefresh then
+								-- Duration approached refresh threshold: collect P3 FIRST, then P2, P1, P0
+								trig = true
+								directSaveCount += 1
+								if bs.left < urgentBuffLeft then urgentBuffLeft = bs.left; urgentBuffPos = pos end
+								score = -1000 - effBp * 100 + math.clamp(bufSlack, -10, 10) * 2.0 + eta * 0.25
+							elseif not isMaxed then
+								-- Building stacks: strictly P3 > P2 > P1 > P0
+								trig = true
+								score = -500 - effBp * 100 - (bs.stacks <= 0 and 20 or 0) + eta * 0.40
 							end
 							if trig then
-								local prioBias = isMaxed and 0 or (-(effBp - 1) * 5.5)
-								local score = prioBias + urgency + eta * 0.14 - (kind == "duped" and 0.10 or 0)
+								if kind == "duped" then score -= 0.15 end
 								if _commit.boostKey == cKey and (nowC - _commit.boostAt) <= 0.35 then
 									score -= 2.2
 								end
 								if (not bestBoost) or score < bestBoost.score then
-									bestBoost = {pos = pos, idKey = idKey, cKey = cKey, kind = kind, dKey = dKey, def = def, eta = eta, tokLeft = tokLeft, score = score}
+									bestBoost = {pos = pos, idKey = idKey, cKey = cKey, kind = kind, dKey = dKey, def = def, effBp = effBp, eta = eta, tokLeft = tokLeft, score = score, urgent = isUrgentRefresh}
 								end
 							end
 						end
 						if fBucket and fBucket.bufftoken then
 							for tokId, b in pairs(fBucket.bufftoken) do
 								local def = b and b.Buff and _boostDefByName[b.Buff]
-								if def and afB[def.cfg] and b.Position then
+								if def and afB[def.cfg] == true and b.Position then
 									local dur = b.Dur or def.life
 									local tokLeft = b.SpawnedAt and math.max(0, dur - (nowC - b.SpawnedAt)) or def.life
 									_considerBoost(b.Position, tokId, "bt:" .. tostring(tokId), "token", nil, def, tokLeft)
@@ -63108,7 +63839,7 @@ do
 								if dv and dv.Position and _inScope(dv.Position) then
 									local id = string.match(tostring(dv.Icon or dv.Texture or ""), "%d+")
 									local d = id and _boostDefByIconId[id] or nil
-									local def = (d and afB[d.cfg]) and d or nil
+									local def = (d and afB[d.cfg] == true) and d or nil
 									if def then
 										local eta = _etaTo(dv.Position)
 										local age = nowC - (dv.Start or 0)
@@ -63126,7 +63857,7 @@ do
 								elseif _inScope(lv.LandPos) then
 									local lid = lv.IconId and tostring(lv.IconId):match("%d+") or nil
 									local d = lid and _boostDefByIconId[lid] or nil
-									local lobDef = (d and afB[d.cfg]) and d or nil
+									local lobDef = (d and afB[d.cfg] == true) and d or nil
 									if lobDef then
 										local lobLeft = math.max(0.1, (lv.ExpireAt or (nowC + 2.5)) - nowC)
 										_considerBoost(lv.LandPos, nil, "bl:" .. tostring(lk), "lob", lv.LandAt, lobDef, lobLeft)
@@ -63137,29 +63868,29 @@ do
 					end
 					if t18 then t18._smartBuffUrgentPos = urgentBuffPos end
 
-					-- 6) Count dying buffs for 2-path (Direct vs Token Link) evaluation
+					-- 5) Count dying buffs for 2-path (Direct vs Token Link) evaluation
 					local dyingCount = 0
 					for _ in pairs(dyingBuffs) do dyingCount += 1 end
 					if dyingCount > directSaveCount then dyingUnreachable = dyingCount - directSaveCount end
 
-					-- Multi-Inspire vs Token Link + emergency override when >=2 buffs dying & unreachable directly
+					-- Configurable Multi-Inspire vs Token Link policy
 					local blockTL = false
 					local pathMode = "Direct"
 					local tlReason = "ok"
-					-- Built-in smart Token Link policy (no manual matrix):
-					-- - Avoid TL when 2-4 Inspires are on field & stack < 6 (save for chaining)
-					-- - Allow TL at high Inspire stack (>=6) to protect buffs, or on emergency (>=2 dying unreachable buffs)
-					-- - Never block TL when an Inspire token is expiring unreachable
 					local tlCount = #tlPositions
-					if afB.smartInspire and afB.inspireAvoidTLMulti ~= false and inspCount >= 2 and inspCount <= 4 and inspStacks < 6 then
+					local tlMinC = math.clamp(math.floor((tonumber(afB.inspireTLMinCount) or 2) + 0.5), 1, 6)
+					local tlMaxC = math.max(tlMinC, math.clamp(math.floor((tonumber(afB.inspireTLMaxCount) or 4) + 0.5), 2, 10))
+					local tlStLim = math.clamp(math.floor((tonumber(afB.inspireTLStackLimit) or 6) + 0.5), 1, 15)
+					local emergDying = math.clamp(math.floor((tonumber(afB.inspireEmergDyingCount) or 2) + 0.5), 1, 6)
+					if afB.smartInspire and afB.inspireAvoidTLMulti ~= false and inspCount >= tlMinC and inspCount <= tlMaxC and inspStacks < tlStLim then
 						blockTL = true
 						tlReason = "hold(" .. inspCount .. ")"
 					end
-					local emergencyTL = (dyingCount >= 2 and dyingUnreachable >= 1 and bestTlPos ~= nil)
+					local emergencyTL = (dyingCount >= emergDying and dyingUnreachable >= 1 and bestTlPos ~= nil)
 					local saveBuffTL = false
 					if afB.smartInspire and afB.inspireSaveBuffs ~= false and dyingCount >= 1 and bestTlPos then
 						local directCost = bestBoost and bestBoost.eta or 99
-						local tlGain = dyingCount * 4.5 + ((inspCount <= 2 or inspStacks >= 6) and 1.4 or -inspCount * 0.7) - bestTlEta
+						local tlGain = dyingCount * 4.5 + ((inspCount <= 2 or inspStacks >= tlStLim) and 1.4 or -inspCount * 0.7) - bestTlEta
 						local dirGain = (bestBoost and 4.0 or 0) - directCost
 						if emergencyTL or (tlGain > dirGain + 0.5 and bestTlEta <= 2.4) then
 							saveBuffTL = true
@@ -63167,7 +63898,7 @@ do
 							tlReason = emergencyTL and "emerg-TL" or ("save-TL(" .. tlCount .. ")")
 						end
 					end
-					if afB.inspireTLSaveExp ~= false and bestInsp and bestInsp.tokLeft and (bestInsp.tokLeft - bestInsp.eta) < 0.30 and bestTlPos then
+					if afB.inspireTLSaveExp ~= false and bestInsp and bestInsp.tokLeft and (bestInsp.tokLeft - bestInsp.eta) <= math.max(0.28, expMarginCfg * 0.7) and bestTlPos then
 						blockTL = false
 						tlReason = "save-insp"
 					end
@@ -63175,7 +63906,7 @@ do
 					elseif blockTL then pathMode = "No-TL"
 					elseif bestInsp and bestInsp.urgent then pathMode = "Insp-Go" end
 
-					-- 7) 2-Path Duped Token Choice: Smiley Token vs Direct pickup
+					-- 6) 2-Path Duped Token Choice: Smiley Token vs Direct pickup
 					local wantSmiley, blockSmiley = false, false
 					if afB.smartSmileyChoice ~= false and dupedActiveCount > 0 then
 						local smileyPos = nil
@@ -63206,22 +63937,26 @@ do
 						t18._smartConservePrecision = needPrecConserve or (inspCount >= 1 and inspLeft <= 2.2) or (dyingCount >= 1)
 					end
 
-					-- 8) Trigger Inspire target (only Map/Duped deferrable; Lone Inspire hold & Star/Lights hold)
+					-- 7) Trigger Inspire target using switchable priority 1-4 & full Inspire Logics config
 					local trigInsp = false
 					if runInsp and bestInsp then
 						local effInspDur = (_G._AtlasGetBuffDur and _G._AtlasGetBuffDur("Inspire", INSPIRE_BUFF_DUR)) or INSPIRE_BUFF_DUR
 						local inspThr = math.min(math.clamp(tonumber(afB.inspireWarnSec) or 1.5, 0.1, INSPIRE_BUFF_DUR), effInspDur * 0.65)
-						local isDeferrable = (bestInsp.kind == "token" or bestInsp.kind == "duped")
-						local tokExp = (bestInsp.tokLeft ~= nil) and ((bestInsp.tokLeft - bestInsp.eta) <= 0.50)
+						local expMargin = expMarginCfg
+						local holdMaxSt = math.clamp(math.floor((tonumber(afB.inspireHoldSingleMaxStack) or 0) + 0.5), 0, 10)
+						local isDeferrable = afB.inspireDeferNonMap == true or (bestInsp.kind == "token" or bestInsp.kind == "duped")
+						local tokExp = (bestInsp.tokLeft ~= nil) and ((bestInsp.tokLeft - bestInsp.eta) <= expMargin)
 						local buffExp = (inspLeft - bestInsp.eta) <= inspThr
-						if not isDeferrable then
+						if afB.inspireForceOnDying ~= false and dyingCount >= 1 then
 							trigInsp = true
-						elseif bestInsp.urgent or tokExp then
-							trigInsp = true -- Zero-loss guarantee
+						elseif not isDeferrable then
+							trigInsp = true
+						elseif bestInsp.urgent or bestInsp.blinkUrg or tokExp then
+							trigInsp = true
 						elseif nearStarEv then
 							trigInsp = (inspStacks > 0) and buffExp or false
-						elseif afB.inspireHoldSingle ~= false and inspCount == 1 and inspStacks == 0 then
-							trigInsp = false -- Hold lone Inspire in case more spawn to chain
+						elseif afB.inspireHoldSingle ~= false and inspCount == 1 and inspStacks <= holdMaxSt then
+							trigInsp = (inspStacks > 0) and buffExp or false
 						elseif afB.inspireWaitFirstOnly ~= false then
 							trigInsp = (inspStacks == 0) and tokExp or true
 						else
@@ -63229,6 +63964,7 @@ do
 						end
 					end
 					if trigInsp and bestInsp and t18 then
+						_applyInspirePriority(afB.inspirePriority)
 						_commit.inspKey = bestInsp.key; _commit.inspAt = nowC; _commit.inspScore = bestInsp.score
 						t18.smartInspireTarget = bestInsp.pos
 						t18.smartInspirePart = bestInsp.part
@@ -63245,8 +63981,9 @@ do
 						t1.tasks.inspireext = nil
 					end
 
-					-- 9) Trigger Boost/Combat target
+					-- 8) Trigger Boost/Combat target & dynamically match boostext task priority to target tier (0..3)
 					if runBoost and bestBoost and t18 then
+						_applyBoostPriority(bestBoost.effBp)
 						_commit.boostKey = bestBoost.cKey; _commit.boostAt = nowC; _commit.boostScore = bestBoost.score
 						t18.smartBoostTarget = bestBoost.pos
 						t18.smartBoostId = bestBoost.idKey
@@ -63263,7 +64000,7 @@ do
 						t1.tasks.boostext = nil
 					end
 
-					-- 10) Update UI smoothly (throttled ~0.25s)
+					-- 9) Update UI smoothly (throttled ~0.25s)
 					if (nowC - _uiSyncAt) >= 0.25 then
 						_uiSyncAt = nowC
 						local ssTxt = (activeSS > 0) and ("LIVE×" .. activeSS) or (ssRem ~= nil and tostring(ssRem) or "-")
@@ -63281,7 +64018,7 @@ do
 								starTxt = "#1 only"
 							end
 						end
-						local topTxt = string.format("Inspire %s · fld:%d | SS:%s BL:%s%s", inspTxt, inspCount, ssTxt, blTxt, hcTag)
+						local topTxt = string.format("Inspire %s · P%d fld:%d | SS:%s BL:%s%s", inspTxt, math.clamp(math.floor((tonumber(afB.inspirePriority) or 3) + 0.5), 1, 4), inspCount, ssTxt, blTxt, hcTag)
 						if statusTop.Text ~= topTxt then statusTop.Text = topTxt end
 						local subTxt = string.format("Path: %s (%s) | Next Star: %s | Prec: %s",
 							pathMode, tlReason, starTxt,
@@ -63292,7 +64029,7 @@ do
 						end
 					end
 				end)
-				task.wait(maxActivePrio == 3 and 0.18 or (maxActivePrio == 2 and 0.25 or 0.35))
+				task.wait(maxActivePrio >= 3 and 0.18 or (maxActivePrio == 2 and 0.25 or 0.32))
 			end
 		end)
 		local _flameGuis = {}
@@ -63319,6 +64056,14 @@ do
 				pcall(function() _flameGuiFolder:Destroy() end)
 				_flameGuiFolder = nil
 			end
+			_flameRootRef = nil
+		end
+		pcall(function()
+			local oldFl = workspace:FindFirstChild("AtlasFlameESP")
+			if oldFl then oldFl:Destroy() end
+		end)
+		if _AtlasCore and _AtlasCore.RegisterCleanup then
+			_AtlasCore.RegisterCleanup(_clearFlameESP)
 		end
 		t10:Add("flameESP16", RunService.Heartbeat:Connect(function()
 			local af = t12 and t12.autofarm
@@ -65727,8 +66472,8 @@ do
 			return v.X == v.X and v.Y == v.Y and v.Z == v.Z
 				and math.abs(v.X) < 1e5 and math.abs(v.Y) < 1e5 and math.abs(v.Z) < 1e5
 		end
-		local TOK_TRANSP_DROP = 0.48
-		local TOK_TRANSP_FADE = 0.22
+		local TOK_TRANSP_DROP = 0.85
+		local TOK_TRANSP_FADE = 0.20
 		local _tokLife = setmetatable({}, {__mode = "k"})
 		_G._AtlasIsTokenExpired = function(part)
 			local rec = part and _tokLife[part]
@@ -65737,9 +66482,14 @@ do
 		local function _matchServerTokLife(part, rec, aid, nowC)
 			if not (rec and not rec.expired and t18 and type(t18._tokServerLife) == "table") then return end
 			if rec.serverMatched or next(t18._tokServerLife) == nil then return end
-			if rec.lastMatchTry and (nowC - rec.lastMatchTry) < 0.5 then return end
-			if (nowC - rec.seenAt) > 2.5 then return end
+			if rec.lastMatchTry and (nowC - rec.lastMatchTry) < 0.35 then return end
+			if (nowC - rec.seenAt) > 4.0 then return end
 			rec.lastMatchTry = nowC
+			if (not aid or aid == "") and _extractTokenMedia then
+				local _, extAid = _extractTokenMedia(part)
+				if extAid and extAid ~= "" then aid = extAid end
+			end
+			local hasAid = (aid ~= nil and aid ~= "")
 			local pp = part.Position
 			local bestRec, bestScore = nil, math.huge
 			for _, sv in pairs(t18._tokServerLife) do
@@ -65750,9 +66500,11 @@ do
 						local dz = sv.pos.Z - pp.Z
 						local dSq = dx * dx + dz * dz
 						local ageDiff = math.abs((sv.born or nowC) - rec.seenAt)
-						local iconMatch = (aid and aid ~= "" and sv.aid == aid)
-						if (iconMatch and dSq <= 20.25 and ageDiff <= 1.5) or ((not iconMatch) and (not aid or aid == "" or not sv.aid or sv.aid == "") and dSq <= 6.25 and ageDiff <= 0.6) then
-							local sc = dSq + ageDiff * 4.0 - (iconMatch and 6.0 or 0)
+						local svHasAid = (sv.aid ~= nil and sv.aid ~= "")
+						local iconMatch = (hasAid and svHasAid and sv.aid == aid)
+						local iconCompatible = (not hasAid or not svHasAid or iconMatch)
+						if (iconMatch and dSq <= 25.0 and ageDiff <= 2.2) or (iconCompatible and not iconMatch and dSq <= 4.0 and ageDiff <= 0.8) then
+							local sc = dSq + ageDiff * 4.0 - (iconMatch and 8.0 or 0)
 							if sc < bestScore then
 								bestScore = sc
 								bestRec = sv
@@ -65778,12 +66530,30 @@ do
 			local rec = _tokLife[part]
 			local fallbackTtl = isSf and 12.0 or (isSpecial and 30.0 or 15.0)
 			if not rec then
-				rec = {born = nowC, seenAt = nowC, minTr = effTr, ttl = fallbackTtl, exp = nil, fadeStart = nil, hardAt = nil, serverMatched = false, lastMatchTry = nil, expired = false}
+				local initFading = (effTr >= TOK_TRANSP_FADE)
+				rec = {
+					born = nowC, seenAt = nowC, minTr = effTr, ttl = fallbackTtl,
+					exp = nil, fadeStart = initFading and nowC or nil, hardAt = (effTr >= TOK_TRANSP_DROP) and nowC or nil,
+					sustainedHighAt = (effTr >= 0.50) and nowC or nil,
+					blinkCount = initFading and 1 or 0, wasFaded = initFading,
+					serverMatched = false, lastMatchTry = nil, expired = false
+				}
 				_tokLife[part] = rec
 			else
 				if effTr < rec.minTr then rec.minTr = effTr end
-				if not rec.fadeStart and (effTr >= TOK_TRANSP_FADE or (effTr - rec.minTr) >= 0.14) then
-					rec.fadeStart = nowC
+				if effTr >= TOK_TRANSP_FADE or (effTr - rec.minTr) >= 0.14 then
+					if not rec.fadeStart then rec.fadeStart = nowC end
+					if not rec.wasFaded then
+						rec.wasFaded = true
+						rec.blinkCount = (rec.blinkCount or 0) + 1
+					end
+				elseif effTr < 0.15 then
+					rec.wasFaded = false
+				end
+				if effTr >= 0.50 then
+					if not rec.sustainedHighAt then rec.sustainedHighAt = nowC end
+				elseif effTr < 0.44 then
+					rec.sustainedHighAt = nil
 				end
 				if effTr >= TOK_TRANSP_DROP then
 					if not rec.hardAt then rec.hardAt = nowC end
@@ -65803,17 +66573,18 @@ do
 			elseif rec.serverMatched and rec.exp then
 				estRem = math.max(0, rec.exp - nowC)
 				hasExact = true
-				if nowC >= (rec.exp + 0.05) or (nowC >= (rec.exp - 0.1) and effTr >= 0.30) then
+				if nowC >= (rec.exp + 0.04) or (nowC >= (rec.exp - 0.18) and effTr >= 0.48) then
 					rec.expired = true
 				end
 			elseif rec.fadeStart then
-				estRem = math.max(0, 1.8 - (nowC - rec.fadeStart))
-				if (nowC - rec.fadeStart) >= 1.5 and effTr >= 0.30 then
+				local fadeWin = ((rec.blinkCount or 0) >= 3) and 1.4 or 1.8
+				estRem = math.max(0, fadeWin - (nowC - rec.fadeStart))
+				if (rec.sustainedHighAt and (nowC - rec.sustainedHighAt) >= 0.35) or ((nowC - rec.fadeStart) >= 2.1 and effTr >= 0.30) then
 					rec.expired = true
 				end
 			else
 				estRem = math.max(0, rec.ttl - (nowC - rec.seenAt))
-				if (nowC - rec.seenAt) >= (rec.ttl + 0.5) then
+				if (nowC - rec.seenAt) >= (rec.ttl + 0.4) then
 					rec.expired = true
 				end
 			end
@@ -65822,35 +66593,35 @@ do
 			return estRem, rec, isFading, pct, hasExact
 		end
 		_G._AtlasEstimateTokenLife = function(part, nowC, isSpecial)
-			if not part or not part:IsA("BasePart") or not part.Parent then return 0, true, 0, true end
+			if not part or not part:IsA("BasePart") or not part.Parent then return 0, true, 0, true, true end
 			nowC = nowC or os.clock()
 			local estRem, rec, isFading, pct, hasExact = _updateTokLife(part, nowC, isSpecial == true, false, nil)
-			if rec and rec.expired then return 0, true, 0, hasExact end
-			return estRem, isFading, pct, hasExact
+			if rec and rec.expired then return 0, true, 0, hasExact, true end
+			return estRem, isFading, pct, hasExact, false
 		end
 		_G._AtlasCanReachToken = function(part, myPos, nowC, walkSpeed, isSpecial, extraMargin)
 			if not part or not part:IsA("BasePart") or not part.Parent then return false end
 			if _G._AtlasCollectedParts and _G._AtlasCollectedParts[part] then return false end
 			local tr = tonumber(part.Transparency) or 0
 			local ltr = tonumber(part.LocalTransparencyModifier) or 0
-			if tr >= 0.50 or ltr >= 0.50 then return false end
+			if tr >= TOK_TRANSP_DROP or ltr >= TOK_TRANSP_DROP then return false end
 			nowC = nowC or os.clock()
 			local pingS = (_G._AtlasGetPingSec and _G._AtlasGetPingSec()) or 0.06
 			local estRem, rec, isFading, _, hasExact = _updateTokLife(part, nowC, isSpecial == true, false, nil)
 			if rec and rec.expired then return false end
-			if not myPos then return estRem > (0.14 + pingS * 0.9) end
+			if not myPos then return estRem > (0.14 + pingS * 1.0) end
 			local tp = part.Position
 			local dx, dz = tp.X - myPos.X, tp.Z - myPos.Z
 			local hd = math.sqrt(dx * dx + dz * dz)
-			if hd <= 6.5 then return estRem > math.max(0.05, pingS * 0.55) end
-			if estRem <= (0.12 + pingS * 0.7) then return false end
+			if hd <= 6.5 then return estRem > math.max(0.05, pingS * 0.6) end
+			if estRem <= (0.10 + pingS * 0.85) then return false end
 			local ws = tonumber(walkSpeed) or (Humanoid and Humanoid.WalkSpeed) or 28
 			if ws < 12 then ws = 12 end
 			local effSpd = ws
 			if hd >= 32 and t12 and t12.vars and t12.vars.gliderspeed ~= false then
 				effSpd = math.max(ws, 52)
 			end
-			local margin = (extraMargin or 0.10) + pingS * 0.9
+			local margin = (extraMargin or 0.10) + pingS * 1.1
 			local travelTime = (hd / effSpd) + margin
 			if isFading or hasExact or (rec and (nowC - rec.seenAt) >= 0.5) then
 				return estRem >= travelTime
@@ -65943,7 +66714,11 @@ do
 							dead = true
 						elseif isFadingOut then
 							if not rec then
-								rec = {born = nowC, seenAt = nowC, minTr = math.max(tr, ltr), ttl = 15.0, exp = nil, fadeStart = nowC, hardAt = nowC, serverMatched = false, lastMatchTry = nil, expired = true}
+								rec = {
+									born = nowC, seenAt = nowC, minTr = math.max(tr, ltr), ttl = 15.0,
+									exp = nil, fadeStart = nowC, hardAt = nowC, sustainedHighAt = nowC,
+									blinkCount = 1, wasFaded = true, serverMatched = false, lastMatchTry = nil, expired = true
+								}
 								_tokLife[part] = rec
 							else
 								rec.expired = true
@@ -66845,10 +67620,18 @@ do
 		combat.craboil = v3818("Auto Oil", coconutCrab, nil, combat2, "craboil", {
 			BoostIcon = _G.AtlasBoostIcons["Oil"]
 		})
-		if combat2.crabBuffPrep == nil then combat2.crabBuffPrep = false end
+		if combat2.crabFocusPrep == nil then combat2.crabFocusPrep = (combat2.crabBuffPrep == true) end
+		if combat2.crabRagePrecisePrep == nil then combat2.crabRagePrecisePrep = (combat2.crabBuffPrep == true) end
 		local crabPrepLbl = v3814("Prep: P 0/10 | F 0/10 | R 0/4 | M 0/3", coconutCrab)
-		v3818("Buff Prep Pattern (Pepper Patch 10F)", coconutCrab, nil, combat2, "crabBuffPrep", {
-			Tooltip = "Before Coconut Crab (Pepper Patch):\n1) Precision 10/10 (only if Precise Bee in hive)\n2) Focus 10/10 (actively chases Focus + Token Link)\nDuring Coconut Crab fight:\n3) Safely collects up to Rage 4/4 if available"
+		combat.crabFocusPrep = v3818("Prep Focus 10/10 (Pepper Patch)", coconutCrab, function(on)
+			if not on and not combat2.crabRagePrecisePrep then combat2.crabBuffPrep = false end
+		end, combat2, "crabFocusPrep", {
+			Tooltip = "Separately farms & refreshes Focus 10/10 on Pepper Patch right BEFORE Coconut Crab (20s buff, runs LAST).\nSmartly prefers direct Focus tokens when <=7s left."
+		})
+		combat.crabRagePrecisePrep = v3818("Prep Rage & Precision (Pepper Patch)", coconutCrab, function(on)
+			if not on and not combat2.crabFocusPrep then combat2.crabBuffPrep = false end
+		end, combat2, "crabRagePrecisePrep", {
+			Tooltip = "Separately farms Precision 10/10 (if Precise Bee in hive) and Rage 4/4 on Pepper Patch before Coconut Crab.\nRuns BEFORE Focus since Precision (60s) & Rage (45s) last longer."
 		})
 		t9:Add("crabPrepHud", function()
 			while crabPrepLbl and crabPrepLbl.Parent do
@@ -66971,7 +67754,20 @@ do
 		combat.sb_whirligig = v3818("Use Whirligig (Movement)", stickBug, nil, stickbugCfg, "useWhirligig", {
 			Tooltip = "Uses Whirligig as a shortcut when returning to Hive significantly shortens travel to the next Stick Bug field."
 		})
-		combat.sb_loot = v3818("Collect Loot", stickBug, nil, stickbugCfg, "loot")
+		if stickbugCfg.lootStickBug == nil then stickbugCfg.lootStickBug = (stickbugCfg.loot ~= false) end
+		if stickbugCfg.lootNymph == nil then stickbugCfg.lootNymph = (stickbugCfg.loot ~= false) end
+		if stickbugCfg.lootTotem == nil then stickbugCfg.lootTotem = (stickbugCfg.loot ~= false) end
+		if stickbugCfg.picSprinkler == nil then stickbugCfg.picSprinkler = true end
+		local function _syncSbLootLegacy()
+			stickbugCfg.loot = (stickbugCfg.lootStickBug == true or stickbugCfg.lootNymph == true or stickbugCfg.lootTotem == true)
+		end
+		_syncSbLootLegacy()
+		combat.sb_picSprinkler = v3818("Sprinkler on 2D Target", stickBug, nil, stickbugCfg, "picSprinkler", {
+			Tooltip = "Places your equipped sprinkler right before/while breaking the Stick Bug 2D target (PollenHealthBar)."
+		})
+		combat.sb_lootStickBug = v3818("Collect Stick Bug Loot", stickBug, _syncSbLootLegacy, stickbugCfg, "lootStickBug")
+		combat.sb_lootNymph = v3818("Collect Nymph Loot", stickBug, _syncSbLootLegacy, stickbugCfg, "lootNymph")
+		combat.sb_lootTotem = v3818("Collect Totem Loot", stickBug, _syncSbLootLegacy, stickbugCfg, "lootTotem")
 		combat.sb_maintain = v3818("Maintain Nymph Blessing", stickBug, nil, stickbugCfg, "maintain")
 		local snowbearFolder = v3816("Snowbear", Combat)
 		combat.snowbear = v3818("Auto Snowbear", snowbearFolder, t3.snowbear, t12.beesmas, "snowbear")
@@ -67539,6 +68335,57 @@ do
 		{name = "Refreshing", key = "refreshing", icon = "rbxassetid://8137318809", color = Color3.fromRGB(172, 255, 167)},
 		{name = "Invigorating", key = "invigorating", icon = "rbxassetid://8137321630", color = Color3.fromRGB(255, 128, 116)},
 	}
+	local _nectarByKey = {}
+	local _fieldToNectar = {}
+	for _, nm in ipairs(_nectarMeta) do
+		_nectarByKey[nm.key] = nm
+		_nectarByKey[string.lower(nm.name)] = nm
+		local fList = t20 and t20[nm.key]
+		if type(fList) == "table" then
+			for _, fn in ipairs(fList) do
+				_fieldToNectar[fn] = nm
+			end
+		end
+	end
+	local function _getPlanterNectarInfo(fName, rawNectar)
+		if rawNectar then
+			local rk = string.lower(tostring(rawNectar))
+			if _nectarByKey[rk] then return _nectarByKey[rk] end
+		end
+		if fName and _fieldToNectar[fName] then
+			return _fieldToNectar[fName]
+		end
+		return nil
+	end
+	_G._AtlasGetFieldNectarInfo = _getPlanterNectarInfo
+	local function _getPlanterTypeInfo(pName, fName, pMethod, pNectar, isDisposable)
+		local rewOn = t12 and t12.planters and t12.planters.rewards and t12.planters.rewards.enabled
+		if rewOn and t8 and t8._monthlyApi and type(t8._monthlyApi.entries) == "table" then
+			for _, ent in ipairs(t8._monthlyApi.entries) do
+				if ent.getOn and ent.getOn() and ent.planter == pName then
+					local fOk = ent.isStickerOnce or not ent.fields or #ent.fields == 0 or (fName and table.find(ent.fields, fName) ~= nil)
+					if fOk then
+						return "Periodic: " .. tostring(ent.displayName or "Reward"), Color3.fromRGB(255, 206, 94), "Periodic"
+					end
+				end
+			end
+		end
+		if isDisposable then
+			return "Disposable", Color3.fromRGB(196, 178, 224), "Disposable"
+		end
+		if pMethod == "Nectar" and pNectar and pNectar.harvestaftertime then
+			local hrs = tostring(pNectar.timetoharvest or 0)
+			return "Timer (" .. hrs .. "h)", Color3.fromRGB(130, 196, 255), "Timer " .. hrs .. "h"
+		end
+		if pMethod == "Nectar" then
+			return "Nectar (Full)", Color3.fromRGB(130, 232, 186), "Full"
+		end
+		if pMethod and pMethod ~= "" then
+			return tostring(pMethod), Color3.fromRGB(172, 190, 218), tostring(pMethod)
+		end
+		return "Timer", Color3.fromRGB(130, 196, 255), "Timer"
+	end
+	_G._AtlasGetPlanterTypeInfo = _getPlanterTypeInfo
 	local _pTypeAlias = {PlentyPlanter = "The Planter Of Plenty", Plenty = "The Planter Of Plenty"}
 	local function _planterIcon(name)
 		if not name or not t212 then return nil end
@@ -67547,7 +68394,7 @@ do
 	local _planterCards = {}
 	for idx = 1, 3 do
 		local card = instanceNew("Frame")
-		card.Size = UDim2.new(1, - 2, 0, 34)
+		card.Size = UDim2.new(1, - 2, 0, 44)
 		card.BackgroundColor3 = Color3.fromRGB(20, 25, 34)
 		card.BorderSizePixel = 0
 		card.Parent = planterTimers.Box
@@ -67555,21 +68402,40 @@ do
 		cc.CornerRadius = UDim.new(0, 5)
 		cc.Parent = card
 		local pot = instanceNew("ImageLabel")
-		pot.Size, pot.Position = UDim2.fromOffset(24, 24), UDim2.new(0, 5, 0.5, - 12)
+		pot.Size, pot.Position = UDim2.fromOffset(26, 26), UDim2.new(0, 5, 0.5, - 14)
 		pot.BackgroundTransparency, pot.ScaleType, pot.Visible = 1, Enum.ScaleType.Fit, false
 		pot.Parent = card
 		local fld = instanceNew("ImageLabel")
-		fld.Size, fld.Position = UDim2.fromOffset(16, 16), UDim2.new(0, 31, 0, 4)
+		fld.Size, fld.Position = UDim2.fromOffset(15, 15), UDim2.new(0, 34, 0, 4)
 		fld.BackgroundTransparency, fld.ScaleType, fld.Visible = 1, Enum.ScaleType.Fit, false
 		fld.Parent = card
 		local lbl = t7.label:Clone()
-		lbl.Size, lbl.Position = UDim2.new(1, - 54, 0, 16), UDim2.fromOffset(50, 3)
+		lbl.Size, lbl.Position = UDim2.new(1, - 57, 0, 15), UDim2.fromOffset(52, 4)
 		lbl.Text, lbl.TextSize = "Slot " .. idx .. " — Empty", 11
 		lbl.TextXAlignment, lbl.TextTruncate = Enum.TextXAlignment.Left, Enum.TextTruncate.AtEnd
 		lbl.TextColor3 = Color3.fromRGB(150, 162, 180)
 		lbl.Parent = card
+		local nIcon = instanceNew("ImageLabel")
+		nIcon.Size, nIcon.Position = UDim2.fromOffset(12, 12), UDim2.fromOffset(35, 20)
+		nIcon.BackgroundTransparency, nIcon.ScaleType, nIcon.Visible = 1, Enum.ScaleType.Fit, false
+		nIcon.Parent = card
+		local nLbl = t7.label:Clone()
+		nLbl.Size, nLbl.Position = UDim2.new(0.55, - 36, 0, 12), UDim2.fromOffset(50, 20)
+		nLbl.Text, nLbl.TextSize = "", 10
+		nLbl.TextXAlignment, nLbl.TextTruncate = Enum.TextXAlignment.Left, Enum.TextTruncate.AtEnd
+		nLbl.TextColor3 = Color3.fromRGB(180, 225, 255)
+		nLbl.Visible = false
+		nLbl.Parent = card
+		local typeLbl = t7.label:Clone()
+		typeLbl.Size, typeLbl.Position = UDim2.new(0.45, - 18, 0, 12), UDim2.new(0.55, 12, 0, 20)
+		typeLbl.Text, typeLbl.TextSize = "", 9
+		typeLbl.Font = Enum.Font.GothamBold
+		typeLbl.TextXAlignment, typeLbl.TextTruncate = Enum.TextXAlignment.Right, Enum.TextTruncate.AtEnd
+		typeLbl.TextColor3 = Color3.fromRGB(255, 206, 94)
+		typeLbl.Visible = false
+		typeLbl.Parent = card
 		local bgBar = instanceNew("Frame")
-		bgBar.Size, bgBar.Position = UDim2.new(1, - 38, 0, 5), UDim2.fromOffset(33, 24)
+		bgBar.Size, bgBar.Position = UDim2.new(1, - 40, 0, 5), UDim2.fromOffset(35, 35)
 		bgBar.BackgroundColor3, bgBar.BorderSizePixel = Color3.fromRGB(32, 38, 50), 0
 		bgBar.Parent = card
 		local bc = instanceNew("UICorner")
@@ -67582,7 +68448,7 @@ do
 		fc.CornerRadius = UDim.new(1, 0)
 		fc.Parent = fill
 		planters["planter" .. idx] = lbl
-		_planterCards[idx] = {lbl = lbl, pot = pot, field = fld, fill = fill}
+		_planterCards[idx] = {lbl = lbl, pot = pot, field = fld, nIcon = nIcon, nLbl = nLbl, typeLbl = typeLbl, fill = fill}
 	end
 	local nectarStatus = v3816("Nectar Status", Planters, v4618)
 	local _nsRows = {}
@@ -67728,6 +68594,12 @@ do
 					return sc, sc * 86400
 				end
 			end
+			local _nCd = t18 and t18._nectarScanCd
+			if not _nCd and t18 then _nCd = {}; t18._nectarScanCd = _nCd end
+			local _nowN = os.clock()
+			if _nCd and _nCd[iconDigits] and _nowN < _nCd[iconDigits] then
+				return 0, 0
+			end
 			local okGui, sg = pcall(function() return LocalPlayer.PlayerGui:FindFirstChild("ScreenGui") end)
 			if okGui and sg then
 				local found = nil
@@ -67750,8 +68622,10 @@ do
 					end
 				end)
 				if found then
+					if _nCd then _nCd[iconDigits] = nil end
 					return found, found * 86400
 				end
+				if _nCd then _nCd[iconDigits] = _nowN + 8.0 end
 			end
 		end
 		return 0, 0
@@ -67812,6 +68686,9 @@ do
 	end
 	t9:Add("planters", function()
 		while true do
+			if not (_AtlasCore and _AtlasCore.Active and ScreenGui and ScreenGui.Parent) then
+				break
+			end
 			local n99 = 1
 			pcall(function()
 				local okUp, plist = pcall(debug.getupvalue, CheckForNearbyHarvestablePlanters, 1)
@@ -67865,6 +68742,24 @@ do
 								local fImg = fName ~= "?" and t211 and t211[fName]
 								card.field.Image = fImg or ""
 								card.field.Visible = fImg ~= nil
+								local nInfo = _getPlanterNectarInfo(fName, v.NectarType)
+								if nInfo then
+									card.nIcon.Image = nInfo.icon
+									card.nIcon.Visible = true
+									local nTxt = nInfo.name .. " Nectar"
+									if card.nLbl.Text ~= nTxt then card.nLbl.Text = nTxt end
+									card.nLbl.TextColor3 = nInfo.color
+									card.nLbl.Visible = true
+								else
+									card.nIcon.Visible = false
+									card.nLbl.Visible = false
+								end
+								local tpTxt, tpCol = _getPlanterTypeInfo(pName, fName, pMethod, pNectar, isDisposable)
+								if card.typeLbl then
+									if card.typeLbl.Text ~= tpTxt then card.typeLbl.Text = tpTxt end
+									card.typeLbl.TextColor3 = tpCol
+									card.typeLbl.Visible = true
+								end
 							end)
 							if okCard then n99 += 1 end
 						end
@@ -67879,6 +68774,9 @@ do
 						card.fill.Size = UDim2.new(0, 0, 1, 0)
 						card.pot.Visible = false
 						card.field.Visible = false
+						if card.nIcon then card.nIcon.Visible = false end
+						if card.nLbl then card.nLbl.Visible = false end
+						if card.typeLbl then card.typeLbl.Visible = false end
 					end
 				end
 				-- Update active planter task banner (explicitly calls out Periodic / Monthly Rewards & exact item)
@@ -68005,12 +68903,7 @@ do
 	local nectar2 = planters2.nectar
 	nectar.folder = Nectar
 	nectar.farmfield = v3818("Farm In Field", Nectar, t3.planters, nectar2, "farmfield")
-	if nectar2.farmfieldmode == nil then nectar2.farmfieldmode = "Any" end
 	if nectar2.farmfields == nil then nectar2.farmfields = false end
-	nectar.farmfieldmode = v3820("Farm Field Mode", Nectar, {"Any", "Most Grown", "Least Grown", "Lowest Nectar", "Main Field"}, nil, t3.planters, nectar2, "farmfieldmode", {
-		Width = 250,
-		Tooltip = "Chooses which field with a growing planter to farm in when Farm In Field is enabled."
-	})
 	local _farmFieldIconMap = {}
 	nectar.farmfields = v3820("Farm Fields", Nectar, {}, nil, t3.planters, nectar2, "farmfields", {
 		Multiple = true,
@@ -73682,6 +74575,18 @@ do
 			table.clear(_gcDragConns)
 			_gcDragging = false
 		end
+		if _AtlasCore and _AtlasCore.RegisterCleanup then
+			_AtlasCore.RegisterCleanup(function()
+				_gcClearDrag()
+				table.clear(_gcRowPool)
+				table.clear(_gcActive)
+				table.clear(_gcDismissed)
+				if _gcGui then
+					pcall(function() _gcGui:Destroy() end)
+					_gcGui, _gcCard, _gcList = nil, nil, nil
+				end
+			end)
+		end
 		local function _gcHide()
 			if _gcCard and _gcCard.Parent then
 				_gcCard.Visible = false
@@ -75810,7 +76715,16 @@ do
 							local ico = (t212 and (t212[pName] or t212[p.Type])) or "rbxassetid://8310373847"
 							local col = (pct >= 0.999) and Color3.fromRGB(98, 228, 158) or Color3.fromRGB(99, 181, 255)
 							local rTxt = (pct >= 0.999) and "READY" or string.format("%.0f%%", pct * 100)
-							_miniBarRow(body, ico, pName, rTxt, pct, col, pField:gsub("%s+Field$", ""))
+							local nInfo = _G._AtlasGetFieldNectarInfo and _G._AtlasGetFieldNectarInfo(pField, p.NectarType) or nil
+							local isDisp = (pName == "Paper Planter" or pName == "Ticket Planter" or pName == "Sticker Planter" or pName == "Festive Planter")
+							local _, _, shortType = nil, nil, nil
+							if _G._AtlasGetPlanterTypeInfo then
+								_, _, shortType = _G._AtlasGetPlanterTypeInfo(pName, pField, t12 and t12.planters and t12.planters.method, t12 and t12.planters and t12.planters.nectar, isDisp)
+							end
+							local subTxt = pField:gsub("%s+Field$", "")
+							if nInfo then subTxt = subTxt .. " • " .. nInfo.name end
+							if shortType then subTxt = subTxt .. " • " .. shortType end
+							_miniBarRow(body, ico, pName, rTxt, pct, nInfo and nInfo.color or col, subTxt)
 						end
 					end
 				end
@@ -78191,12 +79105,27 @@ Are you sure you want to enable it?]]
 		end))
 	end)() end
 	t5.ToggleFolder(Debug2, true)
+	local eventFxFolder = v3816("Event FX Visuals", Debug, v4954)
+	debug_.hidemeteors = v3818("Hide Meteors FX", eventFxFolder, nil, antilag, "hidemeteors", {
+		Tooltip = "Hides Mythic Meteor Shower falling visuals only.\nInternal meteor tracking & farming still work."
+	})
+	debug_.hidestarshower = v3818("Hide Star Shower FX", eventFxFolder, nil, antilag, "hidestarshower", {
+		Tooltip = "Hides Star Shower & Beesmas falling star visuals only.\nInternal star catching still works."
+	})
+	debug_.hidecoconuts = v3818("Hide Coconuts FX", eventFxFolder, nil, antilag, "hidecoconuts", {
+		Tooltip = "Hides Falling / Kickable / Combo Coconut visuals only.\nInternal dodge & combo catching still work."
+	})
+	if v98 then
+		t5.ToggleFolder(eventFxFolder, true)
+	end
 	local antiLag = v3816("Anti Lag", Debug, v4954)
 	debug_.tokens = v3818("Hide Tokens", antiLag, nil, antilag, "tokens")
 	debug_.honeytokens = v3818("Only Hide Honey Tokens", antiLag, nil, antilag, "honeytokens", {
 		Icon = "rbxassetid://10709812485"
 	})
-	debug_.particles = v3818("Hide Particles", antiLag, nil, antilag, "particles")
+	debug_.particles = v3818("Hide Particles (General)", antiLag, nil, antilag, "particles", {
+		Tooltip = "Hides general FX particles.\nMeteors, Star Shower, and Coconuts are controlled separately in Event FX Visuals."
+	})
 	debug_.precise = v3818("Hide Precise Targets", antiLag, nil, antilag, "precise")
 	debug_.dupedtokens = v3818("Hide Duped Tokens", antiLag, t10.duped, antilag, "dupedtokens")
 	debug_.blooms = v3818("Hide Blooms", antiLag, t10.blooms, antilag, "blooms")
@@ -78216,6 +79145,8 @@ Are you sure you want to enable it?]]
 			if not isfunctionhooked(UpdateAppearance) then
 				hookfunction(UpdateAppearance, function() end)
 			end
+		elseif not p803 then
+			t10:Cancel("bees")
 		end
 	end, antilag, "bees")
 	debug_.flowers = v3818("Hide Flowers", antiLag, function(p804)
@@ -78238,157 +79169,98 @@ Are you sure you want to enable it?]]
 			end
 		end
 	end, antilag, "balloons")
+	local function _isFlowerTopperName(nm)
+		return string.find(nm, "Blue Flower", 1, true)
+			or nm == "Bamboo" or nm == "Bush" or nm == "Mushroom"
+			or string.find(nm, "Flower", 1, true)
+			or string.find(nm, "Grass", 1, true)
+			or string.find(nm, "Leaf", 1, true)
+			or string.find(nm, "Dandelion", 1, true)
+			or string.find(nm, "Clover", 1, true)
+			or string.find(nm, "Rose", 1, true)
+	end
+	local _fieldTopperNames = {
+		["Coconut Field"] = true,
+		["Pepper Patch"] = true,
+		["Pine Tree"] = true,
+	}
 	debug_.textures = v3818("Destroy Textures", antiLag, function(p806)
 		if p806 then
 			local Collectibles = workspace:FindFirstChild("Collectibles")
-			local Particles = workspace.Particles
-			local Planters = workspace.Planters
-			local Sprouts = workspace.Sprouts
-			local Toys2 = workspace.Toys
-			for _, descendant in ipairs(workspace:GetDescendants()) do
-				local ClassName = descendant.ClassName
-				if ClassName == "BasePart" or ClassName == "Part" or ClassName == "WedgePart" or ClassName == "TrussPart" or ClassName == "UnionOperation" or ClassName == "SpawnLocation" then
-					if descendant.CollisionGroup == "BoostBallBarrier" then
-						descendant:Destroy()
-					else
-						descendant.Material = Enum.Material.Plastic
-						descendant.Reflectance = 0
+			local Particles = workspace:FindFirstChild("Particles")
+			local Planters = workspace:FindFirstChild("Planters")
+			local Sprouts = workspace:FindFirstChild("Sprouts")
+			local Toys2 = workspace:FindFirstChild("Toys")
+			local Honeycombs = workspace:FindFirstChild("Honeycombs")
+			local HiveDeco = workspace:FindFirstChild("HiveDeco")
+			local HivePlatforms = workspace:FindFirstChild("HivePlatforms")
+			local HiddenStickers = workspace:FindFirstChild("HiddenStickers")
+			local FieldDecos = workspace:FindFirstChild("FieldDecos")
+			local Flowers = workspace:FindFirstChild("Flowers")
+			local _decoToppers = {}
+			local Decorations = workspace:FindFirstChild("Decorations")
+			if Decorations then
+				local Misc = Decorations:FindFirstChild("Misc")
+				if Misc then
+					for _, ch in ipairs(Misc:GetChildren()) do
+						if _isFlowerTopperName(ch.Name) then
+							_decoToppers[#_decoToppers + 1] = ch
+						end
 					end
-				elseif (ClassName == "Decal" or ClassName == "Texture") and descendant.Texture ~= "rbxassetid://3581259086" and not descendant:IsDescendantOf(Toys2) and (not Value2 or not descendant:IsDescendantOf(Value2)) and (not Collectibles or not descendant:IsDescendantOf(Collectibles)) and not descendant:IsDescendantOf(Particles) then
-					descendant:Destroy()
-				elseif ClassName == "ParticleEmitter" and descendant.Name ~= "PuffshroomSpores" and not descendant:IsDescendantOf(Particles) and not descendant:IsDescendantOf(Planters) and not descendant:IsDescendantOf(Sprouts) then
-					descendant:Destroy()
+				end
+				for _, ch in ipairs(Decorations:GetChildren()) do
+					local nm = ch.Name
+					if _fieldTopperNames[nm] or string.find(nm, "Dandelion", 1, true) or string.find(nm, "Clover", 1, true) or string.find(nm, "Rose", 1, true) then
+						_decoToppers[#_decoToppers + 1] = ch
+					end
 				end
 			end
-			antilag.textures = p806
-			if _G.AtlasSavePreset then _G.AtlasSavePreset() else writefile("atlas1/" .. u62 .. ".json", HttpService:JSONEncode(t12)) end
-		else
-			antilag.textures = p806
-			if _G.AtlasSavePreset then _G.AtlasSavePreset() else writefile("atlas1/" .. u62 .. ".json", HttpService:JSONEncode(t12)) end
+			local _descs = workspace:GetDescendants()
+			for i = 1, #_descs do
+				local descendant = _descs[i]
+				if descendant and descendant.Parent then
+					local ClassName = descendant.ClassName
+					local _isHive = (Honeycombs and descendant:IsDescendantOf(Honeycombs))
+						or (HiveDeco and descendant:IsDescendantOf(HiveDeco))
+						or (HivePlatforms and descendant:IsDescendantOf(HivePlatforms))
+						or (HiddenStickers and descendant:IsDescendantOf(HiddenStickers))
+					local _isFlowerTop = (FieldDecos and descendant:IsDescendantOf(FieldDecos))
+						or (Flowers and descendant:IsDescendantOf(Flowers))
+					if not _isFlowerTop and #_decoToppers > 0 then
+						for ti = 1, #_decoToppers do
+							if descendant == _decoToppers[ti] or descendant:IsDescendantOf(_decoToppers[ti]) then
+								_isFlowerTop = true
+								break
+							end
+						end
+					end
+					if not _isHive and not _isFlowerTop then
+						if ClassName == "BasePart" or ClassName == "Part" or ClassName == "WedgePart" or ClassName == "TrussPart" or ClassName == "UnionOperation" or ClassName == "SpawnLocation" then
+							if descendant.CollisionGroup == "BoostBallBarrier" then
+								descendant:Destroy()
+							else
+								descendant.Material = Enum.Material.Plastic
+								descendant.Reflectance = 0
+							end
+						elseif (ClassName == "Decal" or ClassName == "Texture") and descendant.Texture ~= "rbxassetid://3581259086" and (not Toys2 or not descendant:IsDescendantOf(Toys2)) and (not Value2 or not descendant:IsDescendantOf(Value2)) and (not Collectibles or not descendant:IsDescendantOf(Collectibles)) and (not Particles or not descendant:IsDescendantOf(Particles)) then
+							descendant:Destroy()
+						elseif ClassName == "ParticleEmitter" and descendant.Name ~= "PuffshroomSpores" and (not Particles or not descendant:IsDescendantOf(Particles)) and (not Planters or not descendant:IsDescendantOf(Planters)) and (not Sprouts or not descendant:IsDescendantOf(Sprouts)) then
+							descendant:Destroy()
+						end
+					end
+				end
+				if i % 450 == 0 then
+					task.wait()
+				end
+			end
 		end
-	end)
-	debug_.decorations = v3818("Destroy Decorations", antiLag, function(p807)
-		if p807 then
-			local Function = _AtlasCore.SafeConnFn(Events.LocalAmuletEvent.OnClientEvent)
-			if Function and not isfunctionhooked(Function) then
-				hookfunction(Function, function() end)
-			end
-			local Amulets = workspace:FindFirstChild("Amulets")
-			if Amulets then
-				Amulets:Destroy()
-			end
-			local ShellAmulets = workspace:FindFirstChild("Shell Amulets")
-			if ShellAmulets then
-				ShellAmulets:Destroy()
-			end
-			local StickbugAmulets = workspace:FindFirstChild("Stickbug Amulets")
-			if StickbugAmulets then
-				StickbugAmulets:Destroy()
-			end
-			local BallArrowFolder = workspace:FindFirstChild("BallArrowFolder")
-			if BallArrowFolder then
-				BallArrowFolder:Destroy()
-			end
-			local BoostBalls = workspace:FindFirstChild("BoostBalls")
-			if BoostBalls then
-				BoostBalls:Destroy()
-			end
-			local Campsite = workspace:FindFirstChild("Campsite")
-			if Campsite then
-				Campsite:Destroy()
-			end
-			local ClassicMinigame = workspace:FindFirstChild("ClassicMinigame")
-			if ClassicMinigame then
-				ClassicMinigame:Destroy()
-			end
-			local Cubs = workspace:FindFirstChild("Cubs")
-			if Cubs then
-				Cubs:Destroy()
-			end
-			local Faces = workspace:FindFirstChild("Faces")
-			if Faces then
-				Faces:Destroy()
-			end
-			local FieldDecos = workspace:FindFirstChild("FieldDecos")
-			if FieldDecos then
-				FieldDecos:Destroy()
-			end
-			local Frame3 = workspace:FindFirstChild("Frame")
-			if Frame3 then
-				Frame3:Destroy()
-			end
-			local Frogs = workspace:FindFirstChild("Frogs")
-			if Frogs then
-				Frogs:Destroy()
-			end
-			local Goo = workspace:FindFirstChild("Goo")
-			if Goo then
-				Goo:Destroy()
-			end
-			local Paths = workspace:FindFirstChild("Paths")
-			if Paths then
-				Paths:Destroy()
-			end
-			local InvisibleWalls = workspace:FindFirstChild("Invisible Walls")
-			if InvisibleWalls then
-				InvisibleWalls:Destroy()
-			end
-			local Leaderboards = workspace:FindFirstChild("Leaderboards")
-			if Leaderboards then
-				Leaderboards:Destroy()
-			end
-			local Territories = workspace:FindFirstChild("Territories")
-			if Territories then
-				Territories:Destroy()
-			end
-			local TheGamesEvent = workspace:FindFirstChild("TheGamesEvent")
-			if TheGamesEvent then
-				TheGamesEvent:Destroy()
-			end
-			local TheGames_WideBanners = workspace:FindFirstChild("TheGames_WideBanners")
-			if TheGames_WideBanners then
-				TheGames_WideBanners:Destroy()
-			end
-			local BeeBearHive = workspace:FindFirstChild("Bee Bear Hive")
-			if BeeBearHive then
-				BeeBearHive:Destroy()
-			end
-			local NoobBear = workspace:FindFirstChild("Noob Bear")
-			if NoobBear then
-				NoobBear:Destroy()
-			end
-			local OnettNPC = workspace:FindFirstChild("OnettNPC")
-			if OnettNPC then
-				OnettNPC:Destroy()
-			end
-			local ProBear = workspace:FindFirstChild("Pro Bear")
-			if ProBear then
-				ProBear:Destroy()
-			end
-			local TopBear = workspace:FindFirstChild("Top Bear")
-			if TopBear then
-				TopBear:Destroy()
-			end
-			local BuckoAtHQ = workspace:FindFirstChild("BuckoAtHQ")
-			if BuckoAtHQ then
-				BuckoAtHQ:Destroy()
-			end
-			local RileyAtHQ = workspace:FindFirstChild("RileyAtHQ")
-			if RileyAtHQ then
-				RileyAtHQ:Destroy()
-			end
-			local Honey = workspace:FindFirstChild("Honey")
-			if Honey then
-				Honey:Destroy()
-			end
-			local Lion = workspace:FindFirstChild("Lion")
-			if Lion then
-				Lion:Destroy()
-			end
-			local Map = workspace:FindFirstChild("Map")
-			if Map and Map:FindFirstChild("Fences") then
-				Map.Fences:Destroy()
-			end
+		antilag.textures = p806
+		if _G.AtlasSavePreset then _G.AtlasSavePreset() else writefile("atlas1/" .. u62 .. ".json", HttpService:JSONEncode(t12)) end
+	end, antilag, "textures", {
+		Tooltip = "Strips generic map materials, decals, textures & emitters.\nKeeps Hives/Stickers and Flower Toppers intact (separate toggles below)."
+	})
+	debug_.destroyhives = v3818("Destroy Hives & Stickers", antiLag, function(p806h)
+		if p806h then
 			local HiveDeco = workspace:FindFirstChild("HiveDeco")
 			if HiveDeco then
 				local HiveModels = HiveDeco:FindFirstChild("HiveModels")
@@ -78400,7 +79272,7 @@ Are you sure you want to enable it?]]
 			if HivePlatforms then
 				for _, child in ipairs(HivePlatforms:GetChildren()) do
 					for _, child2 in ipairs(child:GetChildren()) do
-						if child2.Name == "Platform" then
+						if child2.Name == "Platform" and child2:IsA("BasePart") then
 							child2.CanCollide = false
 						elseif child2.Name ~= "Hive" and child2.Name ~= "PlayerRef" then
 							child2:Destroy()
@@ -78408,59 +79280,104 @@ Are you sure you want to enable it?]]
 					end
 				end
 			end
+			local Honeycombs = workspace:FindFirstChild("Honeycombs")
+			if Honeycombs then
+				for _, hive in ipairs(Honeycombs:GetChildren()) do
+					if not Value2 or hive ~= Value2 then
+						local disp = hive:FindFirstChild("Display")
+						local cells = hive:FindFirstChild("Cells")
+						for _, d in ipairs(hive:GetDescendants()) do
+							if d and d.Parent and (not disp or not d:IsDescendantOf(disp)) then
+								local cn = d.ClassName
+								if cn == "Decal" or cn == "Texture" or cn == "ParticleEmitter" then
+									d:Destroy()
+								elseif cn == "SurfaceGui" and (cells and d:IsDescendantOf(cells)) then
+									d:Destroy()
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+		antilag.destroyhives = p806h
+		if _G.AtlasSavePreset then _G.AtlasSavePreset() else writefile("atlas1/" .. u62 .. ".json", HttpService:JSONEncode(t12)) end
+	end, antilag, "destroyhives", {
+		Tooltip = "Separately destroys other hives' stickers/decals, HiveDeco models,\nand extra HivePlatforms visuals (preserves Display & owner names)."
+	})
+	debug_.destroyflowertoppers = v3818("Destroy Flower Toppers", antiLag, function(p806f)
+		if p806f then
+			local FieldDecos = workspace:FindFirstChild("FieldDecos")
+			if FieldDecos then
+				FieldDecos:Destroy()
+			end
 			local Decorations = workspace:FindFirstChild("Decorations")
 			if Decorations then
 				local Misc = Decorations:FindFirstChild("Misc")
 				if Misc then
 					for _, child in ipairs(Misc:GetChildren()) do
-						if string.find(child.Name, "Blue Flower", 1, true) or child.Name == "Bamboo" or child.Name == "Bush" or child.Name == "Mushroom" then
+						if _isFlowerTopperName(child.Name) then
 							child:Destroy()
 						end
 					end
 				end
-				local v5030 = Decorations:FindFirstChild("35ZoneCave")
-				if v5030 then
-					v5030:Destroy()
+				for _, child in ipairs(Decorations:GetChildren()) do
+					local nm = child.Name
+					if _fieldTopperNames[nm] or string.find(nm, "Dandelion", 1, true) or string.find(nm, "Clover", 1, true) or string.find(nm, "Rose", 1, true) then
+						child:Destroy()
+					end
 				end
-				local BubbleWandChimney = Decorations:FindFirstChild("BubbleWandChimney")
-				if BubbleWandChimney then
-					BubbleWandChimney:Destroy()
+			end
+			local Flowers = workspace:FindFirstChild("Flowers")
+			if Flowers then
+				for _, ch in ipairs(Flowers:GetChildren()) do
+					for _, sub in ipairs(ch:GetChildren()) do
+						local sn = sub.Name
+						if sn ~= "LeafBurst" and sn ~= "Sparkles" and sn ~= "FireParticles" then
+							local scn = sub.ClassName
+							if scn == "Model" or scn == "SpecialMesh" or scn == "BillboardGui" or scn == "SurfaceGui" then
+								sub:Destroy()
+							end
+						end
+					end
 				end
-				local TreatBooth = Decorations:FindFirstChild("TreatBooth")
-				if TreatBooth then
-					TreatBooth:Destroy()
-				end
-				local CoconutField = Decorations:FindFirstChild("Coconut Field")
-				if CoconutField then
-					CoconutField:Destroy()
-				end
-				local PepperPatch = Decorations:FindFirstChild("Pepper Patch")
-				if PepperPatch then
-					PepperPatch:Destroy()
-				end
-				local PineTree = Decorations:FindFirstChild("Pine Tree")
-				if PineTree then
-					PineTree:Destroy()
-				end
-				local SpiderCave = Decorations:FindFirstChild("SpiderCave")
-				if SpiderCave then
-					SpiderCave:Destroy()
-				end
-				local PetalShop = Decorations:FindFirstChild("Petal Shop")
-				if PetalShop then
-					PetalShop:Destroy()
-				end
-				local JumpGames = Decorations:FindFirstChild("JumpGames")
-				if JumpGames then
-					JumpGames:Destroy()
-				end
-				local PEggMaze = Decorations:FindFirstChild("PEggMaze")
-				if PEggMaze then
-					PEggMaze:Destroy()
+			end
+		end
+		antilag.destroyflowertoppers = p806f
+		if _G.AtlasSavePreset then _G.AtlasSavePreset() else writefile("atlas1/" .. u62 .. ".json", HttpService:JSONEncode(t12)) end
+	end, antilag, "destroyflowertoppers", {
+		Tooltip = "Separately destroys 3D models on top of flowers (FieldDecos, field toppers,\nand decorative flower meshes). Keeps flower parts & Leaf/Fire trackers."
+	})
+	debug_.decorations = v3818("Destroy Decorations", antiLag, function(p807)
+		if p807 then
+			local Function = _AtlasCore.SafeConnFn(Events.LocalAmuletEvent.OnClientEvent)
+			if Function and not isfunctionhooked(Function) then
+				hookfunction(Function, function() end)
+			end
+			for _, _decoNm in ipairs({
+				"Amulets", "Shell Amulets", "Stickbug Amulets", "BallArrowFolder",
+				"BoostBalls", "Campsite", "ClassicMinigame", "Cubs", "Faces",
+				"Frame", "Frogs", "Goo", "Paths", "Invisible Walls", "Leaderboards",
+				"Territories", "TheGamesEvent", "TheGames_WideBanners",
+				"Bee Bear Hive", "Noob Bear", "OnettNPC", "Pro Bear", "Top Bear",
+				"BuckoAtHQ", "RileyAtHQ", "Honey", "Lion"
+			}) do
+				local obj = workspace:FindFirstChild(_decoNm)
+				if obj then obj:Destroy() end
+			end
+			local Map = workspace:FindFirstChild("Map")
+			if Map and Map:FindFirstChild("Fences") then
+				Map.Fences:Destroy()
+			end
+			local Decorations = workspace:FindFirstChild("Decorations")
+			if Decorations then
+				for _, _dn in ipairs({"35ZoneCave", "BubbleWandChimney", "TreatBooth", "SpiderCave", "Petal Shop", "JumpGames", "PEggMaze"}) do
+					local obj = Decorations:FindFirstChild(_dn)
+					if obj then obj:Destroy() end
 				end
 				for _, child in ipairs(Decorations:GetChildren()) do
 					local Name = child.Name
-					if Name == "ShopWord" or string.find(Name, "Dandelion", 1, true) or string.find(Name, "Clover", 1, true) or string.find(Name, "Rose", 1, true) or string.find(Name, "Sign", 1, true) or string.find(Name, "Glider", 1, true) then
+					if Name == "ShopWord" or string.find(Name, "Sign", 1, true) or string.find(Name, "Glider", 1, true) then
 						child:Destroy()
 					end
 				end
@@ -78475,7 +79392,9 @@ Are you sure you want to enable it?]]
 				_m.MarkDecorationsDestroyed()
 			end
 		end
-	end, antilag, "decorations")
+	end, antilag, "decorations", {
+		Tooltip = "Destroys map props, signs, NPCs, walls, and fences.\nHives/Stickers and Flower Toppers are separated above."
+	})
 	local Frame3
 	debug_.rendering = v3818("Disable 3D Rendering", antiLag, function(p808)
 		RunService:Set3dRenderingEnabled(not p808)
@@ -78491,21 +79410,49 @@ Are you sure you want to enable it?]]
 			Frame3 = nil
 		end
 	end, antilag, "norender")
+	local _hidePlayerCharConns = {}
+	local function _clearHidePlayerConns()
+		for plr, conn in pairs(_hidePlayerCharConns) do
+			if conn and conn.Disconnect then pcall(conn.Disconnect, conn) end
+			_hidePlayerCharConns[plr] = nil
+		end
+	end
+	if _AtlasCore and _AtlasCore.RegisterCleanup then
+		_AtlasCore.RegisterCleanup(_clearHidePlayerConns)
+	end
 	debug_.players = v3818("Hide Other Players", antiLag, function(p809)
-		if p809 and not t10:Get("antilagplayers") then
-			for _, player in ipairs(Players:GetPlayers()) do
-				if player ~= LocalPlayer then
-					(player.Character or player.CharacterAdded:Wait()):Destroy()
+		if p809 then
+			if not t10:Get("antilagplayers") then
+				local function _bindOtherPlayer(player)
+					if player == LocalPlayer then return end
+					if player.Character then
+						pcall(player.Character.Destroy, player.Character)
+					end
+					if _hidePlayerCharConns[player] then
+						pcall(_hidePlayerCharConns[player].Disconnect, _hidePlayerCharConns[player])
+					end
+					_hidePlayerCharConns[player] = player.CharacterAdded:Connect(function(character)
+						if character and character.Parent then
+							pcall(character.Destroy, character)
+						end
+					end)
 				end
+				for _, player in ipairs(Players:GetPlayers()) do
+					_bindOtherPlayer(player)
+				end
+				t10:Add("antilagplayers", Players.PlayerAdded:Connect(_bindOtherPlayer))
+				t10:Add("antilagplayers_rm", Players.PlayerRemoving:Connect(function(player)
+					local conn = _hidePlayerCharConns[player]
+					if conn then
+						pcall(conn.Disconnect, conn)
+						_hidePlayerCharConns[player] = nil
+					end
+				end))
 			end
-			t10:Add("antilagplayers", Players.PlayerAdded:Connect(function(player)
-				if player ~= LocalPlayer then
-					n1 += 1
-					t10:Add(n1, player.CharacterAdded:Connect(function(character)
-						character:Destroy()
-					end))
-				end
-			end))
+		else
+			t10:Cancel("antilagplayers")
+			t10:Cancel("antilagplayers_rm")
+			_clearHidePlayerConns()
 		end
 	end, antilag, "players")
 	debug_.bssui = v3818("Hide BSS UI", antiLag, function(p810)
@@ -78524,16 +79471,16 @@ Are you sure you want to enable it?]]
 			workspace.Terrain.WaterWaveSpeed = 0
 			workspace.Terrain.WaterReflectance = 0
 			workspace.Terrain.WaterTransparency = 0
-			Lighting.GlobalShadows = false
-			Lighting.FogEnd = math.huge
-			Lighting.FogStart = math.huge
-			Lighting.Brightness = 0
-			t10:Add("antilag", Lighting.Changed:Connect(function()
-				Lighting.GlobalShadows = false
-				Lighting.FogEnd = math.huge
-				Lighting.FogStart = math.huge
-				Lighting.Brightness = 0
-			end))
+			local function _applyLighting()
+				if Lighting.GlobalShadows ~= false then Lighting.GlobalShadows = false end
+				if Lighting.FogEnd ~= math.huge then Lighting.FogEnd = math.huge end
+				if Lighting.FogStart ~= math.huge then Lighting.FogStart = math.huge end
+				if Lighting.Brightness ~= 0 then Lighting.Brightness = 0 end
+			end
+			_applyLighting()
+			t10:Add("antilag", Lighting.Changed:Connect(_applyLighting))
+		elseif not p811 then
+			t10:Cancel("antilag")
 		end
 	end, antilag, "main")
 	if v98 then
@@ -78838,13 +79785,9 @@ if built ~= 1 then
 		t5.SetSlider(farming.precisemin, autofarm.precisemin)
 		t5.SetSlider(farming.smileytime, autofarm.smileytime)
 		t5.SetDropdown(farming.priority, autofarm.priority)
-		if farming.boostPriority then
-			local bpVal = (autofarm.boostPriority ~= nil) and math.clamp(math.floor((tonumber(autofarm.boostPriority) or 0) + 0.5), 0, 3) or 3
-			t5.SetSlider(farming.boostPriority, bpVal)
-			if _G.AtlasApplyBoostPriority then pcall(_G.AtlasApplyBoostPriority, bpVal) end
-		end
 		if farming.boostExtSmart then t5.ToggleSwitch(farming.boostExtSmart, autofarm.smartBoostExt ~= false) end
-		if farming.boostExtPerBuff then t5.ToggleSwitch(farming.boostExtPerBuff, autofarm.boostExtPerBuff ~= false) end
+		if _G.AtlasApplyBoostPriority then pcall(_G.AtlasApplyBoostPriority) end
+		if _G.AtlasApplyInspirePriority then pcall(_G.AtlasApplyInspirePriority, autofarm.inspirePriority) end
 		if farming.collectAllLobs then t5.ToggleSwitch(farming.collectAllLobs, autofarm.collectAllLobs == true) end
 		if farming.boostExtIncludeDuped then
 			if farming.boostExtIncludeDuped.Set then
@@ -78860,8 +79803,8 @@ if built ~= 1 then
 				t5.ToggleSwitch(farming.boostExtIncludeLobs, autofarm.boostExtIncludeLobs == true)
 			end
 		end
-		if farming.boostExtWarnSec then t5.SetSlider(farming.boostExtWarnSec, math.clamp(tonumber(autofarm.boostExtWarnSec) or 2.0, 0.5, 10.0)) end
 		if _G.AtlasSyncBoostRows then pcall(_G.AtlasSyncBoostRows) end
+		if _G.AtlasSyncInspireUI then pcall(_G.AtlasSyncInspireUI) end
 		if farming.lobs then t5.ToggleSwitch(farming.lobs, autofarm.lobs == true) end
 		if farming.lobsAbsolute then t5.ToggleSwitch(farming.lobsAbsolute, autofarm.lobsAbsolute == true) end
 		if farming.lightTokenPass then t5.ToggleSwitch(farming.lightTokenPass, autofarm.lightTokenPass == true, true) end
@@ -79068,7 +80011,22 @@ if built ~= 1 then
 			t5.SetSlider(combat.sb_ticketSpawns, math.clamp(math.floor(tonumber(t12.stickbug.ticketSpawns) or 1), 1, 10))
 		end
 		t5.ToggleSwitch(combat.sb_totem, t12.stickbug.totem)
-		t5.ToggleSwitch(combat.sb_loot, t12.stickbug.loot)
+		local _sbLegLoot = (t12.stickbug.loot ~= false)
+		if combat.sb_picSprinkler then
+			t5.ToggleSwitch(combat.sb_picSprinkler, t12.stickbug.picSprinkler ~= false)
+		end
+		if combat.sb_lootStickBug then
+			local v = t12.stickbug.lootStickBug
+			t5.ToggleSwitch(combat.sb_lootStickBug, (v ~= nil) and (v == true) or (v == nil and _sbLegLoot))
+		end
+		if combat.sb_lootNymph then
+			local v = t12.stickbug.lootNymph
+			t5.ToggleSwitch(combat.sb_lootNymph, (v ~= nil) and (v == true) or (v == nil and _sbLegLoot))
+		end
+		if combat.sb_lootTotem then
+			local v = t12.stickbug.lootTotem
+			t5.ToggleSwitch(combat.sb_lootTotem, (v ~= nil) and (v == true) or (v == nil and _sbLegLoot))
+		end
 		t5.ToggleSwitch(combat.sb_maintain, t12.stickbug.maintain)
 		t12.stickbug.circle = false
 		t12.stickbug.orbitRadius = nil
@@ -79183,7 +80141,6 @@ if built ~= 1 then
 		local nectar = planters.nectar
 		local nectar2 = planters2.nectar
 		t5.ToggleSwitch(nectar.farmfield, nectar2.farmfield)
-		if nectar.farmfieldmode then t5.SetDropdown(nectar.farmfieldmode, nectar2.farmfieldmode or "Any") end
 		if nectar.farmfields then t5.SetDropdown(nectar.farmfields, nectar2.farmfields or false) end
 		t5.ToggleSwitch(nectar.ignoresmoking, nectar2.ignoresmoking)
 		t5.ToggleSwitch(nectar.ignorefielddeg, nectar2.ignorefielddeg)
@@ -79511,6 +80468,9 @@ if built ~= 1 then
 		t5.ToggleSwitch(debug_2.tokens, antilag.tokens)
 		t5.ToggleSwitch(debug_2.honeytokens, antilag.honeytokens)
 		t5.ToggleSwitch(debug_2.particles, antilag.particles)
+		if debug_2.hidemeteors then t5.ToggleSwitch(debug_2.hidemeteors, antilag.hidemeteors) end
+		if debug_2.hidestarshower then t5.ToggleSwitch(debug_2.hidestarshower, antilag.hidestarshower) end
+		if debug_2.hidecoconuts then t5.ToggleSwitch(debug_2.hidecoconuts, antilag.hidecoconuts) end
 		t5.ToggleSwitch(debug_2.precise, antilag.precise)
 		t5.ToggleSwitch(debug_2.dupedtokens, antilag.dupedtokens)
 		t5.ToggleSwitch(debug_2.blooms, antilag.blooms)
@@ -79520,6 +80480,8 @@ if built ~= 1 then
 		t5.ToggleSwitch(debug_2.balloons, antilag.balloons)
 		t5.ToggleSwitch(debug_2.decorations, antilag.decorations)
 		t5.ToggleSwitch(debug_2.textures, antilag.textures)
+		if debug_2.destroyhives then t5.ToggleSwitch(debug_2.destroyhives, antilag.destroyhives) end
+		if debug_2.destroyflowertoppers then t5.ToggleSwitch(debug_2.destroyflowertoppers, antilag.destroyflowertoppers) end
 		t5.ToggleSwitch(debug_2.rendering, antilag.norender)
 		t5.ToggleSwitch(debug_2.players, antilag.players)
 		t5.ToggleSwitch(debug_2.bssui, antilag.bssui)
