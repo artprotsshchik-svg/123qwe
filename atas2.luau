@@ -956,6 +956,10 @@ do
 						rileybee = false,
 						honeybee = false,
 						polarbear = false,
+						robobear = false,
+						applyAllTasks = {},
+						bearCustomEnabled = {},
+						bearCustomTasks = {},
 						taskRules = {},
 						questUiCollapsed = {}
 					},
@@ -18133,6 +18137,36 @@ do
 					end
 					return p210 == "Black Bear" and not p212.Repeatable and p211.blackbear or p210 == "Mother Bear" and p211.motherbear or p210 == "Panda Bear" and p211.pandabear or p210 == "Science Bear" and p211.sciencebear or p210 == "Dapper Bear" and p211.dapperbear or p210 == "Onett" and p211.onett or p210 == "Spirit Bear" and p211.spiritbear or p210 == "Black Bear" and p212.Repeatable and p211.blackbear2 or p210 == "Brown Bear" and p211.brownbear or p210 == "Bucko Bee" and p211.buckobee or p210 == "Riley Bee" and p211.rileybee or p210 == "Honey Bee" and p211.honeybee or p210 == "Polar Bear" and p211.polarbear or p210 == "Stick Bug" and p211.stickbug or p210 == "Robo Bear" and p211.robobear or string.find(p210, "Gummy Bear", 1, true) and p211.gummybear or string.find(p210, "Bee Bear", 1, true) and p211.beebear
 				end,
+				ResolveBearKey = function(npcName, isRepeatable)
+					local raw = tostring(npcName or "")
+					if raw == "Black Bear" and isRepeatable then
+						return "Black Bear (Repeat)"
+					end
+					if string.find(raw, "Gummy Bear", 1, true) then return "Gummy Bear" end
+					if string.find(raw, "Bee Bear", 1, true) then return "Bee Bear" end
+					if string.find(raw, "Stick Bug", 1, true) or string.find(raw, "StickBug", 1, true) then return "Stick Bug" end
+					if string.find(raw, "Robo Bear", 1, true) then return "Robo Bear" end
+					return raw:gsub("%s+%d+$", ""):gsub("^%s+", ""):gsub("%s+$", "")
+				end,
+				IsBearTaskAllowed = function(npcName, taskKey, isRepeatable)
+					local aq = t12 and t12.autoquest
+					if not aq then return true end
+					local bKey = t30.ResolveBearKey and t30.ResolveBearKey(npcName, isRepeatable) or tostring(npcName or "")
+					local cEn = type(aq.bearCustomEnabled) == "table" and aq.bearCustomEnabled[bKey] == true
+					local cMap = cEn and type(aq.bearCustomTasks) == "table" and aq.bearCustomTasks[bKey] or nil
+					if type(cMap) == "table" and cMap[taskKey] ~= nil then
+						return cMap[taskKey] == true
+					end
+					local aMap = type(aq.applyAllTasks) == "table" and aq.applyAllTasks or nil
+					if aMap and aMap[taskKey] ~= nil then
+						return aMap[taskKey] == true
+					end
+					local bq = type(t12.beesmasQuests) == "table" and t12.beesmasQuests or nil
+					if bq and bq[taskKey] ~= nil then
+						return bq[taskKey] ~= false
+					end
+					return true
+				end,
 				GetTaskRule = function(questName, taskIdx)
 					local aq = t12 and t12.autoquest
 					local rules = aq and aq.taskRules
@@ -18357,28 +18391,42 @@ do
 					if type(autoquest.taskRules) ~= "table" then
 						autoquest.taskRules = {}
 					end
+					if type(autoquest.applyAllTasks) ~= "table" then
+						autoquest.applyAllTasks = {}
+					end
+					if type(autoquest.bearCustomEnabled) ~= "table" then
+						autoquest.bearCustomEnabled = {}
+					end
+					if type(autoquest.bearCustomTasks) ~= "table" then
+						autoquest.bearCustomTasks = {}
+					end
 					local _taskRules = autoquest.taskRules
 					local ignoreEnabled = (autoquest.prioritizeFarmQuest == true)
 					local smartMode = (autoquest.smartBeesmasAuto ~= false) or ignoreEnabled
 					local beesmasObjs = ignoreEnabled or (autoquest.beesmasobjs ~= false)
 					local _bq = (type(t12.beesmasQuests) == "table") and t12.beesmasQuests or nil
+					_G._AtlasIsBearTaskAllowed = p213.IsBearTaskAllowed
 					-- Auto-detect ALL uncompleted sub-tasks & needed drop items from active Beesmas quests
 					local _bqNeeded = {}
 					local _bqNeededItems = {}
 					local _bqHasAnyXmas = false
 					local _bqLabelMap = {
 						farmPollen = "Pollen", collectGoo = "Goo", snowflakes = "Snowflakes",
-						farmPuffs = "Puffs", farmLobs = "Lobs", balloons = "Balloons",
+						farmPuffs = "Puffs", farmBlooms = "Blooms/Petals", farmLobs = "Lobs", balloons = "Balloons",
 						standMarks = "Marks", clouds = "Clouds", bubbles = "Bubbles",
 						flames = "Flames", leaves = "Leaves", coconuts = "Coconuts",
 						fireflies = "Fireflies", meteors = "Meteors",
+						hiveCombos = "Hive Combos", anomalies = "Anomalies", runeShards = "Rune Shards", slotSwapper = "Slot-Swapper",
 						softWax = "Soft Wax", hardWax = "Hard Wax", swirledWax = "Swirled Wax", causticWax = "Caustic Wax",
+						debugWax = "Debug Wax", turpentine = "Turpentine", nectarShower = "Nectar Shower",
 						planters = "Planters", nectars = "Nectars", useItems = "Items",
 						craftItems = "Craft", feedBees = "Feed", shareBeans = "Beans",
+						stickers = "Stickers", stickerStack = "Sticker Stack", gingerbread = "Gingerbread",
 						focusTokens = "Focus", rageTokens = "Rage", dupedTokens = "Duped", boostBomb = "Boost/Bomb",
 						stickBug = "Stick Bug", ants = "Ants", snowbear = "Snowbear",
-						roboParty = "Robo Party", mobs = "Mobs", bosses = "Bosses",
-						memoryMatch = "MM", toys = "Toys", windShrine = "Shrine",
+						roboParty = "Robo Party", rbc = "RBC", drivesCogs = "Drives/Cogs", retroSwarm = "Retro Swarm",
+						mobs = "Mobs", bosses = "Bosses",
+						memoryMatch = "MM", winterMM = "Winter MM", toys = "Toys", windShrine = "Shrine",
 					}
 					local function _noteNeededItem(rawName)
 						if not rawName then return end
@@ -18389,8 +18437,15 @@ do
 						elseif string.find(compact, "hardwax", 1, true) then _bqNeeded.hardWax = true; _bqNeeded.farmPuffs = true; _bqNeededItems["hardwax"] = true
 						elseif string.find(compact, "swirledwax", 1, true) then _bqNeeded.swirledWax = true; _bqNeededItems["swirledwax"] = true
 						elseif string.find(compact, "causticwax", 1, true) then _bqNeeded.causticWax = true; _bqNeededItems["causticwax"] = true
+						elseif string.find(compact, "debugwax", 1, true) then _bqNeeded.debugWax = true; _bqNeededItems["debugwax"] = true
+						elseif string.find(compact, "turpentine", 1, true) then _bqNeeded.turpentine = true; _bqNeededItems["turpentine"] = true
+						elseif string.find(compact, "nectarshower", 1, true) then _bqNeeded.nectarShower = true; _bqNeededItems["nectarshower"] = true
+						elseif string.find(compact, "runeshard", 1, true) then _bqNeeded.runeShards = true; _bqNeededItems["runeshard"] = true
+						elseif string.find(compact, "slotswapper", 1, true) then _bqNeeded.slotSwapper = true; _bqNeededItems["slotswapper"] = true
 						elseif string.find(compact, "snowflake", 1, true) then _bqNeeded.snowflakes = true; _bqNeededItems["snowflake"] = true
-						elseif string.find(compact, "gingerbread", 1, true) then _bqNeededItems["gingerbreadbear"] = true
+						elseif string.find(compact, "gingerbread", 1, true) then _bqNeeded.gingerbread = true; _bqNeededItems["gingerbreadbear"] = true
+						elseif string.find(compact, "sticker", 1, true) then _bqNeeded.stickers = true; _bqNeededItems[compact] = true
+						elseif string.find(compact, "drive", 1, true) or compact == "cog" or compact == "cogs" then _bqNeeded.drivesCogs = true; _bqNeededItems[compact] = true
 						elseif string.find(compact, "tropical", 1, true) then _bqNeededItems["tropicaldrink"] = true
 						elseif string.find(compact, "blueextract", 1, true) then _bqNeededItems["blueextract"] = true
 						elseif string.find(compact, "redextract", 1, true) then _bqNeededItems["redextract"] = true
@@ -18460,7 +18515,7 @@ do
 													elseif string.find(ms, "crab", 1, true) or string.find(ms, "snail", 1, true) or string.find(ms, "tunnel", 1, true) or string.find(ms, "king beetle", 1, true) or string.find(ms, "mondo", 1, true) or string.find(ms, "vicious", 1, true) or string.find(ms, "commando", 1, true) or string.find(ms, "windy", 1, true) then _bqNeeded.bosses = true
 													else _bqNeeded.mobs = true end
 												elseif tt == "Have Total" and type_(tDef.Tag) == "table" and tDef.Tag[1] == "Petals" then
-													_bqNeeded.farmLobs = true
+													_bqNeeded.farmBlooms = true
 												end
 												if string.find(lt, "planter", 1, true) then _bqNeeded.planters = true end
 												if string.find(lt, "snowflake", 1, true) then _bqNeeded.snowflakes = true; _bqNeededItems["snowflake"] = true end
@@ -18472,7 +18527,22 @@ do
 												if string.find(lt, "balloon", 1, true) then _bqNeeded.balloons = true end
 												if string.find(lt, "firefl", 1, true) or string.find(lt, "sparkle", 1, true) then _bqNeeded.fireflies = true end
 												if string.find(lt, "meteor", 1, true) or string.find(lt, "falling star", 1, true) or string.find(lt, "star shower", 1, true) then _bqNeeded.meteors = true end
-												if string.find(lt, "lob", 1, true) or string.find(lt, "petal", 1, true) or string.find(lt, "bloom", 1, true) then _bqNeeded.farmLobs = true end
+												if string.find(lt, "petal", 1, true) or string.find(lt, "bloom", 1, true) then _bqNeeded.farmBlooms = true end
+												if string.find(lt, "lob", 1, true) then _bqNeeded.farmLobs = true end
+												if string.find(lt, "hive combo", 1, true) or string.find(lt, "hivecombo", 1, true) then _bqNeeded.hiveCombos = true end
+												if string.find(lt, "rune shard", 1, true) or string.find(lt, "runeshard", 1, true) then _bqNeeded.runeShards = true end
+												if string.find(lt, "anomal", 1, true) or string.find(lt, "sunflower beam", 1, true) or string.find(lt, "bamboo shoot", 1, true) or string.find(lt, "rosebud", 1, true) or string.find(lt, "bramble", 1, true) or (string.find(lt, "rune", 1, true) and not string.find(lt, "shard", 1, true)) then _bqNeeded.anomalies = true end
+												if string.find(lt, "slot-swap", 1, true) or string.find(lt, "slot swap", 1, true) or string.find(lt, "slotswap", 1, true) then _bqNeeded.slotSwapper = true end
+												if string.find(lt, "debug wax", 1, true) or string.find(lt, "debugwax", 1, true) then _bqNeeded.debugWax = true end
+												if string.find(lt, "turpentine", 1, true) then _bqNeeded.turpentine = true end
+												if string.find(lt, "nectar shower", 1, true) then _bqNeeded.nectarShower = true end
+												if string.find(lt, "sticker stack", 1, true) then _bqNeeded.stickerStack = true end
+												if string.find(lt, "sticker", 1, true) then _bqNeeded.stickers = true end
+												if string.find(lt, "retro swarm", 1, true) or string.find(lt, "retro", 1, true) then _bqNeeded.retroSwarm = true end
+												if string.find(lt, "robo bear challenge", 1, true) or string.find(lt, "rbc", 1, true) then _bqNeeded.rbc = true end
+												if string.find(lt, "drive", 1, true) or string.find(lt, "cog", 1, true) then _bqNeeded.drivesCogs = true end
+												if string.find(lt, "gingerbread", 1, true) then _bqNeeded.gingerbread = true end
+												if string.find(lt, "winter memory", 1, true) then _bqNeeded.winterMM = true end
 												if string.find(lt, "focus", 1, true) then _bqNeeded.focusTokens = true end
 												if string.find(lt, "rage", 1, true) then _bqNeeded.rageTokens = true end
 												if string.find(lt, "duped", 1, true) then _bqNeeded.dupedTokens = true end
@@ -18572,6 +18642,22 @@ do
 							return _bqOn("swirledWax")
 						elseif string.find(ls, "caustic wax", 1, true) or string.find(ls, "causticwax", 1, true) then
 							return _bqOn("causticWax")
+						elseif string.find(ls, "debug wax", 1, true) or string.find(ls, "debugwax", 1, true) then
+							return _bqOn("debugWax")
+						elseif string.find(ls, "turpentine", 1, true) then
+							return _bqOn("turpentine")
+						elseif string.find(ls, "nectar shower", 1, true) or string.find(ls, "nectarshower", 1, true) then
+							return _bqOn("nectarShower")
+						elseif string.find(ls, "rune shard", 1, true) or string.find(ls, "runeshard", 1, true) then
+							return _bqOn("runeShards")
+						elseif string.find(ls, "slot-swap", 1, true) or string.find(ls, "slot swap", 1, true) or string.find(ls, "slotswap", 1, true) then
+							return _bqOn("slotSwapper")
+						elseif string.find(ls, "gingerbread", 1, true) then
+							return _bqOn("gingerbread")
+						elseif string.find(ls, "sticker", 1, true) then
+							return _bqOn("stickers")
+						elseif string.find(ls, "drive", 1, true) or ls == "cog" or ls == "cogs" then
+							return _bqOn("drivesCogs")
 						elseif string.find(ls, "snowflake", 1, true) then
 							return _bqOn("snowflakes")
 						end
@@ -18963,46 +19049,108 @@ do
 												or string.find(lm, "windy", 1, true) ~= nil
 										end
 										local _pollenIgnored = (not _explicitOn) and _isQuestPollenIgnored(v913, v917, k, taskType)
+										local function _bearOk(taskKey)
+											if _explicitOn or ignoreEnabled then return true end
+											if p213.IsBearTaskAllowed then
+												return p213.IsBearTaskAllowed(v913.NPC, taskKey, v913.Repeatable == true)
+											end
+											return true
+										end
+										local function _bearOkAny(...)
+											for ai = 1, select("#", ...) do
+												if _bearOk(select(ai, ...)) then return true end
+											end
+											return false
+										end
+										local function _bearItemOk(str)
+											if _explicitOn or ignoreEnabled then return true end
+											local ls = string.lower(tostring(str or ""))
+											if string.find(ls, "soft wax", 1, true) or string.find(ls, "softwax", 1, true) then
+												return _bearOk("softWax")
+											elseif string.find(ls, "hard wax", 1, true) or string.find(ls, "hardwax", 1, true) then
+												return _bearOk("hardWax")
+											elseif string.find(ls, "swirled wax", 1, true) or string.find(ls, "swirledwax", 1, true) then
+												return _bearOk("swirledWax")
+											elseif string.find(ls, "caustic wax", 1, true) or string.find(ls, "causticwax", 1, true) then
+												return _bearOk("causticWax")
+											elseif string.find(ls, "debug wax", 1, true) or string.find(ls, "debugwax", 1, true) then
+												return _bearOk("debugWax")
+											elseif string.find(ls, "turpentine", 1, true) then
+												return _bearOk("turpentine")
+											elseif string.find(ls, "nectar shower", 1, true) or string.find(ls, "nectarshower", 1, true) then
+												return _bearOk("nectarShower")
+											elseif string.find(ls, "rune shard", 1, true) or string.find(ls, "runeshard", 1, true) then
+												return _bearOk("runeShards")
+											elseif string.find(ls, "slot-swap", 1, true) or string.find(ls, "slot swap", 1, true) or string.find(ls, "slotswap", 1, true) then
+												return _bearOk("slotSwapper")
+											elseif string.find(ls, "gingerbread", 1, true) then
+												return _bearOk("gingerbread")
+											elseif string.find(ls, "sticker", 1, true) then
+												return _bearOk("stickers")
+											elseif string.find(ls, "drive", 1, true) or ls == "cog" or ls == "cogs" then
+												return _bearOk("drivesCogs")
+											elseif string.find(ls, "snowflake", 1, true) then
+												return _bearOk("snowflakes")
+											end
+											return true
+										end
+										local function _kindToTaskKey(kind)
+											if kind == "Snowbear" then return "snowbear"
+											elseif kind == "StickBug" then return "stickBug"
+											elseif kind == "RoboParty" then return "roboParty"
+											elseif kind == "Snowflakes" then return "snowflakes"
+											elseif kind == "Bubbles" then return "bubbles"
+											elseif kind == "Flames" then return "flames"
+											elseif kind == "Leaves" then return "leaves"
+											elseif kind == "Coconuts" then return "coconuts"
+											elseif kind == "Clouds" then return "clouds"
+											elseif kind == "Balloons" then return "balloons"
+											elseif kind == "Fireflies" then return "fireflies"
+											elseif kind == "Showers" then return "meteors"
+											end
+											return nil
+										end
 										if _pollenIgnored then
 											-- Skipped by user's Ignore Quest Pollen rules
-										elseif (_explicitOn or (_aqAllow("pollen", isXmasQ, "farmPollen") and (not isXmasQ or _bqAny("farmPollen", "collectHoney")))) and taskType == "Collect Pollen" then
+										elseif (_explicitOn or (_bearOk("farmPollen") and _aqAllow("pollen", isXmasQ, "farmPollen") and (not isXmasQ or _bqAny("farmPollen", "collectHoney")))) and taskType == "Collect Pollen" then
 											t70.Type = "Farm"
-										elseif (_explicitOn or (_aqAllow("goo", isXmasQ, "collectGoo") and (not isXmasQ or _bqOn("collectGoo")))) and taskType == "Collect Goo" then
+										elseif (_explicitOn or (_bearOk("collectGoo") and _aqAllow("goo", isXmasQ, "collectGoo") and (not isXmasQ or _bqOn("collectGoo")))) and taskType == "Collect Goo" then
 											t70.Type = "Goo"
 										elseif taskType == "Defeat Monsters" then
 											local mobKind = (beesmasObjs or _explicitOn) and _matchObjKind(mobStr) or nil
-											if mobKind == "Snowbear" or mobKind == "StickBug" or mobKind == "RoboParty" then
+											local mkKey = mobKind and _kindToTaskKey(mobKind) or nil
+											if (mobKind == "Snowbear" or mobKind == "StickBug" or mobKind == "RoboParty") and (_explicitOn or _bearOk(mkKey)) then
 												t70.Type = mobKind
-											elseif (_explicitOn or (_aqAllow("ants", isXmasQ, "ants") and (not isXmasQ or _bqOn("ants")))) and u108 >= 20 and string.find(mobStr, "Ant", 1, true) then
+											elseif (_explicitOn or (_bearOk("ants") and _aqAllow("ants", isXmasQ, "ants") and (not isXmasQ or _bqOn("ants")))) and u108 >= 20 and string.find(mobStr, "Ant", 1, true) then
 												t70.Type = "Ant"
-											elseif _explicitOn or (_aqAllow("mobs", isXmasQ, _isBossMob and "bosses" or "mobs") and (not isXmasQ or (_isBossMob and _bqOn("bosses") or (not _isBossMob and _bqOn("mobs"))))) then
+											elseif _explicitOn or (_bearOk(_isBossMob and "bosses" or "mobs") and _aqAllow("mobs", isXmasQ, _isBossMob and "bosses" or "mobs") and (not isXmasQ or (_isBossMob and _bqOn("bosses") or (not _isBossMob and _bqOn("mobs"))))) then
 												t70.Type = "Mob"
 											end
-										elseif (_explicitOn or (_aqAllow("dupedtokens", isXmasQ, "dupedTokens") and (not isXmasQ or _bqOn("dupedTokens")))) and taskType == "Collect Tokens" and tagStr == "Duped Ability" then
+										elseif (_explicitOn or (_bearOk("dupedTokens") and _aqAllow("dupedtokens", isXmasQ, "dupedTokens") and (not isXmasQ or _bqOn("dupedTokens")))) and taskType == "Collect Tokens" and tagStr == "Duped Ability" then
 											t70.Type = "Duped"
-										elseif (_explicitOn or (_aqAllow("ragetokens", isXmasQ, "rageTokens") and (not isXmasQ or _bqOn("rageTokens")))) and taskType == "Collect Tokens" and tagStr == "Rage" then
+										elseif (_explicitOn or (_bearOk("rageTokens") and _aqAllow("ragetokens", isXmasQ, "rageTokens") and (not isXmasQ or _bqOn("rageTokens")))) and taskType == "Collect Tokens" and tagStr == "Rage" then
 											t70.Type = "Rage"
-										elseif (_explicitOn or (_aqAllow("toys", isXmasQ, "toys") and (not isXmasQ or _bqOn("toys")))) and taskType == "Use Toy" then
+										elseif (_explicitOn or (_bearOk("toys") and _aqAllow("toys", isXmasQ, "toys") and (not isXmasQ or _bqOn("toys")))) and taskType == "Use Toy" then
 											t70.Type = "Toy"
-										elseif (_explicitOn or (_aqAllow("memorymatch", isXmasQ, "memoryMatch") and (not isXmasQ or _bqAny("memoryMatch", "winterMM")))) and taskType == "Match Pairs" then
+										elseif (_explicitOn or (_bearOkAny("memoryMatch", "winterMM") and _aqAllow("memorymatch", isXmasQ, "memoryMatch") and (not isXmasQ or _bqAny("memoryMatch", "winterMM")))) and taskType == "Match Pairs" then
 											t70.Type = "Match"
-										elseif (_explicitOn or (_aqAllow("windshrine", isXmasQ, "windShrine") and (not isXmasQ or _bqOn("windShrine")))) and taskType == "Donate To Wind Shrine" and u108 >= 35 then
+										elseif (_explicitOn or (_bearOk("windShrine") and _aqAllow("windshrine", isXmasQ, "windShrine") and (not isXmasQ or _bqOn("windShrine")))) and taskType == "Donate To Wind Shrine" and u108 >= 35 then
 											t70.Type = "Donate"
-										elseif (_explicitOn or (_aqAllow("craft", isXmasQ, "craftItems") and (not isXmasQ or (_bqOn("craftItems") and _bqItemAllowed(v917.Item or tagStr))))) and taskType == "Craft Ingredients" then
+										elseif (_explicitOn or (_bearOk("craftItems") and _bearItemOk(v917.Item or tagStr) and _aqAllow("craft", isXmasQ, "craftItems") and (not isXmasQ or (_bqOn("craftItems") and _bqItemAllowed(v917.Item or tagStr))))) and taskType == "Craft Ingredients" then
 											t70.Type = "Craft"
-										elseif (_explicitOn or (_aqAllow("sharebeans", isXmasQ, "shareBeans") and (not isXmasQ or _bqOn("shareBeans")))) and taskType == "Share Jelly Beans" then
+										elseif (_explicitOn or (_bearOk("shareBeans") and _aqAllow("sharebeans", isXmasQ, "shareBeans") and (not isXmasQ or _bqOn("shareBeans")))) and taskType == "Share Jelly Beans" then
 											t70.Type = "Share"
-										elseif (_explicitOn or (_aqAllow("puffshrooms", isXmasQ, "farmPuffs") and (not isXmasQ or _bqOn("farmPuffs")))) and taskType == "Defeat Puffshrooms" and (not v917.Zone or t13[v917.Zone]) then
+										elseif (_explicitOn or (_bearOk("farmPuffs") and _aqAllow("puffshrooms", isXmasQ, "farmPuffs") and (not isXmasQ or _bqOn("farmPuffs")))) and taskType == "Defeat Puffshrooms" and (not v917.Zone or t13[v917.Zone]) then
 											t70.Type = "Puffshrooms"
-										elseif (_explicitOn or (_aqAllow("blooms", isXmasQ, "farmLobs") and (not isXmasQ or _bqOn("farmLobs")))) and taskType == "Have Total" and type_(v917.Tag) == "table" and v917.Tag[1] == "Petals" then
+										elseif (_explicitOn or (_bearOkAny("farmBlooms", "farmLobs") and (_aqAllow("petals", isXmasQ, "farmBlooms") or _aqAllow("nearblooms", isXmasQ, "farmBlooms")) and (not isXmasQ or _bqAny("farmBlooms", "farmLobs")))) and taskType == "Have Total" and type_(v917.Tag) == "table" and v917.Tag[1] == "Petals" then
 											t70.Type = "Blooms"
-										elseif (_explicitOn or (_aqAllow("rj", isXmasQ, "useItems") and (not isXmasQ or _bqOn("useItems")))) and taskType == "Use Items" and v917.Item == "RoyalJelly" then
+										elseif (_explicitOn or (_bearOk("royalJelly") and _aqAllow("rj", isXmasQ, "useItems") and (not isXmasQ or _bqOn("useItems")))) and taskType == "Use Items" and v917.Item == "RoyalJelly" then
 											t70.Type = "RJ"
 										elseif taskType == "Use Items" and v917.Item ~= "RoyalJelly" then
-											if _explicitOn or ((_aqAllow("feedbees", isXmasQ, "feedBees") or _aqAllow("items", isXmasQ, "useItems")) and (not isXmasQ or (_bqAny("feedBees", "useItems") and _bqItemAllowed(v917.Item)))) then
+											if _explicitOn or (_bearOkAny("feedBees", "useItems") and _bearItemOk(v917.Item) and (_aqAllow("feedbees", isXmasQ, "feedBees") or _aqAllow("items", isXmasQ, "useItems")) and (not isXmasQ or (_bqAny("feedBees", "useItems") and _bqItemAllowed(v917.Item)))) then
 												t70.Type = "Items"
 											end
-											if (beesmasObjs or _explicitOn) and _bqOn("snowflakes") and string.find(string.lower(tostring(v917.Item or "")), "snowflake", 1, true) then
+											if (beesmasObjs or _explicitOn) and _bqOn("snowflakes") and _bearOk("snowflakes") and string.find(string.lower(tostring(v917.Item or "")), "snowflake", 1, true) then
 												extraSnowflakeTask = {
 													Type = "Snowflakes",
 													Theme = v913.Theme,
@@ -19018,32 +19166,41 @@ do
 													IsFinishing = _isFinishing,
 												}
 											end
-										elseif (_explicitOn or _aqAllow("levelbees", isXmasQ, nil)) and taskType == "Have Bees" and v917.Level then
+										elseif (_explicitOn or (_bearOk("levelBees") and _aqAllow("levelbees", isXmasQ, nil))) and taskType == "Have Bees" and v917.Level then
 											t70.Type = "Level"
-										elseif (_explicitOn or (_aqAllow("planters", isXmasQ, "planters") and (not isXmasQ or _bqOn("planters")))) and taskType == "Collect Tokens" and string.find(tagStr, "Planter", 1, true) then
+										elseif (_explicitOn or (_bearOk("planters") and _aqAllow("planters", isXmasQ, "planters") and (not isXmasQ or _bqOn("planters")))) and taskType == "Collect Tokens" and string.find(tagStr, "Planter", 1, true) then
 											t70.Type = "Planter Tokens"
-										elseif (_explicitOn or (_aqAllow("planters", isXmasQ, "planters") and (not isXmasQ or (_bqOn("planters") and _bqItemAllowed(v917.Item or tagStr))))) and taskType == "Collect Items" and v917.Source == "Planter" then
+										elseif (_explicitOn or (_bearOk("planters") and _bearItemOk(v917.Item or tagStr) and _aqAllow("planters", isXmasQ, "planters") and (not isXmasQ or (_bqOn("planters") and _bqItemAllowed(v917.Item or tagStr))))) and taskType == "Collect Items" and v917.Source == "Planter" then
 											t70.Type = "Planter Items"
-										elseif (_explicitOn or ((_aqAllow("planters", isXmasQ, "planters") or _aqAllow("nectars", isXmasQ, "nectars")) and (not isXmasQ or _bqOn("nectars")))) and taskType == "Collect Nectar" and v917.NectarType then
+										elseif (_explicitOn or (_bearOk("nectars") and (_aqAllow("planters", isXmasQ, "planters") or _aqAllow("nectars", isXmasQ, "nectars")) and (not isXmasQ or _bqOn("nectars")))) and taskType == "Collect Nectar" and v917.NectarType then
 											t70.Type = "Planter Nectar"
 										elseif beesmasObjs or _explicitOn then
 											local directKind = _matchObjKind(taskType)
 											if directKind then
-												t70.Type = directKind
+												local dkKey = _kindToTaskKey(directKind)
+												if _explicitOn or not dkKey or _bearOk(dkKey) then
+													t70.Type = directKind
+												end
 											elseif taskType == "Collect Tokens" then
 												local tokKind = _matchObjKind(tagStr)
 												if tokKind then
-													t70.Type = tokKind
+													local tkKey = _kindToTaskKey(tokKind)
+													if _explicitOn or not tkKey or _bearOk(tkKey) then
+														t70.Type = tokKind
+													end
 												else
 													local ltag = string.lower(tagStr)
 													local tokAllowed = true
-													if isXmasQ then
-														if string.find(ltag, "focus", 1, true) then tokAllowed = _bqOn("focusTokens")
-														elseif string.find(ltag, "rage", 1, true) then tokAllowed = _bqOn("rageTokens")
-														elseif string.find(ltag, "duped", 1, true) then tokAllowed = _bqOn("dupedTokens")
-														elseif string.find(ltag, "mark", 1, true) then tokAllowed = _bqOn("standMarks")
-														elseif string.find(ltag, "boost", 1, true) or string.find(ltag, "bomb", 1, true) then tokAllowed = _bqOn("boostBomb")
-														end
+													if string.find(ltag, "focus", 1, true) then tokAllowed = _bearOk("focusTokens") and (not isXmasQ or _bqOn("focusTokens"))
+													elseif string.find(ltag, "rage", 1, true) then tokAllowed = _bearOk("rageTokens") and (not isXmasQ or _bqOn("rageTokens"))
+													elseif string.find(ltag, "duped", 1, true) then tokAllowed = _bearOk("dupedTokens") and (not isXmasQ or _bqOn("dupedTokens"))
+													elseif string.find(ltag, "mark", 1, true) then tokAllowed = _bearOk("standMarks") and (not isXmasQ or _bqOn("standMarks"))
+													elseif string.find(ltag, "lob", 1, true) then tokAllowed = _bearOk("farmLobs") and (not isXmasQ or _bqOn("farmLobs"))
+													elseif string.find(ltag, "bloom", 1, true) or string.find(ltag, "petal", 1, true) then tokAllowed = _bearOk("farmBlooms") and (not isXmasQ or _bqOn("farmBlooms"))
+													elseif string.find(ltag, "anomal", 1, true) or string.find(ltag, "rune", 1, true) then tokAllowed = _bearOkAny("anomalies", "runeShards") and (not isXmasQ or _bqAny("anomalies", "runeShards"))
+													elseif string.find(ltag, "combo", 1, true) then tokAllowed = _bearOk("hiveCombos") and (not isXmasQ or _bqOn("hiveCombos"))
+													elseif string.find(ltag, "sticker", 1, true) then tokAllowed = _bearOk("stickers") and (not isXmasQ or _bqOn("stickers"))
+													elseif string.find(ltag, "boost", 1, true) or string.find(ltag, "bomb", 1, true) then tokAllowed = _bearOk("boostBomb") and (not isXmasQ or _bqOn("boostBomb"))
 													end
 													if tokAllowed and (_isGenericTokenTag(tagStr) or v917.Zone or v917.Color) then
 														t70.Type = "Token"
@@ -19051,8 +19208,8 @@ do
 												end
 											elseif taskType == "Collect Items" and v917.Source ~= "Planter" then
 												local itemStr = tostring(v917.Item or "")
-												if isXmasQ and not _bqItemAllowed(itemStr) then
-													-- disabled by mini Beesmas quest toggle
+												if not _bearItemOk(itemStr) or (isXmasQ and not _bqItemAllowed(itemStr)) then
+													-- disabled by bear/global task toggle
 												elseif string.find(string.lower(itemStr), "snowflake", 1, true) then
 													t70.Type = "Snowflakes"
 												elseif v917.Zone or v917.Color then
@@ -19061,8 +19218,11 @@ do
 											elseif taskType == "Have Total" then
 												local htKind = _matchObjKind(tagStr)
 												if htKind then
-													t70.Type = htKind
-												elseif string.find(string.lower(tagStr), "duped", 1, true) and t18.corruptedfield and (not isXmasQ or _bqOn("dupedTokens")) then
+													local hkKey = _kindToTaskKey(htKind)
+													if _explicitOn or not hkKey or _bearOk(hkKey) then
+														t70.Type = htKind
+													end
+												elseif string.find(string.lower(tagStr), "duped", 1, true) and t18.corruptedfield and _bearOk("dupedTokens") and (not isXmasQ or _bqOn("dupedTokens")) then
 													t70.Type = "Duped"
 												end
 											end
@@ -65769,6 +65929,10 @@ do
 		if type(autoquest.ignorePollenFields) ~= "table" then autoquest.ignorePollenFields = {} end
 		if type(autoquest.ignorePollenList) ~= "table" then autoquest.ignorePollenList = {} end
 		if type(t12.beesmasQuests) ~= "table" then t12.beesmasQuests = {} end
+		if type(autoquest.applyAllTasks) ~= "table" then autoquest.applyAllTasks = {} end
+		if type(autoquest.bearCustomEnabled) ~= "table" then autoquest.bearCustomEnabled = {} end
+		if type(autoquest.bearCustomTasks) ~= "table" then autoquest.bearCustomTasks = {} end
+		if autoquest.robobear == nil then autoquest.robobear = false end
 
 		local t294 = {
 			"Bee Bear",
@@ -65864,7 +66028,7 @@ do
 		-- ============================================================
 		-- BLOCK 2 (LEFT): АКТИВНЫЕ КВЕСТЫ (КАРТОЧКИ + ПРИОРИТЕТЫ)
 		-- ============================================================
-		(function()
+		;(function()
 		local activeQuestsBox = v3816("Активные квесты", Quests)
 		local _activeFilter = "all" -- "all" | "active" | "priority" | "finish"
 		local _sortMode = "smart" -- "smart" | "pct" | "left" | "name"
@@ -66009,7 +66173,9 @@ do
 
 		local _qCardPool = {}
 		local _qLastSignature = ""
-		local _npcLiveIcons = {}
+		local _npcLiveIcons = {} -- [key] = {img = string, rectOffset = Vector2?, rectSize = Vector2?, color = Color3?}
+		local _npcLiveViewports = {} -- [canonName] = ViewportFrame template
+		local _npcHeadModelCache = {} -- [canonName] = Instance (Model/BasePart)
 		local _npcLiveScanAt = -10
 		local _npcIconVer = 0
 		local _npcKeywords = {
@@ -66035,6 +66201,7 @@ do
 		}
 		local function _normNpcKey(s)
 			local str = tostring(s or "")
+			str = str:gsub("%s*%(Repeat%)", "")
 			str = str:gsub("%s+%d+$", "")
 			str = str:gsub("^%s+", ""):gsub("%s+$", "")
 			return str
@@ -66064,22 +66231,98 @@ do
 			end
 			return nil
 		end
+		local function _findNpc3DModel(npcName)
+			local canon = _canonNpcName(npcName)
+			if _npcHeadModelCache[canon] and _npcHeadModelCache[canon].Parent ~= nil then
+				return _npcHeadModelCache[canon]
+			end
+			local candidates = {canon, _normNpcKey(npcName), tostring(npcName or "")}
+			local found = nil
+			pcall(function()
+				if t11 and type(t11.NPCTypes) == "table" then
+					for _, key in ipairs(candidates) do
+						local def = t11.NPCTypes[key]
+						if type(def) == "table" and def.Model and typeof(def.Model) == "Instance" then
+							found = def.Model
+							break
+						end
+					end
+					if not found then
+						local lcanon = string.lower(canon)
+						for nk, def in pairs(t11.NPCTypes) do
+							if type(def) == "table" and def.Model and string.find(string.lower(tostring(nk)), lcanon, 1, true) then
+								found = def.Model
+								break
+							end
+						end
+					end
+				end
+			end)
+			if not found then
+				pcall(function()
+					local wsNpcs = workspace:FindFirstChild("NPCs")
+					if wsNpcs then
+						for _, key in ipairs(candidates) do
+							local m = wsNpcs:FindFirstChild(key)
+							if m and (m:IsA("Model") or m:IsA("BasePart")) then
+								found = m
+								break
+							end
+						end
+						if not found then
+							local lcanon = string.lower(canon)
+							for _, ch in ipairs(wsNpcs:GetChildren()) do
+								if (ch:IsA("Model") or ch:IsA("BasePart")) and string.find(string.lower(ch.Name), lcanon, 1, true) then
+									found = ch
+									break
+								end
+							end
+						end
+					end
+				end)
+			end
+			if found then
+				_npcHeadModelCache[canon] = found
+			end
+			return found
+		end
 		local function _scanLiveNpcIcons()
 			local nowS = os.clock()
-			if (nowS - _npcLiveScanAt) < 4 then return end
+			if (nowS - _npcLiveScanAt) < 3.5 then return end
 			_npcLiveScanAt = nowS
 			local changed = false
-			local function _storeIcon(key, img)
+			local function _storeIcon(key, img, rectOffset, rectSize, imgColor)
 				local cleanImg = _validImg(img)
 				if not cleanImg or not key or key == "" then return end
+				local entry = {
+					img = cleanImg,
+					rectOffset = (typeof(rectOffset) == "Vector2") and rectOffset or Vector2.zero,
+					rectSize = (typeof(rectSize) == "Vector2") and rectSize or Vector2.zero,
+					color = (typeof(imgColor) == "Color3") and imgColor or Color3.new(1, 1, 1),
+				}
 				local ck = _canonNpcName(key)
-				if ck ~= "" and _npcLiveIcons[ck] ~= cleanImg then
-					_npcLiveIcons[ck] = cleanImg
-					changed = true
+				if ck ~= "" then
+					local prev = _npcLiveIcons[ck]
+					if not prev or prev.img ~= entry.img or prev.rectOffset ~= entry.rectOffset or prev.rectSize ~= entry.rectSize then
+						_npcLiveIcons[ck] = entry
+						changed = true
+					end
 				end
 				local lk = string.lower(_normNpcKey(key))
-				if lk ~= "" and _npcLiveIcons[lk] ~= cleanImg then
-					_npcLiveIcons[lk] = cleanImg
+				if lk ~= "" then
+					local prev = _npcLiveIcons[lk]
+					if not prev or prev.img ~= entry.img or prev.rectOffset ~= entry.rectOffset or prev.rectSize ~= entry.rectSize then
+						_npcLiveIcons[lk] = entry
+						changed = true
+					end
+				end
+			end
+			local function _storeViewport(key, vp)
+				if not key or key == "" or not vp or not vp:IsA("ViewportFrame") then return end
+				if not vp:FindFirstChildWhichIsA("Model", true) and not vp:FindFirstChildWhichIsA("BasePart", true) then return end
+				local ck = _canonNpcName(key)
+				if ck ~= "" and not _npcLiveViewports[ck] then
+					_npcLiveViewports[ck] = vp
 					changed = true
 				end
 			end
@@ -66087,43 +66330,38 @@ do
 				if t11 and type(t11.NPCTypes) == "table" then
 					for npcName, def in pairs(t11.NPCTypes) do
 						if type(def) == "table" then
-							local img = def.Icon or def.Image or def.Portrait or def.HeadImage or def.Decal or def.Thumbnail or def.Avatar
+							local img = def.Icon or def.Image or def.Portrait or def.HeadImage or def.Decal or def.Thumbnail or def.Avatar or def.QuestIcon or def.Face or def.Sticker or def.BadgeIcon
 							if img then _storeIcon(npcName, img) end
+							if def.Model and typeof(def.Model) == "Instance" then
+								_npcHeadModelCache[_canonNpcName(npcName)] = def.Model
+							end
 						end
 					end
 				end
 			end)
+			-- Also inspect ReplicatedStorage.NPCs / EggTypes for any NPC head decals
 			pcall(function()
-				local pGui = LocalPlayer and LocalPlayer:FindFirstChild("PlayerGui")
-				local sg = pGui and pGui:FindFirstChild("ScreenGui")
-				if not sg then return end
-				local function _scanQuestFrames(root)
-					if not root then return end
-					for _, desc in ipairs(root:GetDescendants()) do
-						if desc:IsA("ImageLabel") and desc.Image ~= "" then
-							local par = desc.Parent
-							if par then
-								local txt = ""
-								for _, sib in ipairs(par:GetChildren()) do
-									if sib:IsA("TextLabel") and sib.Text ~= "" then
-										txt = sib.Text
-										break
+				for _, folderName in ipairs({"NPCs", "NPCIcons", "QuestIcons", "Icons", "EggTypes"}) do
+					local f = ReplicatedStorage:FindFirstChild(folderName)
+					if f then
+						for _, ch in ipairs(f:GetChildren()) do
+							if ch:IsA("Decal") or ch:IsA("Texture") then
+								local ck = _canonNpcName(ch.Name)
+								if ck ~= "" and ch.Texture ~= "" then
+									for _, pair in ipairs(_npcKeywords) do
+										if ck == pair[2] then
+											_storeIcon(ck, ch.Texture)
+											break
+										end
 									end
 								end
-								if txt ~= "" then
-									local ck = _canonNpcName(txt)
-									if ck ~= "" and ck ~= txt then
-										_storeIcon(ck, desc.Image)
-									end
-									-- Also match title prefixes from active catalog
-									if t30 and type(t30.activeCatalog) == "table" then
-										local ltxt = string.lower(txt)
-										for _, q in ipairs(t30.activeCatalog) do
-											local qt = string.lower(tostring(q.title or ""))
-											if qt ~= "" and (ltxt == qt or string.find(ltxt, qt, 1, true) or string.find(qt, ltxt, 1, true)) then
-												_storeIcon(q.npc, desc.Image)
-												break
-											end
+							elseif ch:IsA("ImageLabel") or ch:IsA("ImageButton") then
+								local ck = _canonNpcName(ch.Name)
+								if ck ~= "" and ch.Image ~= "" then
+									for _, pair in ipairs(_npcKeywords) do
+										if ck == pair[2] then
+											_storeIcon(ck, ch.Image, ch.ImageRectOffset, ch.ImageRectSize, ch.ImageColor3)
+											break
 										end
 									end
 								end
@@ -66131,15 +66369,96 @@ do
 						end
 					end
 				end
+			end)
+			-- Scrape live Quest Menu (supports nested circular icons up to 3 levels up, spritesheets & ViewportFrames!)
+			pcall(function()
+				local pGui = LocalPlayer and LocalPlayer:FindFirstChild("PlayerGui")
+				local sg = pGui and pGui:FindFirstChild("ScreenGui")
+				if not sg then return end
+				local function _matchTextToNpc(txt)
+					if not txt or txt == "" then return nil end
+					local ltxt = string.lower(txt)
+					for _, pair in ipairs(_npcKeywords) do
+						if string.find(ltxt, pair[1], 1, true) then
+							return pair[2]
+						end
+					end
+					if t30 and type(t30.activeCatalog) == "table" then
+						for _, q in ipairs(t30.activeCatalog) do
+							local qt = string.lower(tostring(q.title or ""))
+							if qt ~= "" and (ltxt == qt or string.find(ltxt, qt, 1, true) or string.find(qt, ltxt, 1, true)) then
+								return _canonNpcName(q.npc)
+							end
+						end
+					end
+					return nil
+				end
+				local function _isQuestRowText(node)
+					if not (node:IsA("TextLabel") or node:IsA("TextButton")) then return nil end
+					if node.Text == "" or #node.Text > 90 then return nil end
+					return _matchTextToNpc(node.Text)
+				end
+				local function _scanQuestFrames(root)
+					if not root then return end
+					for _, desc in ipairs(root:GetDescendants()) do
+						local isImg = (desc:IsA("ImageLabel") or desc:IsA("ImageButton")) and desc.Image ~= ""
+						local isVp = desc:IsA("ViewportFrame")
+						if isImg or isVp then
+							-- Ignore tiny checkboxes / close icons if they match nothing
+							local matchedNpc = nil
+							local cur = desc.Parent
+							for depth = 1, 3 do
+								if not cur or cur == root then break end
+								for _, sib in ipairs(cur:GetChildren()) do
+									if sib ~= desc then
+										local hit = _isQuestRowText(sib)
+										if hit then
+											matchedNpc = hit
+											break
+										end
+										if sib:IsA("Frame") or sib:IsA("GuiObject") then
+											for _, sub in ipairs(sib:GetChildren()) do
+												local hit2 = _isQuestRowText(sub)
+												if hit2 then
+													matchedNpc = hit2
+													break
+												end
+											end
+										end
+									end
+									if matchedNpc then break end
+								end
+								if matchedNpc then break end
+								cur = cur.Parent
+							end
+							if matchedNpc then
+								if isImg then
+									-- Prefer square/portrait images (skip wide banners or tiny ticks)
+									local sz = desc.AbsoluteSize
+									if sz.X == 0 or (sz.X >= 16 and sz.Y >= 16 and math.max(sz.X, sz.Y) / math.max(1, math.min(sz.X, sz.Y)) <= 1.6) then
+										_storeIcon(matchedNpc, desc.Image, desc.ImageRectOffset, desc.ImageRectSize, desc.ImageColor3)
+									end
+								elseif isVp then
+									_storeViewport(matchedNpc, desc)
+								end
+							end
+						end
+					end
+				end
 				local menus = sg:FindFirstChild("Menus")
 				local children = menus and menus:FindFirstChild("Children")
-				local qMenu = children and (children:FindFirstChild("Quests") or children:FindFirstChild("QuestMenu"))
-				_scanQuestFrames(qMenu)
+				if children then
+					for _, ch in ipairs(children:GetChildren()) do
+						local nm = string.lower(ch.Name)
+						if string.find(nm, "quest", 1, true) then
+							_scanQuestFrames(ch)
+						end
+					end
+				end
 				local pinned = sg:FindFirstChild("PinnedQuests") or sg:FindFirstChild("QuestTracker")
 				_scanQuestFrames(pinned)
-				-- Also inspect any pinned quest header frames directly under ScreenGui
 				for _, ch in ipairs(sg:GetChildren()) do
-					if ch:IsA("Frame") and ch.Visible then
+					if ch:IsA("Frame") or ch:IsA("ScrollingFrame") then
 						local nm = string.lower(ch.Name)
 						if string.find(nm, "quest", 1, true) or string.find(nm, "pin", 1, true) then
 							_scanQuestFrames(ch)
@@ -66151,25 +66470,125 @@ do
 				_npcIconVer += 1
 			end
 		end
-		local function _resolveNpcIcon(npcName, questTitle)
+		local function _resolveNpcIconEntry(npcName, questTitle)
 			local raw = tostring(npcName or "")
 			local base = _normNpcKey(raw)
 			local canon = _canonNpcName(raw)
 			local titleCanon = _canonNpcName(questTitle)
-			-- 1) Live portraits scraped from Quest Menu / NPCTypes
 			local live = _npcLiveIcons[canon] or _npcLiveIcons[string.lower(base)] or _npcLiveIcons[titleCanon]
-			if live and live ~= "" then
+			if live and live.img and live.img ~= "" then
 				return live
 			end
-			-- 2) Exact / base-name / canonical lookup in _G.AtlasBoostIcons (fixes "Gummy Bear 2", etc.)
-			if _G.AtlasBoostIcons then
-				local mapped = _G.AtlasBoostIcons[raw] or _G.AtlasBoostIcons[base] or _G.AtlasBoostIcons[canon] or _G.AtlasBoostIcons[titleCanon]
+			return nil
+		end
+		local function _resolveNpcIcon(npcName, questTitle)
+			local live = _resolveNpcIconEntry(npcName, questTitle)
+			if live then return live.img end
+			-- Fallback only for verified bear morph portraits (skip generic item icons)
+			local canon = _canonNpcName(npcName)
+			local morphOk = {
+				["Black Bear"] = true, ["Brown Bear"] = true, ["Mother Bear"] = true,
+				["Panda Bear"] = true, ["Polar Bear"] = true, ["Science Bear"] = true,
+				["Gummy Bear"] = true, ["Stick Bug"] = true,
+			}
+			if morphOk[canon] and _G.AtlasBoostIcons then
+				local mapped = _G.AtlasBoostIcons[canon]
 				local clean = _validImg(mapped)
-				if clean then
-					return clean
-				end
+				if clean then return clean end
 			end
 			return ""
+		end
+		local function _mountNpcHeadViewport(parent, source, size, isCircle)
+			if not source then return false end
+			local ok = pcall(function()
+				local vp = instanceNew("ViewportFrame")
+				vp.Size = UDim2.new(1, -2, 1, -2)
+				vp.Position = UDim2.fromOffset(1, 1)
+				vp.BackgroundTransparency = 1
+				vp.Ambient = Color3.fromRGB(220, 224, 232)
+				vp.LightColor = Color3.fromRGB(255, 250, 240)
+				vp.LightDirection = Vector3.new(-0.4, -0.5, -1)
+				vp.BorderSizePixel = 0
+				if isCircle then
+					local vc = instanceNew("UICorner")
+					vc.CornerRadius = UDim.new(1, 0)
+					vc.Parent = vp
+				else
+					local vc = instanceNew("UICorner")
+					vc.CornerRadius = UDim.new(0, 5)
+					vc.Parent = vp
+				end
+				local world = instanceNew("WorldModel")
+				world.Parent = vp
+				local clone = nil
+				if source:IsA("ViewportFrame") then
+					local innerModel = source:FindFirstChildWhichIsA("Model", true)
+					if innerModel and innerModel.Archivable then
+						clone = innerModel:Clone()
+					end
+					if clone then
+						clone.Parent = world
+						if source.CurrentCamera then
+							local cam = instanceNew("Camera")
+							cam.CFrame = source.CurrentCamera.CFrame
+							cam.FieldOfView = source.CurrentCamera.FieldOfView
+							cam.Parent = vp
+							vp.CurrentCamera = cam
+							vp.Parent = parent
+							return
+						end
+					end
+				end
+				if not clone and source.Archivable then
+					local m = instanceNew("Model")
+					local c = source:Clone()
+					for _, d in ipairs(c:GetDescendants()) do
+						if d:IsA("LuaSourceContainer") or d:IsA("ParticleEmitter") or d:IsA("Trail") or d:IsA("Beam") or d:IsA("Light") or d:IsA("BillboardGui") or d:IsA("SurfaceGui") or d:IsA("Sound") then
+							d:Destroy()
+						end
+					end
+					c.Parent = m
+					clone = m
+				end
+				if not clone then
+					vp:Destroy()
+					error("no clone")
+				end
+				if not clone:FindFirstChildWhichIsA("BasePart", true) then
+					vp:Destroy()
+					error("no parts")
+				end
+				clone.Parent = world
+				-- Focus camera straight onto the NPC's Head (or upper face region)
+				local head = clone:FindFirstChild("Head", true)
+				if not (head and head:IsA("BasePart")) then
+					head = clone:FindFirstChild("Face", true)
+					if head and not head:IsA("BasePart") then head = nil end
+				end
+				local focusPos, focusSize, lookDir
+				if head and head:IsA("BasePart") then
+					focusPos = head.Position
+					focusSize = math.max(head.Size.X, head.Size.Y, head.Size.Z)
+					lookDir = head.CFrame.LookVector
+				else
+					local piv, bnd = clone:GetBoundingBox()
+					focusPos = piv.Position + Vector3.new(0, bnd.Y * 0.24, 0)
+					focusSize = math.max(bnd.X, bnd.Z, bnd.Y * 0.45)
+					lookDir = piv.LookVector
+				end
+				if lookDir.Magnitude < 0.05 then lookDir = Vector3.new(0, 0, -1) end
+				lookDir = Vector3.new(lookDir.X, 0, lookDir.Z)
+				if lookDir.Magnitude < 0.05 then lookDir = Vector3.new(0, 0, -1) else lookDir = lookDir.Unit end
+				local cam = instanceNew("Camera")
+				cam.FieldOfView = 38
+				local dist = math.max(focusSize * 1.95, 2.2)
+				local camPos = focusPos + lookDir * dist + Vector3.new(0, focusSize * 0.12, 0)
+				cam.CFrame = CFrame.lookAt(camPos, focusPos)
+				cam.Parent = vp
+				vp.CurrentCamera = cam
+				vp.Parent = parent
+			end)
+			return ok
 		end
 
 		local function _npcMonogram(name)
@@ -66194,8 +66613,79 @@ do
 			if string.find(ls, "mother", 1, true) then return Color3.fromRGB(196, 148, 96) end
 			if string.find(ls, "dapper", 1, true) then return Color3.fromRGB(124, 178, 108) end
 			if string.find(ls, "onett", 1, true) then return Color3.fromRGB(204, 168, 82) end
+			if string.find(ls, "stick", 1, true) then return Color3.fromRGB(132, 194, 58) end
+			if string.find(ls, "robo", 1, true) then return Color3.fromRGB(108, 212, 126) end
+			if string.find(ls, "honey", 1, true) then return Color3.fromRGB(242, 198, 52) end
+			if string.find(ls, "bee bear", 1, true) then return Color3.fromRGB(238, 174, 72) end
 			return Color3.fromRGB(98, 88, 156)
 		end
+
+		local function _mountNpcAvatar(badge, npcName, questTitle, isCircle)
+			for _, ch in ipairs(badge:GetChildren()) do
+				if ch:IsA("ImageLabel") or ch:IsA("ViewportFrame") or ch:IsA("TextLabel") then
+					ch:Destroy()
+				end
+			end
+			local canon = _canonNpcName(npcName)
+			local liveEntry = _resolveNpcIconEntry(npcName, questTitle)
+			if liveEntry then
+				badge.BackgroundColor3 = Color3.fromRGB(24, 24, 38)
+				badge.BackgroundTransparency = 0.1
+				local ico = instanceNew("ImageLabel")
+				ico.Size = UDim2.new(1, -2, 1, -2)
+				ico.Position = UDim2.fromOffset(1, 1)
+				ico.BackgroundTransparency = 1
+				ico.ScaleType = Enum.ScaleType.Fit
+				ico.Image = liveEntry.img
+				ico.ImageRectOffset = liveEntry.rectOffset
+				ico.ImageRectSize = liveEntry.rectSize
+				ico.ImageColor3 = liveEntry.color
+				ico.Parent = badge
+				local ic = instanceNew("UICorner")
+				ic.CornerRadius = isCircle and UDim.new(1, 0) or UDim.new(0, 5)
+				ic.Parent = ico
+				return
+			end
+			local liveVp = _npcLiveViewports[canon]
+			if liveVp and _mountNpcHeadViewport(badge, liveVp, badge.AbsoluteSize.X, isCircle) then
+				badge.BackgroundColor3 = Color3.fromRGB(22, 26, 38)
+				badge.BackgroundTransparency = 0.08
+				return
+			end
+			local model3d = _findNpc3DModel(npcName)
+			if model3d and _mountNpcHeadViewport(badge, model3d, badge.AbsoluteSize.X, isCircle) then
+				badge.BackgroundColor3 = Color3.fromRGB(22, 26, 38)
+				badge.BackgroundTransparency = 0.08
+				return
+			end
+			local fallbackIco = _resolveNpcIcon(npcName, questTitle)
+			if fallbackIco ~= "" then
+				badge.BackgroundColor3 = Color3.fromRGB(26, 26, 40)
+				badge.BackgroundTransparency = 0.15
+				local ico = instanceNew("ImageLabel")
+				ico.Size = UDim2.new(1, -2, 1, -2)
+				ico.Position = UDim2.fromOffset(1, 1)
+				ico.BackgroundTransparency = 1
+				ico.ScaleType = Enum.ScaleType.Fit
+				ico.Image = fallbackIco
+				ico.Parent = badge
+				local ic = instanceNew("UICorner")
+				ic.CornerRadius = isCircle and UDim.new(1, 0) or UDim.new(0, 5)
+				ic.Parent = ico
+				return
+			end
+			local mono = instanceNew("TextLabel")
+			mono.Size = UDim2.fromScale(1, 1)
+			mono.BackgroundTransparency = 1
+			mono.Font = Enum.Font.GothamBold
+			mono.TextSize = 10
+			mono.TextColor3 = Color3.fromRGB(244, 246, 255)
+			mono.Text = _npcMonogram(npcName)
+			mono.Parent = badge
+		end
+		_G._AtlasScanNpcIcons = _scanLiveNpcIcons
+		_G._AtlasMountNpcAvatar = _mountNpcAvatar
+		_G._AtlasNpcAccentColor = _npcAccentColor
 
 		local function _syncFilterBtns()
 			local defs = {
@@ -66422,38 +66912,15 @@ do
 				npcBadge.Parent = hdr
 				do
 					local bc = instanceNew("UICorner")
-					bc.CornerRadius = UDim.new(0, 6)
+					bc.CornerRadius = UDim.new(1, 0)
 					bc.Parent = npcBadge
 					local bs = instanceNew("UIStroke")
 					bs.Color = _npcAccentColor(q.npc, q.theme)
-					bs.Transparency = 0.45
-					bs.Thickness = 1
+					bs.Transparency = 0.25
+					bs.Thickness = 1.5
 					bs.Parent = npcBadge
 				end
-				local npcIco = _resolveNpcIcon(q.npc, q.title)
-				if npcIco ~= "" then
-					npcBadge.BackgroundColor3 = Color3.fromRGB(26, 26, 40)
-					npcBadge.BackgroundTransparency = 0.15
-					local ico = instanceNew("ImageLabel")
-					ico.Size = UDim2.new(1, -2, 1, -2)
-					ico.Position = UDim2.fromOffset(1, 1)
-					ico.BackgroundTransparency = 1
-					ico.ScaleType = Enum.ScaleType.Fit
-					ico.Image = npcIco
-					ico.Parent = npcBadge
-					local ic = instanceNew("UICorner")
-					ic.CornerRadius = UDim.new(0, 5)
-					ic.Parent = ico
-				else
-					local mono = instanceNew("TextLabel")
-					mono.Size = UDim2.fromScale(1, 1)
-					mono.BackgroundTransparency = 1
-					mono.Font = Enum.Font.GothamBold
-					mono.TextSize = 10
-					mono.TextColor3 = Color3.fromRGB(244, 246, 255)
-					mono.Text = _npcMonogram(q.npc)
-					mono.Parent = npcBadge
-				end
+				_mountNpcAvatar(npcBadge, q.npc, q.title, true)
 
 				local tLbl = instanceNew("TextLabel")
 				tLbl.Size = UDim2.new(1, -104, 0, 15)
@@ -67105,155 +67572,198 @@ do
 		t5.ToggleFolder(feedSettings, false)
 
 		-- ============================================================
-		-- BLOCK 6 & 7 (RIGHT): КВЕСТОДАТЕЛИ (ОСНОВНЫЕ И ПОВТОРЯЕМЫЕ)
+		-- BLOCK 3 (RIGHT): FULL FARM QUEST MENU (ПО МАКЕТУ)
+		--   [Раздвижной список медведей с головами из Quest Menu]
+		--   [Apply to All Bears]  |  [Custom for Bear (из Apply)]
+		--   [Весь список возможных заданий (все категории)]
 		-- ============================================================
-		local function v4606(p726)
-			t3.quests()
-			if p726 and not autoquest.enabled then
-				t5.ToggleSwitch(quests.enabled, true)
+		;(function()
+		local _fullTaskCatalog = {
+			{
+				id = "core_farm",
+				cat = "Базовые: Сбор и токены",
+				rare = false,
+				open = true,
+				accent = Color3.fromRGB(142, 162, 224),
+				items = {
+					{k = "farmPollen",  label = "Pollen & Honey", aq = {"pollen"}, sync = {"collectHoney"}},
+					{k = "collectGoo",  label = "Goo",            aq = {"goo"}},
+					{k = "focusTokens", label = "Focus"},
+					{k = "rageTokens",  label = "Rage",           aq = {"ragetokens"}},
+					{k = "boostBomb",   label = "Boost / Bomb"},
+					{k = "mobs",        label = "Mobs",           aq = {"mobs"}},
+					{k = "toys",        label = "Toys",           aq = {"toys"}},
+					{k = "memoryMatch", label = "Memory Match",   aq = {"memorymatch"}},
+				}
+			},
+			{
+				id = "core_bees",
+				cat = "Базовые: Пчёлы и крафт",
+				rare = false,
+				open = true,
+				accent = Color3.fromRGB(142, 162, 224),
+				items = {
+					{k = "useItems",    label = "Use Items",      aq = {"items"}},
+					{k = "craftItems",  label = "Craft",          aq = {"craft"}},
+					{k = "feedBees",    label = "Feed Bees",      aq = {"feedbees"}},
+					{k = "levelBees",   label = "Level Bees",     aq = {"levelbees"}},
+					{k = "royalJelly",  label = "Royal Jelly",    aq = {"rj"}},
+					{k = "useTools",    label = "Use Tools",      aq = {"tools"}},
+				}
+			},
+			{
+				id = "rare_field",
+				cat = "Редкие: Полевые механики",
+				rare = true,
+				open = true,
+				accent = Color3.fromRGB(132, 198, 255),
+				items = {
+					{k = "farmBlooms",  label = "Blooms / Petals", aq = {"petals", "nearblooms"}},
+					{k = "farmLobs",    label = "Lobs (Catch/Bounce)"},
+					{k = "farmPuffs",   label = "Puffshrooms",     aq = {"puffshrooms"}},
+					{k = "sprouts",     label = "Sprouts"},
+					{k = "balloons",    label = "Balloons"},
+					{k = "standMarks",  label = "Marks"},
+					{k = "clouds",      label = "Clouds"},
+					{k = "bubbles",     label = "Bubbles"},
+					{k = "flames",      label = "Flames"},
+					{k = "leaves",      label = "Leaves"},
+					{k = "coconuts",    label = "Coconuts"},
+					{k = "fireflies",   label = "Fireflies / Sparkles"},
+					{k = "meteors",     label = "Meteors / Stars"},
+					{k = "dupedTokens", label = "Duped Ability",   aq = {"dupedtokens"}},
+				}
+			},
+			{
+				id = "rare_runes",
+				cat = "Редкие: Руны, аномалии и комбо",
+				rare = true,
+				open = true,
+				accent = Color3.fromRGB(255, 198, 96),
+				items = {
+					{k = "hiveCombos",  label = "Hive Combos"},
+					{k = "anomalies",   label = "Runes & Anomalies"},
+					{k = "runeShards",  label = "Rune Shards"},
+					{k = "slotSwapper", label = "Slot-Swapper"},
+				}
+			},
+			{
+				id = "rare_wax",
+				cat = "Редкие: Воски, плантеры и нектар",
+				rare = true,
+				open = true,
+				accent = Color3.fromRGB(108, 228, 174),
+				items = {
+					{k = "planters",     label = "Planters",      aq = {"planters"}},
+					{k = "nectars",      label = "Nectars",       aq = {"nectars"}},
+					{k = "nectarShower", label = "Nectar Shower"},
+					{k = "softWax",      label = "Soft Wax"},
+					{k = "hardWax",      label = "Hard Wax"},
+					{k = "swirledWax",   label = "Swirled Wax"},
+					{k = "causticWax",   label = "Caustic Wax"},
+					{k = "debugWax",     label = "Debug Wax"},
+					{k = "turpentine",   label = "Turpentine"},
+				}
+			},
+			{
+				id = "rare_stickers",
+				cat = "Редкие: Стикеры и ресурсы",
+				rare = true,
+				open = true,
+				accent = Color3.fromRGB(244, 146, 214),
+				items = {
+					{k = "stickers",     label = "Stickers"},
+					{k = "stickerStack", label = "Sticker Stack"},
+					{k = "shareBeans",   label = "Share Beans",   aq = {"sharebeans"}},
+					{k = "windShrine",   label = "Wind Shrine",   aq = {"windshrine"}},
+				}
+			},
+			{
+				id = "rare_combat",
+				cat = "Редкие: Боссы и испытания",
+				rare = true,
+				open = true,
+				accent = Color3.fromRGB(255, 134, 122),
+				items = {
+					{k = "bosses",      label = "Bosses",         aq = {"mobs"}},
+					{k = "ants",        label = "Ant Challenge",  aq = {"ants"}},
+					{k = "stickBug",    label = "Stick Bug",      aq = {"stickbug"}},
+					{k = "rbc",         label = "Robo Bear (RBC)"},
+					{k = "drivesCogs",  label = "Drives & Cogs"},
+					{k = "retroSwarm",  label = "Retro Swarm"},
+				}
+			},
+			{
+				id = "rare_beesmas",
+				cat = "Редкие: Beesmas (ивент)",
+				rare = true,
+				open = true,
+				accent = Color3.fromRGB(142, 224, 255),
+				items = {
+					{k = "snowflakes",  label = "Snowflakes"},
+					{k = "snowbear",    label = "Snowbear",       bm = "snowbear"},
+					{k = "roboParty",   label = "Robo Party",     bm = "roboparty"},
+					{k = "winterMM",    label = "Winter MM",      bm = "wintermm"},
+					{k = "gingerbread", label = "Gingerbread"},
+				}
+			},
+		}
+		local _bqDefList = {}
+		for _, grp in ipairs(_fullTaskCatalog) do
+			for _, def in ipairs(grp.items) do
+				table.insert(_bqDefList, def)
 			end
 		end
-		local mainQuestToggles = v3816("Основные квестодатели", rightCol)
-		if Value3 then
-			quests.beebear = v3818("Auto Bee Bear", mainQuestToggles, v4606, autoquest, "beebear")
-			quests.gummybear = v3818("Auto Gummy Bear", mainQuestToggles, v4606, autoquest, "gummybear")
-			quests.stickbug = v3818("Auto Stick Bug", mainQuestToggles, v4606, autoquest, "stickbug")
-		end
-		for _, v in ipairs({
-				{"Auto Black Bear", "blackbear"},
-				{"Auto Mother Bear", "motherbear"},
-				{"Auto Panda Bear", "pandabear"},
-				{"Auto Science Bear", "sciencebear"},
-				{"Auto Dapper Bear", "dapperbear"},
-				{"Auto Onett", "onett"},
-				{"Auto Spirit Bear", "spiritbear"}
-			}) do
-			local v4610 = v[2]
-			quests[v4610] = v3818(v[1], mainQuestToggles, v4606, autoquest, v4610)
-		end
-		if v98 then
-			local mGrid = instanceNew("UIGridLayout")
-			mGrid.CellSize = UDim2.new(0.5, -3, 0, 22)
-			mGrid.CellPadding = UDim2.fromOffset(4, 3)
-			mGrid.SortOrder = Enum.SortOrder.LayoutOrder
-			local oldL = mainQuestToggles.Box:FindFirstChildOfClass("UIListLayout")
-			if oldL then oldL:Destroy() end
-			mGrid.Parent = mainQuestToggles.Box
-		end
-		t5.ToggleFolder(mainQuestToggles, false)
-
-		local repeatableQuestToggles = v3816("Повторяемые квестодатели", rightCol)
-		for _, v in ipairs({
-				{"Auto Black Bear", "blackbear2"},
-				{"Auto Brown Bear", "brownbear"},
-				{"Auto Bucko Bee", "buckobee"},
-				{"Auto Riley Bee", "rileybee"},
-				{"Auto Honey Bee", "honeybee"},
-				{"Auto Polar Bear", "polarbear"}
-			}) do
-			local v4614 = v[2]
-			quests[v4614] = v3818(v[1], repeatableQuestToggles, v4606, autoquest, v4614)
-		end
-		if v98 then
-			local rGrid = instanceNew("UIGridLayout")
-			rGrid.CellSize = UDim2.new(0.5, -3, 0, 22)
-			rGrid.CellPadding = UDim2.fromOffset(4, 3)
-			rGrid.SortOrder = Enum.SortOrder.LayoutOrder
-			local oldRL = repeatableQuestToggles.Box:FindFirstChildOfClass("UIListLayout")
-			if oldRL then oldRL:Destroy() end
-			rGrid.Parent = repeatableQuestToggles.Box
-		end
-		t5.ToggleFolder(repeatableQuestToggles, false)
-
-		-- ============================================================
-		-- BLOCK 8 (RIGHT): BEESMAS КВЕСТЫ
-		-- ============================================================
-		local _bqDefList = {
-			{k = "farmPollen",    label = "Pollen & Honey", aq = {"pollen"}, sync = {"collectHoney"}},
-			{k = "collectGoo",    label = "Goo",            aq = {"goo"}},
-			{k = "snowflakes",    label = "Snowflakes"},
-			{k = "farmPuffs",     label = "Puffs",          aq = {"puffshrooms"}},
-			{k = "farmLobs",      label = "Lobs",           aq = {"petals", "nearblooms"}},
-			{k = "sprouts",       label = "Sprouts"},
-			{k = "balloons",      label = "Balloons"},
-			{k = "standMarks",    label = "Marks"},
-			{k = "clouds",        label = "Clouds"},
-			{k = "bubbles",       label = "Bubbles"},
-			{k = "flames",        label = "Flames"},
-			{k = "leaves",        label = "Leaves"},
-			{k = "coconuts",      label = "Coconuts"},
-			{k = "fireflies",     label = "Fireflies"},
-			{k = "meteors",       label = "Meteors"},
-			{k = "softWax",       label = "Soft Wax"},
-			{k = "hardWax",       label = "Hard Wax"},
-			{k = "swirledWax",    label = "Swirled Wax"},
-			{k = "causticWax",    label = "Caustic Wax"},
-			{k = "planters",      label = "Planters",       aq = {"planters"}},
-			{k = "nectars",       label = "Nectars",        aq = {"nectars"}},
-			{k = "useItems",      label = "Use Items",      aq = {"items"}},
-			{k = "craftItems",    label = "Craft",          aq = {"craft"}},
-			{k = "feedBees",      label = "Feed Bees",      aq = {"feedbees"}},
-			{k = "shareBeans",    label = "Share Beans",    aq = {"sharebeans"}},
-			{k = "stickers",      label = "Stickers"},
-			{k = "focusTokens",   label = "Focus"},
-			{k = "rageTokens",    label = "Rage",           aq = {"ragetokens"}},
-			{k = "dupedTokens",   label = "Duped",          aq = {"dupedtokens"}},
-			{k = "boostBomb",     label = "Boost / Bomb"},
-			{k = "rbc",           label = "RBC"},
-			{k = "stickBug",      label = "Stick Bug",      aq = {"stickbug"}},
-			{k = "ants",          label = "Ants",           aq = {"ants"}},
-			{k = "snowbear",      label = "Snowbear",       bm = "snowbear"},
-			{k = "roboParty",     label = "Robo Party",     bm = "roboparty"},
-			{k = "mobs",          label = "Mobs",           aq = {"mobs"}},
-			{k = "bosses",        label = "Bosses",         aq = {"mobs"}},
-			{k = "memoryMatch",   label = "Memory Match",   aq = {"memorymatch"}},
-			{k = "winterMM",      label = "Winter MM",      bm = "wintermm"},
-			{k = "toys",          label = "Toys",           aq = {"toys"}},
-			{k = "windShrine",    label = "Wind Shrine",    aq = {"windshrine"}},
-		}
 		for _, def in ipairs(_bqDefList) do
 			if t12.beesmasQuests[def.k] == nil then
 				t12.beesmasQuests[def.k] = true
 			end
+			if autoquest.applyAllTasks[def.k] == nil then
+				autoquest.applyAllTasks[def.k] = (t12.beesmasQuests[def.k] ~= false)
+			end
 			if def.sync then
 				for _, sk in ipairs(def.sync) do
-					t12.beesmasQuests[sk] = t12.beesmasQuests[def.k]
+					t12.beesmasQuests[sk] = autoquest.applyAllTasks[def.k]
 				end
 			end
 		end
 		_G._AtlasBeesmasQuestEnabled = function(key)
+			if type(autoquest.applyAllTasks) == "table" and autoquest.applyAllTasks[key] ~= nil then
+				return autoquest.applyAllTasks[key] == true
+			end
 			if type(t12.beesmasQuests) ~= "table" then return true end
 			return t12.beesmasQuests[key] ~= false
 		end
-		local beesmasQuestBox = v3816("Beesmas квесты", rightCol)
-		quests.prioritizeFarmQuest = v3818("Prioritize Farm Quest (ignore enabled quests)", beesmasQuestBox, function()
-			if _G._AtlasApplyQuestPriority then pcall(_G._AtlasApplyQuestPriority) end
-			if t3.quests then pcall(t3.quests) end
-		end, autoquest, "prioritizeFarmQuest", {
-			Tooltip = "Farms quests above regular Auto Farm & Snowflakes,\nbut below bosses, rare, events, sprouts, puffs, mobs & planters.\nIgnores individual quest/bear enable toggles (keeps Ignore Pollen)."
-		})
-		quests.smartBeesmasAuto = v3818("Smart Auto-Distribute (from quests)", beesmasQuestBox, function()
-			if t3.quests then pcall(t3.quests) end
-		end, autoquest, "smartBeesmasAuto", {
-			Tooltip = "Automatically picks quest sub-functions based only on\nyour currently uncompleted Beesmas quest tasks\n(e.g. boosts Soft Wax pickup while farming Puffshrooms)."
-		})
-		local _bqDetectedLbl = v3814("Detected: Scanning...", beesmasQuestBox)
-		local _lastBqLblTs = 0
-		_G._AtlasSyncSmartBqUI = function(labels)
-			local nowT = os.clock()
-			if (nowT - _lastBqLblTs) < 1.2 then return end
-			_lastBqLblTs = nowT
-			if _bqDetectedLbl and _bqDetectedLbl.Parent then
-				if type(labels) == "table" and #labels > 0 then
-					_bqDetectedLbl.Text = "Active tasks: " .. table.concat(labels, ", ")
-				else
-					_bqDetectedLbl.Text = "Active tasks: None"
-				end
+
+		local _bearCatalog = {
+			{key = "Spirit Bear",          npc = "Spirit Bear",  field = "spiritbear",  tag = "Main"},
+			{key = "Gummy Bear",           npc = "Gummy Bear",   field = "gummybear",   tag = "Xmas", xmas = true},
+			{key = "Stick Bug",            npc = "Stick Bug",    field = "stickbug",    tag = "Xmas", xmas = true},
+			{key = "Robo Bear",            npc = "Robo Bear",    field = "robobear",    tag = "Xmas", xmas = true},
+			{key = "Bee Bear",             npc = "Bee Bear",     field = "beebear",     tag = "Xmas", xmas = true},
+			{key = "Honey Bee",            npc = "Honey Bee",    field = "honeybee",    tag = "Rep"},
+			{key = "Bucko Bee",            npc = "Bucko Bee",    field = "buckobee",    tag = "Rep"},
+			{key = "Riley Bee",            npc = "Riley Bee",    field = "rileybee",    tag = "Rep"},
+			{key = "Polar Bear",           npc = "Polar Bear",   field = "polarbear",   tag = "Rep"},
+			{key = "Brown Bear",           npc = "Brown Bear",   field = "brownbear",   tag = "Rep"},
+			{key = "Dapper Bear",          npc = "Dapper Bear",  field = "dapperbear",  tag = "Main"},
+			{key = "Black Bear",           npc = "Black Bear",   field = "blackbear",   tag = "Main"},
+			{key = "Black Bear (Repeat)",  npc = "Black Bear",   field = "blackbear2",  tag = "Rep"},
+			{key = "Mother Bear",          npc = "Mother Bear",  field = "motherbear",  tag = "Main"},
+			{key = "Panda Bear",           npc = "Panda Bear",   field = "pandabear",   tag = "Main"},
+			{key = "Science Bear",         npc = "Science Bear", field = "sciencebear", tag = "Main"},
+			{key = "Onett",                npc = "Onett",        field = "onett",       tag = "Main"},
+		}
+		local function _getBearDef(key)
+			for _, bd in ipairs(_bearCatalog) do
+				if bd.key == key then return bd end
 			end
+			return _bearCatalog[1]
 		end
-		t8._bqSwitches = {}
-		local function _applyBqDef(def, on)
+
+		local function _applyGlobalTaskDef(def, on)
 			local val = on and true or false
+			autoquest.applyAllTasks[def.k] = val
 			t12.beesmasQuests[def.k] = val
 			if def.sync then
 				for _, sk in ipairs(def.sync) do
@@ -67277,22 +67787,448 @@ do
 				if t8.farming and t8.farming.snowflakes then pcall(t5.ToggleSwitch, t8.farming.snowflakes, false, true) end
 			end
 		end
-		if Value3 then
-			if autoquest.beesmasobjs == nil then
-				autoquest.beesmasobjs = true
+
+		local _ensureBearCustomCopy = function(bKey)
+			if type(autoquest.bearCustomTasks[bKey]) ~= "table" then
+				local copy = {}
+				for _, def in ipairs(_bqDefList) do
+					copy[def.k] = (autoquest.applyAllTasks[def.k] ~= false)
+				end
+				autoquest.bearCustomTasks[bKey] = copy
 			end
-			quests.xmas = v3818("Do Xmas Quests", beesmasQuestBox, t3.quests, autoquest, "xmas")
-			quests.xmasprio = v3818("Prioritise Xmas Quests", beesmasQuestBox, t3.quests, autoquest, "xmasprio")
-			quests.xmasall = v3818("Include All Bears Xmas Quests", beesmasQuestBox, t3.quests, autoquest, "xmasall", {
+			return autoquest.bearCustomTasks[bKey]
+		end
+
+		local fullQuestBox = v3816("Full Farm Quest", rightCol)
+		-- Quick master switches
+		quests.prioritizeFarmQuest = v3818("Prioritize Farm Quest (ignore enabled quests)", fullQuestBox, function()
+			if _G._AtlasApplyQuestPriority then pcall(_G._AtlasApplyQuestPriority) end
+			if t3.quests then pcall(t3.quests) end
+		end, autoquest, "prioritizeFarmQuest", {
+			Tooltip = "Farms quests above regular Auto Farm & Snowflakes,\nbut below bosses, rare, events, sprouts, puffs, mobs & planters.\nIgnores individual bear enable toggles (keeps Ignore Pollen)."
+		})
+		quests.smartBeesmasAuto = v3818("Smart Auto-Distribute (from quests)", fullQuestBox, function()
+			if t3.quests then pcall(t3.quests) end
+		end, autoquest, "smartBeesmasAuto", {
+			Tooltip = "Automatically picks quest sub-functions based only on\nyour currently uncompleted Beesmas quest tasks."
+		})
+		if Value3 then
+			if autoquest.beesmasobjs == nil then autoquest.beesmasobjs = true end
+			quests.xmas = v3818("Do Xmas Quests", fullQuestBox, t3.quests, autoquest, "xmas")
+			quests.xmasprio = v3818("Prioritise Xmas Quests", fullQuestBox, t3.quests, autoquest, "xmasprio")
+			quests.xmasall = v3818("Include All Bears Xmas Quests", fullQuestBox, t3.quests, autoquest, "xmasall", {
 				Tooltip = "Farms Xmas/Beesmas quests from all bears & NPCs\nwithout enabling their regular non-Beesmas quests."
 			})
-			quests.beesmasobjs = v3818("Farm All Beesmas Objectives", beesmasQuestBox, t3.quests, autoquest, "beesmasobjs", {
+			quests.beesmasobjs = v3818("Farm All Beesmas Objectives", fullQuestBox, t3.quests, autoquest, "beesmasobjs", {
 				Tooltip = "Auto-farms Snowflakes, Bubbles, Flames, Leaves,\nCoconuts, Clouds, Balloons, Snowbear, Stick Bug,\nRobo Party, Beesmas toys, Fireflies & falling stars."
 			})
-			v3817("Enable ALL Beesmas Farming", beesmasQuestBox, function()
+		end
+		local _bqDetectedLbl = v3814("Active tasks: Scanning...", fullQuestBox)
+		local _lastBqLblTs = 0
+		_G._AtlasSyncSmartBqUI = function(labels)
+			local nowT = os.clock()
+			if (nowT - _lastBqLblTs) < 1.2 then return end
+			_lastBqLblTs = nowT
+			if _bqDetectedLbl and _bqDetectedLbl.Parent then
+				if type(labels) == "table" and #labels > 0 then
+					_bqDetectedLbl.Text = "Active tasks: " .. table.concat(labels, ", ")
+				else
+					_bqDetectedLbl.Text = "Active tasks: None"
+				end
+			end
+		end
+
+		-- ============================================================
+		-- ZONE 1: РАЗДВИЖНОЙ СПИСОК МЕДВЕДЕЙ (с головами из Quest Menu)
+		-- ============================================================
+		local _selectedBearKey = _bearCatalog[1].key
+		local _bearListOpen = false
+		local _editScope = "all" -- "all" | "custom"
+
+		local _bearPanel = instanceNew("Frame")
+		_bearPanel.Size = UDim2.new(1, -2, 0, 0)
+		_bearPanel.AutomaticSize = Enum.AutomaticSize.Y
+		_bearPanel.BackgroundColor3 = Color3.fromRGB(18, 19, 30)
+		_bearPanel.BorderSizePixel = 0
+		_bearPanel.Parent = fullQuestBox.Box
+		do
+			local pc = instanceNew("UICorner"); pc.CornerRadius = UDim.new(0, 7); pc.Parent = _bearPanel
+			local ps = instanceNew("UIStroke"); ps.Color = Color3.fromRGB(88, 84, 134); ps.Transparency = 0.45; ps.Thickness = 1; ps.Parent = _bearPanel
+			local pl = instanceNew("UIListLayout"); pl.SortOrder = Enum.SortOrder.LayoutOrder; pl.Padding = UDim.new(0, 4); pl.Parent = _bearPanel
+			local pp = instanceNew("UIPadding"); pp.PaddingTop = UDim.new(0, 4); pp.PaddingBottom = UDim.new(0, 4); pp.PaddingLeft = UDim.new(0, 5); pp.PaddingRight = UDim.new(0, 5); pp.Parent = _bearPanel
+		end
+
+		local _bearHdr = instanceNew("TextButton")
+		_bearHdr.Size = UDim2.new(1, 0, 0, 34)
+		_bearHdr.BackgroundColor3 = Color3.fromRGB(26, 28, 44)
+		_bearHdr.BorderSizePixel = 0
+		_bearHdr.Text = ""
+		_bearHdr.AutoButtonColor = true
+		_bearHdr.LayoutOrder = 1
+		_bearHdr.Parent = _bearPanel
+		do
+			local hc = instanceNew("UICorner"); hc.CornerRadius = UDim.new(0, 6); hc.Parent = _bearHdr
+		end
+		local _selAvatar = instanceNew("Frame")
+		_selAvatar.Size = UDim2.fromOffset(26, 26)
+		_selAvatar.Position = UDim2.new(0, 5, 0.5, -13)
+		_selAvatar.BorderSizePixel = 0
+		_selAvatar.Parent = _bearHdr
+		local _selAvatarStroke
+		do
+			local sc = instanceNew("UICorner"); sc.CornerRadius = UDim.new(1, 0); sc.Parent = _selAvatar
+			_selAvatarStroke = instanceNew("UIStroke"); _selAvatarStroke.Thickness = 1.5; _selAvatarStroke.Transparency = 0.2; _selAvatarStroke.Parent = _selAvatar
+		end
+		local _selBearTitle = instanceNew("TextLabel")
+		_selBearTitle.Size = UDim2.new(1, -120, 0, 15)
+		_selBearTitle.Position = UDim2.fromOffset(38, 3)
+		_selBearTitle.BackgroundTransparency = 1
+		_selBearTitle.Font = Enum.Font.GothamBold
+		_selBearTitle.TextSize = 11
+		_selBearTitle.TextXAlignment = Enum.TextXAlignment.Left
+		_selBearTitle.TextTruncate = Enum.TextTruncate.AtEnd
+		_selBearTitle.TextColor3 = Color3.fromRGB(244, 246, 255)
+		_selBearTitle.Parent = _bearHdr
+		local _selBearSub = instanceNew("TextLabel")
+		_selBearSub.Size = UDim2.new(1, -120, 0, 12)
+		_selBearSub.Position = UDim2.fromOffset(38, 18)
+		_selBearSub.BackgroundTransparency = 1
+		_selBearSub.Font = Enum.Font.Gotham
+		_selBearSub.TextSize = 9
+		_selBearSub.TextXAlignment = Enum.TextXAlignment.Left
+		_selBearSub.TextColor3 = Color3.fromRGB(154, 162, 194)
+		_selBearSub.Parent = _bearHdr
+		local _selBearEnPill = instanceNew("TextButton")
+		_selBearEnPill.Size = UDim2.fromOffset(48, 20)
+		_selBearEnPill.Position = UDim2.new(1, -72, 0.5, -10)
+		_selBearEnPill.BorderSizePixel = 0
+		_selBearEnPill.Font = Enum.Font.GothamBold
+		_selBearEnPill.TextSize = 9
+		_selBearEnPill.Parent = _bearHdr
+		local _selBearEnStroke
+		do
+			local ec = instanceNew("UICorner"); ec.CornerRadius = UDim.new(0, 5); ec.Parent = _selBearEnPill
+			_selBearEnStroke = instanceNew("UIStroke"); _selBearEnStroke.Thickness = 1; _selBearEnStroke.Transparency = 0.3; _selBearEnStroke.Parent = _selBearEnPill
+		end
+		local _bearChev = instanceNew("TextLabel")
+		_bearChev.Size = UDim2.fromOffset(18, 18)
+		_bearChev.Position = UDim2.new(1, -20, 0.5, -9)
+		_bearChev.BackgroundTransparency = 1
+		_bearChev.Font = Enum.Font.GothamBold
+		_bearChev.TextSize = 11
+		_bearChev.TextColor3 = Color3.fromRGB(186, 190, 224)
+		_bearChev.Text = "v"
+		_bearChev.Parent = _bearHdr
+
+		local _bearScroll = instanceNew("ScrollingFrame")
+		_bearScroll.Size = UDim2.new(1, 0, 0, 196)
+		_bearScroll.BackgroundColor3 = Color3.fromRGB(14, 15, 24)
+		_bearScroll.BorderSizePixel = 0
+		_bearScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+		_bearScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+		_bearScroll.ScrollBarThickness = 4
+		_bearScroll.ScrollBarImageColor3 = Color3.fromRGB(118, 108, 178)
+		_bearScroll.ScrollingDirection = Enum.ScrollingDirection.Y
+		_bearScroll.Visible = false
+		_bearScroll.LayoutOrder = 2
+		_bearScroll.Parent = _bearPanel
+		do
+			local sc = instanceNew("UICorner"); sc.CornerRadius = UDim.new(0, 6); sc.Parent = _bearScroll
+			local sl = instanceNew("UIListLayout"); sl.SortOrder = Enum.SortOrder.LayoutOrder; sl.Padding = UDim.new(0, 3); sl.Parent = _bearScroll
+			local sp = instanceNew("UIPadding"); sp.PaddingTop = UDim.new(0, 3); sp.PaddingBottom = UDim.new(0, 3); sp.PaddingLeft = UDim.new(0, 3); sp.PaddingRight = UDim.new(0, 6); sp.Parent = _bearScroll
+		end
+
+		-- ============================================================
+		-- ZONE 2: [APPLY TO ALL BEARS] | [CUSTOM FOR BEAR]
+		-- ============================================================
+		local _modeRow = instanceNew("Frame")
+		_modeRow.Size = UDim2.new(1, -2, 0, 42)
+		_modeRow.BackgroundTransparency = 1
+		_modeRow.Parent = fullQuestBox.Box
+		do
+			local ml = instanceNew("UIListLayout")
+			ml.FillDirection = Enum.FillDirection.Horizontal
+			ml.SortOrder = Enum.SortOrder.LayoutOrder
+			ml.Padding = UDim.new(0, 5)
+			ml.Parent = _modeRow
+		end
+
+		local _btnModeAll = instanceNew("TextButton")
+		_btnModeAll.Size = UDim2.new(0.5, -3, 1, 0)
+		_btnModeAll.BorderSizePixel = 0
+		_btnModeAll.AutoButtonColor = true
+		_btnModeAll.Text = ""
+		_btnModeAll.LayoutOrder = 1
+		_btnModeAll.Parent = _modeRow
+		local _btnModeAllStroke
+		do
+			local mc = instanceNew("UICorner"); mc.CornerRadius = UDim.new(0, 7); mc.Parent = _btnModeAll
+			_btnModeAllStroke = instanceNew("UIStroke"); _btnModeAllStroke.Thickness = 1.5; _btnModeAllStroke.Parent = _btnModeAll
+		end
+		local _lblAllTitle = instanceNew("TextLabel")
+		_lblAllTitle.Size = UDim2.new(1, -10, 0, 16)
+		_lblAllTitle.Position = UDim2.fromOffset(6, 4)
+		_lblAllTitle.BackgroundTransparency = 1
+		_lblAllTitle.Font = Enum.Font.GothamBold
+		_lblAllTitle.TextSize = 10
+		_lblAllTitle.TextColor3 = Color3.fromRGB(246, 248, 255)
+		_lblAllTitle.Text = "Apply to All Bears"
+		_lblAllTitle.Parent = _btnModeAll
+		local _lblAllSub = instanceNew("TextLabel")
+		_lblAllSub.Size = UDim2.new(1, -10, 0, 14)
+		_lblAllSub.Position = UDim2.fromOffset(6, 21)
+		_lblAllSub.BackgroundTransparency = 1
+		_lblAllSub.Font = Enum.Font.Gotham
+		_lblAllSub.TextSize = 8
+		_lblAllSub.TextColor3 = Color3.fromRGB(196, 198, 232)
+		_lblAllSub.Text = "Общий шаблон задач"
+		_lblAllSub.Parent = _btnModeAll
+
+		local _btnModeCustom = instanceNew("TextButton")
+		_btnModeCustom.Size = UDim2.new(0.5, -3, 1, 0)
+		_btnModeCustom.BorderSizePixel = 0
+		_btnModeCustom.AutoButtonColor = true
+		_btnModeCustom.Text = ""
+		_btnModeCustom.LayoutOrder = 2
+		_btnModeCustom.Parent = _modeRow
+		local _btnModeCustomStroke
+		do
+			local mc = instanceNew("UICorner"); mc.CornerRadius = UDim.new(0, 7); mc.Parent = _btnModeCustom
+			_btnModeCustomStroke = instanceNew("UIStroke"); _btnModeCustomStroke.Thickness = 1.5; _btnModeCustomStroke.Parent = _btnModeCustom
+		end
+		local _lblCusTitle = instanceNew("TextLabel")
+		_lblCusTitle.Size = UDim2.new(1, -10, 0, 16)
+		_lblCusTitle.Position = UDim2.fromOffset(6, 4)
+		_lblCusTitle.BackgroundTransparency = 1
+		_lblCusTitle.Font = Enum.Font.GothamBold
+		_lblCusTitle.TextSize = 10
+		_lblCusTitle.TextTruncate = Enum.TextTruncate.AtEnd
+		_lblCusTitle.TextColor3 = Color3.fromRGB(246, 248, 255)
+		_lblCusTitle.Text = "Custom for Bear"
+		_lblCusTitle.Parent = _btnModeCustom
+		local _lblCusSub = instanceNew("TextLabel")
+		_lblCusSub.Size = UDim2.new(1, -10, 0, 14)
+		_lblCusSub.Position = UDim2.fromOffset(6, 21)
+		_lblCusSub.BackgroundTransparency = 1
+		_lblCusSub.Font = Enum.Font.Gotham
+		_lblCusSub.TextSize = 8
+		_lblCusSub.TextTruncate = Enum.TextTruncate.AtEnd
+		_lblCusSub.TextColor3 = Color3.fromRGB(168, 206, 232)
+		_lblCusSub.Text = "Из Apply + свой выбор"
+		_lblCusSub.Parent = _btnModeCustom
+
+		-- ============================================================
+		-- ZONE 3: ВЕСЬ СПИСОК ВОЗМОЖНЫХ ЗАДАНИЙ
+		-- ============================================================
+		local _tasksPanel = instanceNew("Frame")
+		_tasksPanel.Size = UDim2.new(1, -2, 0, 0)
+		_tasksPanel.AutomaticSize = Enum.AutomaticSize.Y
+		_tasksPanel.BackgroundColor3 = Color3.fromRGB(18, 19, 30)
+		_tasksPanel.BorderSizePixel = 0
+		_tasksPanel.Parent = fullQuestBox.Box
+		do
+			local tc = instanceNew("UICorner"); tc.CornerRadius = UDim.new(0, 7); tc.Parent = _tasksPanel
+			local ts = instanceNew("UIStroke"); ts.Color = Color3.fromRGB(78, 76, 118); ts.Transparency = 0.5; ts.Thickness = 1; ts.Parent = _tasksPanel
+			local tl = instanceNew("UIListLayout"); tl.SortOrder = Enum.SortOrder.LayoutOrder; tl.Padding = UDim.new(0, 5); tl.Parent = _tasksPanel
+			local tp = instanceNew("UIPadding"); tp.PaddingTop = UDim.new(0, 5); tp.PaddingBottom = UDim.new(0, 6); tp.PaddingLeft = UDim.new(0, 5); tp.PaddingRight = UDim.new(0, 5); tp.Parent = _tasksPanel
+		end
+
+		local _tasksBar = instanceNew("Frame")
+		_tasksBar.Size = UDim2.new(1, 0, 0, 22)
+		_tasksBar.BackgroundTransparency = 1
+		_tasksBar.LayoutOrder = 1
+		_tasksBar.Parent = _tasksPanel
+		do
+			local bl = instanceNew("UIListLayout")
+			bl.FillDirection = Enum.FillDirection.Horizontal
+			bl.SortOrder = Enum.SortOrder.LayoutOrder
+			bl.Padding = UDim.new(0, 3)
+			bl.Parent = _tasksBar
+		end
+		local function _mkFqBtn(parent, txt, wScale, wOff, bg, fg, strokeCol, ord)
+			local b = instanceNew("TextButton")
+			b.Size = UDim2.new(wScale, wOff, 1, 0)
+			b.BackgroundColor3 = bg
+			b.BorderSizePixel = 0
+			b.Font = Enum.Font.GothamBold
+			b.TextSize = 8
+			b.TextColor3 = fg
+			b.Text = txt
+			b.TextTruncate = Enum.TextTruncate.AtEnd
+			b.LayoutOrder = ord
+			b.Parent = parent
+			local c = instanceNew("UICorner"); c.CornerRadius = UDim.new(0, 5); c.Parent = b
+			local s = instanceNew("UIStroke"); s.Color = strokeCol; s.Transparency = 0.45; s.Thickness = 1; s.Parent = b
+			return b
+		end
+		local _btnTasksAllOn  = _mkFqBtn(_tasksBar, "Все ВКЛ",   0.23, -2, Color3.fromRGB(26, 62, 46), Color3.fromRGB(168, 248, 206), Color3.fromRGB(64, 168, 114), 1)
+		local _btnTasksAllOff = _mkFqBtn(_tasksBar, "Все ВЫКЛ",  0.23, -2, Color3.fromRGB(62, 30, 38), Color3.fromRGB(242, 174, 184), Color3.fromRGB(152, 74, 88), 2)
+		local _btnTasksAction = _mkFqBtn(_tasksBar, "Применить ко всем", 0.36, -2, Color3.fromRGB(58, 44, 112), Color3.fromRGB(232, 224, 255), Color3.fromRGB(128, 102, 222), 3)
+		local _btnTasksReset  = _mkFqBtn(_tasksBar, "Сброс",     0.18, -2, Color3.fromRGB(32, 34, 52), Color3.fromRGB(196, 202, 228), Color3.fromRGB(88, 92, 134), 4)
+
+		local _scopeHint = instanceNew("TextLabel")
+		_scopeHint.Size = UDim2.new(1, 0, 0, 14)
+		_scopeHint.BackgroundTransparency = 1
+		_scopeHint.Font = Enum.Font.GothamMedium
+		_scopeHint.TextSize = 9
+		_scopeHint.TextXAlignment = Enum.TextXAlignment.Left
+		_scopeHint.TextTruncate = Enum.TextTruncate.AtEnd
+		_scopeHint.TextColor3 = Color3.fromRGB(172, 178, 214)
+		_scopeHint.LayoutOrder = 2
+		_scopeHint.Parent = _tasksPanel
+
+		local _taskBtns = {}
+		local _catViews = {}
+		local _catOpen = {}
+		t8._bqSwitches = {}
+		local _orderSeq = 3
+		for _, grp in ipairs(_fullTaskCatalog) do
+			local gRef = grp
+			local gId = gRef.id or gRef.cat
+			_catOpen[gId] = (gRef.open ~= false)
+			local acc = gRef.accent or Color3.fromRGB(154, 168, 218)
+
+			local catCard = instanceNew("Frame")
+			catCard.Size = UDim2.new(1, 0, 0, 0)
+			catCard.AutomaticSize = Enum.AutomaticSize.Y
+			catCard.BackgroundColor3 = gRef.rare and Color3.fromRGB(22, 22, 36) or Color3.fromRGB(20, 22, 32)
+			catCard.BorderSizePixel = 0
+			catCard.LayoutOrder = _orderSeq
+			_orderSeq += 1
+			catCard.Parent = _tasksPanel
+			do
+				local cc = instanceNew("UICorner"); cc.CornerRadius = UDim.new(0, 6); cc.Parent = catCard
+				local cs = instanceNew("UIStroke"); cs.Color = acc; cs.Transparency = gRef.rare and 0.55 or 0.78; cs.Thickness = 1; cs.Parent = catCard
+				local cl = instanceNew("UIListLayout"); cl.SortOrder = Enum.SortOrder.LayoutOrder; cl.Padding = UDim.new(0, 3); cl.Parent = catCard
+				local cp = instanceNew("UIPadding"); cp.PaddingTop = UDim.new(0, 3); cp.PaddingBottom = UDim.new(0, 4); cp.PaddingLeft = UDim.new(0, 4); cp.PaddingRight = UDim.new(0, 4); cp.Parent = catCard
+			end
+
+			local hdrBtn = instanceNew("TextButton")
+			hdrBtn.Size = UDim2.new(1, 0, 0, 20)
+			hdrBtn.BackgroundColor3 = gRef.rare and Color3.fromRGB(30, 30, 48) or Color3.fromRGB(26, 28, 42)
+			hdrBtn.BorderSizePixel = 0
+			hdrBtn.Text = ""
+			hdrBtn.AutoButtonColor = true
+			hdrBtn.LayoutOrder = 1
+			hdrBtn.Parent = catCard
+			do
+				local hc = instanceNew("UICorner"); hc.CornerRadius = UDim.new(0, 4); hc.Parent = hdrBtn
+			end
+
+			local stripe = instanceNew("Frame")
+			stripe.Size = UDim2.new(0, 3, 1, -6)
+			stripe.Position = UDim2.fromOffset(4, 3)
+			stripe.BackgroundColor3 = acc
+			stripe.BorderSizePixel = 0
+			stripe.Parent = hdrBtn
+			do
+				local sc = instanceNew("UICorner"); sc.CornerRadius = UDim.new(1, 0); sc.Parent = stripe
+			end
+
+			local hdrLbl = instanceNew("TextLabel")
+			hdrLbl.Size = UDim2.new(1, -68, 1, 0)
+			hdrLbl.Position = UDim2.fromOffset(11, 0)
+			hdrLbl.BackgroundTransparency = 1
+			hdrLbl.Font = Enum.Font.GothamBold
+			hdrLbl.TextSize = 9
+			hdrLbl.TextXAlignment = Enum.TextXAlignment.Left
+			hdrLbl.TextTruncate = Enum.TextTruncate.AtEnd
+			hdrLbl.TextColor3 = acc
+			hdrLbl.Text = gRef.cat
+			hdrLbl.Parent = hdrBtn
+
+			local cntLbl = instanceNew("TextLabel")
+			cntLbl.Size = UDim2.fromOffset(36, 14)
+			cntLbl.Position = UDim2.new(1, -54, 0.5, -7)
+			cntLbl.BackgroundColor3 = Color3.fromRGB(16, 18, 28)
+			cntLbl.BorderSizePixel = 0
+			cntLbl.Font = Enum.Font.GothamBold
+			cntLbl.TextSize = 8
+			cntLbl.TextColor3 = Color3.fromRGB(214, 224, 248)
+			cntLbl.Text = "0/0"
+			cntLbl.Parent = hdrBtn
+			do
+				local cnc = instanceNew("UICorner"); cnc.CornerRadius = UDim.new(0, 4); cnc.Parent = cntLbl
+			end
+
+			local chevLbl = instanceNew("TextLabel")
+			chevLbl.Size = UDim2.fromOffset(14, 14)
+			chevLbl.Position = UDim2.new(1, -16, 0.5, -7)
+			chevLbl.BackgroundTransparency = 1
+			chevLbl.Font = Enum.Font.GothamBold
+			chevLbl.TextSize = 9
+			chevLbl.TextColor3 = acc
+			chevLbl.Text = _catOpen[gId] and "^" or "v"
+			chevLbl.Parent = hdrBtn
+
+			local grid = instanceNew("Frame")
+			grid.Size = UDim2.new(1, 0, 0, 0)
+			grid.AutomaticSize = Enum.AutomaticSize.Y
+			grid.BackgroundTransparency = 1
+			grid.Visible = _catOpen[gId]
+			grid.LayoutOrder = 2
+			grid.Parent = catCard
+			local gl = instanceNew("UIGridLayout")
+			gl.CellSize = UDim2.new(0.5, -2, 0, 22)
+			gl.CellPadding = UDim2.fromOffset(4, 3)
+			gl.SortOrder = Enum.SortOrder.LayoutOrder
+			gl.Parent = grid
+
+			table.insert(_catViews, {id = gId, grp = gRef, grid = grid, cnt = cntLbl, chev = chevLbl})
+
+			hdrBtn.Activated:Connect(function()
+				_catOpen[gId] = not _catOpen[gId]
+				grid.Visible = _catOpen[gId]
+				chevLbl.Text = _catOpen[gId] and "^" or "v"
+				if fullQuestBox.Open and t5.RefreshFolder then
+					task.defer(pcall, t5.RefreshFolder, fullQuestBox)
+				end
+			end)
+
+			for idx, def in ipairs(gRef.items) do
+				local dRef = def
+				local btn = instanceNew("TextButton")
+				btn.BorderSizePixel = 0
+				btn.AutoButtonColor = true
+				btn.Font = Enum.Font.GothamBold
+				btn.TextSize = 9
+				btn.TextXAlignment = Enum.TextXAlignment.Left
+				btn.TextTruncate = Enum.TextTruncate.AtEnd
+				btn.LayoutOrder = idx
+				btn.Parent = grid
+				local bc = instanceNew("UICorner"); bc.CornerRadius = UDim.new(0, 5); bc.Parent = btn
+				local bs = instanceNew("UIStroke"); bs.Thickness = 1; bs.Parent = btn
+				local bp = instanceNew("UIPadding"); bp.PaddingLeft = UDim.new(0, 20); bp.PaddingRight = UDim.new(0, 5); bp.Parent = btn
+				local dot = instanceNew("Frame")
+				dot.Size = UDim2.fromOffset(9, 9)
+				dot.Position = UDim2.new(0, -13, 0.5, -4)
+				dot.BorderSizePixel = 0
+				dot.Parent = btn
+				local dc = instanceNew("UICorner"); dc.CornerRadius = UDim.new(1, 0); dc.Parent = dot
+				btn.Text = dRef.label
+				_taskBtns[dRef.k] = {btn = btn, stroke = bs, dot = dot, def = dRef}
+
+				btn.Activated:Connect(function()
+					if _editScope == "all" then
+						local nextVal = not (autoquest.applyAllTasks[dRef.k] ~= false)
+						_applyGlobalTaskDef(dRef, nextVal)
+					else
+						local cMap = _ensureBearCustomCopy(_selectedBearKey)
+						autoquest.bearCustomEnabled[_selectedBearKey] = true
+						cMap[dRef.k] = not (cMap[dRef.k] == true)
+					end
+					if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) end
+					if t3.quests then pcall(t3.quests) end
+					if _G._AtlasSyncFullQuestMenuUI then pcall(_G._AtlasSyncFullQuestMenuUI) end
+				end)
+			end
+		end
+
+		if Value3 then
+			v3817("Enable ALL Beesmas Farming", fullQuestBox, function()
 				local qKeys = {
 					"enabled", "xmas", "xmasprio", "xmasall", "beesmasobjs",
-					"beebear", "gummybear", "stickbug", "honeybee",
+					"beebear", "gummybear", "stickbug", "robobear", "honeybee",
 					"pollen", "goo", "mobs", "ants", "ragetokens", "dupedtokens",
 					"puffshrooms", "petals", "nearblooms", "memorymatch",
 					"sharebeans", "toys", "tools", "planters", "craft", "claimall"
@@ -67302,8 +68238,7 @@ do
 					if quests[qk] then pcall(t5.ToggleSwitch, quests[qk], true) end
 				end
 				for _, def in ipairs(_bqDefList) do
-					_applyBqDef(def, true)
-					if t8._bqSwitches[def.k] then pcall(t5.ToggleSwitch, t8._bqSwitches[def.k], true, true) end
+					_applyGlobalTaskDef(def, true)
 				end
 				if t12.beesmas then
 					local bKeys = {
@@ -67328,35 +68263,257 @@ do
 				if t3.snowbear then pcall(t3.snowbear) end
 				if t3.roboparty then pcall(t3.roboparty) end
 				if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) end
-				if t6 and t6.status then t6.status(true, "Beesmas: ALL quest farming functions enabled") end
+				if _G._AtlasSyncFullQuestMenuUI then pcall(_G._AtlasSyncFullQuestMenuUI) end
 				if u43 then u43("Beesmas Farming", "Enabled ALL Beesmas quest objectives, bears, toys, Snowbear, Robo Party & Stick Bug.") end
 			end)
 		end
-		v3817("All On", beesmasQuestBox, function()
-			for _, def in ipairs(_bqDefList) do
-				_applyBqDef(def, true)
-				if t8._bqSwitches[def.k] then pcall(t5.ToggleSwitch, t8._bqSwitches[def.k], true, true) end
+
+		local _bearRows = {}
+		local function _syncFullQuestMenuUI()
+			if _G._AtlasScanNpcIcons then pcall(_G._AtlasScanNpcIcons) end
+			local selDef = _getBearDef(_selectedBearKey)
+			local isCustomSel = (autoquest.bearCustomEnabled[selDef.key] == true)
+			local bearOn = (autoquest[selDef.field] == true)
+			local acc = _G._AtlasNpcAccentColor and _G._AtlasNpcAccentColor(selDef.npc, selDef.xmas and "Xmas" or nil) or Color3.fromRGB(112, 102, 198)
+			_selAvatarStroke.Color = acc
+			if _G._AtlasMountNpcAvatar then
+				pcall(_G._AtlasMountNpcAvatar, _selAvatar, selDef.npc, selDef.key, true)
 			end
-			if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) end
-			if t3.quests then pcall(t3.quests) end
-		end)
-		v3817("All Off", beesmasQuestBox, function()
-			for _, def in ipairs(_bqDefList) do
-				_applyBqDef(def, false)
-				if t8._bqSwitches[def.k] then pcall(t5.ToggleSwitch, t8._bqSwitches[def.k], false, true) end
+			_selBearTitle.Text = selDef.key
+			_selBearSub.Text = (selDef.tag == "Xmas" and "Beesmas" or (selDef.tag == "Rep" and "Повторяемый" or "Основной"))
+				.. " • " .. (isCustomSel and "КАСТОМ" or "из Apply to All")
+			_selBearEnPill.Text = bearOn and "ВКЛ" or "ВЫКЛ"
+			_selBearEnPill.BackgroundColor3 = bearOn and Color3.fromRGB(30, 96, 66) or Color3.fromRGB(64, 30, 38)
+			_selBearEnPill.TextColor3 = bearOn and Color3.fromRGB(218, 255, 232) or Color3.fromRGB(238, 174, 184)
+			_selBearEnStroke.Color = bearOn and Color3.fromRGB(72, 196, 134) or Color3.fromRGB(152, 74, 88)
+			_bearChev.Text = _bearListOpen and "^" or "v"
+			_bearScroll.Visible = _bearListOpen
+
+			for _, r in ipairs(_bearRows) do
+				local bd = r.def
+				local sel = (bd.key == _selectedBearKey)
+				local rCus = (autoquest.bearCustomEnabled[bd.key] == true)
+				local rOn = (autoquest[bd.field] == true)
+				r.row.BackgroundColor3 = sel and Color3.fromRGB(44, 40, 74) or Color3.fromRGB(22, 24, 38)
+				r.stroke.Color = sel and Color3.fromRGB(148, 124, 246) or Color3.fromRGB(62, 60, 92)
+				r.stroke.Transparency = sel and 0.15 or 0.65
+				r.modeBadge.Text = rCus and "КАСТОМ" or "ALL"
+				r.modeBadge.BackgroundColor3 = rCus and Color3.fromRGB(28, 78, 118) or Color3.fromRGB(38, 38, 60)
+				r.modeBadge.TextColor3 = rCus and Color3.fromRGB(178, 230, 255) or Color3.fromRGB(168, 174, 204)
+				r.enBtn.Text = rOn and "ВКЛ" or "ВЫКЛ"
+				r.enBtn.BackgroundColor3 = rOn and Color3.fromRGB(28, 92, 62) or Color3.fromRGB(58, 28, 36)
+				r.enBtn.TextColor3 = rOn and Color3.fromRGB(214, 255, 228) or Color3.fromRGB(228, 166, 176)
+				if _bearListOpen and _G._AtlasMountNpcAvatar then
+					pcall(_G._AtlasMountNpcAvatar, r.avatar, bd.npc, bd.key, true)
+				end
 			end
-			if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) end
-			if t3.quests then pcall(t3.quests) end
-		end)
-		for _, def in ipairs(_bqDefList) do
-			local dRef = def
-			t8._bqSwitches[dRef.k] = v3818(dRef.label, beesmasQuestBox, function(on)
-				_applyBqDef(dRef, on)
-				if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) end
-				if t3.quests then pcall(t3.quests) end
-			end, t12.beesmasQuests, dRef.k)
+
+			local isAllScope = (_editScope == "all")
+			_btnModeAll.BackgroundColor3 = isAllScope and Color3.fromRGB(66, 48, 126) or Color3.fromRGB(24, 25, 40)
+			_btnModeAllStroke.Color = isAllScope and Color3.fromRGB(154, 126, 252) or Color3.fromRGB(68, 66, 102)
+			_btnModeAllStroke.Transparency = isAllScope and 0.1 or 0.55
+
+			_btnModeCustom.BackgroundColor3 = (not isAllScope) and Color3.fromRGB(24, 72, 112) or Color3.fromRGB(24, 25, 40)
+			_btnModeCustomStroke.Color = (not isAllScope) and Color3.fromRGB(88, 186, 248) or Color3.fromRGB(68, 66, 102)
+			_btnModeCustomStroke.Transparency = (not isAllScope) and 0.1 or 0.55
+			_lblCusTitle.Text = "Custom: " .. selDef.key
+			_lblCusSub.Text = isCustomSel and "Активен свой список" or "Нажмите — копия из All"
+
+			if isAllScope then
+				_scopeHint.Text = "  Редактирование: ОБЩИЙ шаблон (для всех медведей без кастома)"
+				_scopeHint.TextColor3 = Color3.fromRGB(192, 172, 255)
+				_btnTasksAction.Text = "Применить ко всем"
+				_btnTasksReset.Text = "Сброс All"
+			else
+				_scopeHint.Text = "  Редактирование: " .. selDef.key .. (isCustomSel and " (КАСТОМ)" or " (копия из Apply)")
+				_scopeHint.TextColor3 = Color3.fromRGB(132, 214, 255)
+				_btnTasksAction.Text = "Коп. из Apply All"
+				_btnTasksReset.Text = "В общий"
+			end
+
+			local activeMap = isAllScope and autoquest.applyAllTasks or (type(autoquest.bearCustomTasks[selDef.key]) == "table" and autoquest.bearCustomTasks[selDef.key] or autoquest.applyAllTasks)
+			for _, tb in pairs(_taskBtns) do
+				local on = (activeMap[tb.def.k] ~= false)
+				tb.btn.BackgroundColor3 = on and (isAllScope and Color3.fromRGB(40, 36, 78) or Color3.fromRGB(22, 56, 82)) or Color3.fromRGB(22, 22, 34)
+				tb.btn.TextColor3 = on and Color3.fromRGB(242, 246, 255) or Color3.fromRGB(124, 128, 152)
+				tb.stroke.Color = on and (isAllScope and Color3.fromRGB(126, 108, 224) or Color3.fromRGB(78, 174, 236)) or Color3.fromRGB(56, 56, 82)
+				tb.stroke.Transparency = on and 0.25 or 0.65
+				tb.dot.BackgroundColor3 = on and Color3.fromRGB(78, 228, 154) or Color3.fromRGB(92, 62, 74)
+			end
+			for _, cv in ipairs(_catViews) do
+				local onCnt, totalCnt = 0, #cv.grp.items
+				for _, def in ipairs(cv.grp.items) do
+					if activeMap[def.k] ~= false then onCnt += 1 end
+				end
+				cv.cnt.Text = tostring(onCnt) .. "/" .. tostring(totalCnt)
+				cv.grid.Visible = _catOpen[cv.id]
+				cv.chev.Text = _catOpen[cv.id] and "^" or "v"
+			end
+			if fullQuestBox.Open and t5.RefreshFolder then
+				task.defer(pcall, t5.RefreshFolder, fullQuestBox)
+			end
 		end
-		t5.ToggleFolder(beesmasQuestBox, false)
+		_G._AtlasSyncFullQuestMenuUI = _syncFullQuestMenuUI
+
+		for i, bd in ipairs(_bearCatalog) do
+			if not bd.xmas or Value3 then
+				local bDef = bd
+				local row = instanceNew("TextButton")
+				row.Size = UDim2.new(1, 0, 0, 32)
+				row.BorderSizePixel = 0
+				row.AutoButtonColor = true
+				row.Text = ""
+				row.LayoutOrder = i
+				row.Parent = _bearScroll
+				local rc = instanceNew("UICorner"); rc.CornerRadius = UDim.new(0, 6); rc.Parent = row
+				local rs = instanceNew("UIStroke"); rs.Thickness = 1; rs.Parent = row
+
+				local av = instanceNew("Frame")
+				av.Size = UDim2.fromOffset(24, 24)
+				av.Position = UDim2.new(0, 4, 0.5, -12)
+				av.BorderSizePixel = 0
+				av.Parent = row
+				local avc = instanceNew("UICorner"); avc.CornerRadius = UDim.new(1, 0); avc.Parent = av
+				local avs = instanceNew("UIStroke")
+				avs.Color = _G._AtlasNpcAccentColor and _G._AtlasNpcAccentColor(bDef.npc, bDef.xmas and "Xmas" or nil) or Color3.fromRGB(112, 102, 198)
+				avs.Thickness = 1.5
+				avs.Transparency = 0.25
+				avs.Parent = av
+
+				local nm = instanceNew("TextLabel")
+				nm.Size = UDim2.new(1, -128, 1, 0)
+				nm.Position = UDim2.fromOffset(34, 0)
+				nm.BackgroundTransparency = 1
+				nm.Font = Enum.Font.GothamBold
+				nm.TextSize = 10
+				nm.TextXAlignment = Enum.TextXAlignment.Left
+				nm.TextTruncate = Enum.TextTruncate.AtEnd
+				nm.TextColor3 = Color3.fromRGB(238, 242, 255)
+				nm.Text = bDef.key
+				nm.Parent = row
+
+				local mBdg = instanceNew("TextLabel")
+				mBdg.Size = UDim2.fromOffset(44, 16)
+				mBdg.Position = UDim2.new(1, -92, 0.5, -8)
+				mBdg.BorderSizePixel = 0
+				mBdg.Font = Enum.Font.GothamBold
+				mBdg.TextSize = 8
+				mBdg.Parent = row
+				local mbc = instanceNew("UICorner"); mbc.CornerRadius = UDim.new(0, 4); mbc.Parent = mBdg
+
+				local enB = instanceNew("TextButton")
+				enB.Size = UDim2.fromOffset(40, 18)
+				enB.Position = UDim2.new(1, -44, 0.5, -9)
+				enB.BorderSizePixel = 0
+				enB.Font = Enum.Font.GothamBold
+				enB.TextSize = 8
+				enB.Parent = row
+				local ec = instanceNew("UICorner"); ec.CornerRadius = UDim.new(0, 4); ec.Parent = enB
+
+				row.Activated:Connect(function()
+					_selectedBearKey = bDef.key
+					_syncFullQuestMenuUI()
+				end)
+				enB.Activated:Connect(function()
+					autoquest[bDef.field] = not (autoquest[bDef.field] == true)
+					if autoquest[bDef.field] and not autoquest.enabled then
+						t5.ToggleSwitch(quests.enabled, true)
+					end
+					if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) end
+					if t3.quests then pcall(t3.quests) end
+					_syncFullQuestMenuUI()
+				end)
+
+				table.insert(_bearRows, {def = bDef, row = row, stroke = rs, avatar = av, modeBadge = mBdg, enBtn = enB})
+			end
+		end
+
+		_bearHdr.Activated:Connect(function()
+			_bearListOpen = not _bearListOpen
+			_syncFullQuestMenuUI()
+		end)
+		_selBearEnPill.Activated:Connect(function()
+			local bd = _getBearDef(_selectedBearKey)
+			autoquest[bd.field] = not (autoquest[bd.field] == true)
+			if autoquest[bd.field] and not autoquest.enabled then
+				t5.ToggleSwitch(quests.enabled, true)
+			end
+			if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) end
+			if t3.quests then pcall(t3.quests) end
+			_syncFullQuestMenuUI()
+		end)
+		_btnModeAll.Activated:Connect(function()
+			_editScope = "all"
+			_syncFullQuestMenuUI()
+		end)
+		_btnModeCustom.Activated:Connect(function()
+			_editScope = "custom"
+			_ensureBearCustomCopy(_selectedBearKey)
+			autoquest.bearCustomEnabled[_selectedBearKey] = true
+			if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) end
+			if t3.quests then pcall(t3.quests) end
+			_syncFullQuestMenuUI()
+		end)
+		_btnTasksAllOn.Activated:Connect(function()
+			if _editScope == "all" then
+				for _, def in ipairs(_bqDefList) do _applyGlobalTaskDef(def, true) end
+			else
+				local cMap = _ensureBearCustomCopy(_selectedBearKey)
+				autoquest.bearCustomEnabled[_selectedBearKey] = true
+				for _, def in ipairs(_bqDefList) do cMap[def.k] = true end
+			end
+			if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) end
+			if t3.quests then pcall(t3.quests) end
+			_syncFullQuestMenuUI()
+		end)
+		_btnTasksAllOff.Activated:Connect(function()
+			if _editScope == "all" then
+				for _, def in ipairs(_bqDefList) do _applyGlobalTaskDef(def, false) end
+			else
+				local cMap = _ensureBearCustomCopy(_selectedBearKey)
+				autoquest.bearCustomEnabled[_selectedBearKey] = true
+				for _, def in ipairs(_bqDefList) do cMap[def.k] = false end
+			end
+			if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) end
+			if t3.quests then pcall(t3.quests) end
+			_syncFullQuestMenuUI()
+		end)
+		_btnTasksAction.Activated:Connect(function()
+			if _editScope == "all" then
+				-- Push Apply to All Bears template onto all bears & clear overrides
+				autoquest.bearCustomEnabled = {}
+				autoquest.bearCustomTasks = {}
+				if u43 then u43("Full Farm Quest", "Applied global task template to ALL bears.") end
+			else
+				-- Copy fresh from Apply to All Bears into current bear's custom config
+				local copy = {}
+				for _, def in ipairs(_bqDefList) do
+					copy[def.k] = (autoquest.applyAllTasks[def.k] ~= false)
+				end
+				autoquest.bearCustomTasks[_selectedBearKey] = copy
+				autoquest.bearCustomEnabled[_selectedBearKey] = true
+			end
+			if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) end
+			if t3.quests then pcall(t3.quests) end
+			_syncFullQuestMenuUI()
+		end)
+		_btnTasksReset.Activated:Connect(function()
+			if _editScope == "all" then
+				for _, def in ipairs(_bqDefList) do _applyGlobalTaskDef(def, true) end
+			else
+				autoquest.bearCustomEnabled[_selectedBearKey] = false
+				autoquest.bearCustomTasks[_selectedBearKey] = nil
+				_editScope = "all"
+			end
+			if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) end
+			if t3.quests then pcall(t3.quests) end
+			_syncFullQuestMenuUI()
+		end)
+		t5.ToggleFolder(fullQuestBox, true)
+		task.defer(function()
+			pcall(_syncFullQuestMenuUI)
+		end)
+		end)()
 	end
 end
 do
@@ -77951,23 +79108,24 @@ if built ~= 1 then
 		t5.SetDropdown(quests.allowedplanters, autoquest.allowedplanters)
 		t5.ToggleSwitch(quests.bearpriority, autoquest.bearpriority)
 		if Value3 then
-			t5.ToggleSwitch(quests.beebear, autoquest.beebear)
-			t5.ToggleSwitch(quests.gummybear, autoquest.gummybear)
-			t5.ToggleSwitch(quests.stickbug, autoquest.stickbug)
+			if quests.beebear then t5.ToggleSwitch(quests.beebear, autoquest.beebear) end
+			if quests.gummybear then t5.ToggleSwitch(quests.gummybear, autoquest.gummybear) end
+			if quests.stickbug then t5.ToggleSwitch(quests.stickbug, autoquest.stickbug) end
 		end
-		t5.ToggleSwitch(quests.blackbear, autoquest.blackbear)
-		t5.ToggleSwitch(quests.motherbear, autoquest.motherbear)
-		t5.ToggleSwitch(quests.pandabear, autoquest.pandabear)
-		t5.ToggleSwitch(quests.sciencebear, autoquest.sciencebear)
-		t5.ToggleSwitch(quests.dapperbear, autoquest.dapperbear)
-		t5.ToggleSwitch(quests.onett, autoquest.onett)
-		t5.ToggleSwitch(quests.spiritbear, autoquest.spiritbear)
-		t5.ToggleSwitch(quests.blackbear2, autoquest.blackbear2)
-		t5.ToggleSwitch(quests.brownbear, autoquest.brownbear)
-		t5.ToggleSwitch(quests.buckobee, autoquest.buckobee)
-		t5.ToggleSwitch(quests.rileybee, autoquest.rileybee)
-		t5.ToggleSwitch(quests.honeybee, autoquest.honeybee)
-		t5.ToggleSwitch(quests.polarbear, autoquest.polarbear)
+		if quests.blackbear then t5.ToggleSwitch(quests.blackbear, autoquest.blackbear) end
+		if quests.motherbear then t5.ToggleSwitch(quests.motherbear, autoquest.motherbear) end
+		if quests.pandabear then t5.ToggleSwitch(quests.pandabear, autoquest.pandabear) end
+		if quests.sciencebear then t5.ToggleSwitch(quests.sciencebear, autoquest.sciencebear) end
+		if quests.dapperbear then t5.ToggleSwitch(quests.dapperbear, autoquest.dapperbear) end
+		if quests.onett then t5.ToggleSwitch(quests.onett, autoquest.onett) end
+		if quests.spiritbear then t5.ToggleSwitch(quests.spiritbear, autoquest.spiritbear) end
+		if quests.blackbear2 then t5.ToggleSwitch(quests.blackbear2, autoquest.blackbear2) end
+		if quests.brownbear then t5.ToggleSwitch(quests.brownbear, autoquest.brownbear) end
+		if quests.buckobee then t5.ToggleSwitch(quests.buckobee, autoquest.buckobee) end
+		if quests.rileybee then t5.ToggleSwitch(quests.rileybee, autoquest.rileybee) end
+		if quests.honeybee then t5.ToggleSwitch(quests.honeybee, autoquest.honeybee) end
+		if quests.polarbear then t5.ToggleSwitch(quests.polarbear, autoquest.polarbear) end
+		if _G._AtlasSyncFullQuestMenuUI then pcall(_G._AtlasSyncFullQuestMenuUI) end
 		t5.ToggleSwitch(quests.feedbees, autoquest.feedbees)
 		t5.ToggleSwitch(quests.levelbees, autoquest.levelbees)
 		t5.ToggleSwitch(quests.treats, autoquest.treats)
