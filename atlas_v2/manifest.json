@@ -1,0 +1,616 @@
+{
+  "name": "Atlas V2",
+  "version": "2.1.0",
+  "source": "atas2 (21).luau",
+  "output": "atlas_v2.luau",
+  "architecture": "Modular Domain-Layered Runtime (Kernel + Bootstrap + Engine + Tasks + Lifecycle + UI)",
+  "moduleCount": 35,
+  "modules": [
+    {
+      "id": "01_bootstrap.00_guard",
+      "path": "modules/01_bootstrap/00_guard.luau",
+      "domain": "bootstrap",
+      "description": "Duplicate-launch 15s guard",
+      "origLines": [
+        1,
+        2
+      ],
+      "lines": 2,
+      "bytes": 107,
+      "tasks": [],
+      "tabs": []
+    },
+    {
+      "id": "kernel.runtime",
+      "path": "kernel/runtime.luau",
+      "domain": "kernel",
+      "description": "Atlas V2 Runtime Kernel (Services, EventBus, Lifecycle, Store, Config, Scheduler, Registry)",
+      "origLines": null,
+      "lines": 407,
+      "bytes": 10174,
+      "tasks": [],
+      "tabs": []
+    },
+    {
+      "id": "01_bootstrap.01_prelude_and_core",
+      "path": "modules/01_bootstrap/01_prelude_and_core.luau",
+      "domain": "bootstrap",
+      "description": "geniter, upvalue table, _AtlasCore bridged to AtlasV2, t1 scheduler, logger, ScreenGui",
+      "origLines": [
+        3,
+        695
+      ],
+      "lines": 695,
+      "bytes": 23626,
+      "tasks": [],
+      "tabs": []
+    },
+    {
+      "id": "01_bootstrap.02_config_defaults",
+      "path": "modules/01_bootstrap/02_config_defaults.luau",
+      "domain": "bootstrap",
+      "description": "Default t12 configuration schema + AtlasV2.Config.bind",
+      "origLines": [
+        696,
+        1620
+      ],
+      "lines": 926,
+      "bytes": 23451,
+      "tasks": [],
+      "tabs": []
+    },
+    {
+      "id": "01_bootstrap.03_game_constants",
+      "path": "modules/01_bootstrap/03_game_constants.luau",
+      "domain": "bootstrap",
+      "description": "Fields, bee/item tables, quest & map helpers",
+      "origLines": [
+        1621,
+        4153
+      ],
+      "lines": 2533,
+      "bytes": 111100,
+      "tasks": [],
+      "tabs": []
+    },
+    {
+      "id": "02_engine.01_movement_m13",
+      "path": "modules/02_engine/01_movement_m13.luau",
+      "domain": "engine",
+      "description": "Atlas 1.3 movement & pathfinding engine (_M13)",
+      "origLines": [
+        4154,
+        6897
+      ],
+      "lines": 2744,
+      "bytes": 383099,
+      "tasks": [],
+      "tabs": []
+    },
+    {
+      "id": "02_engine.02_state_and_pruning",
+      "path": "modules/02_engine/02_state_and_pruning.luau",
+      "domain": "engine",
+      "description": "State stores, GC pruning, lob/meteor physics predictor & FX trackers",
+      "origLines": [
+        6898,
+        15609
+      ],
+      "lines": 8712,
+      "bytes": 310593,
+      "tasks": [],
+      "tabs": []
+    },
+    {
+      "id": "02_engine.03_combat_and_dodge",
+      "path": "modules/02_engine/03_combat_and_dodge.luau",
+      "domain": "engine",
+      "description": "Per-boss dodge profiles, flame clusterer, mob taxonomy, 16-angle steering",
+      "origLines": [
+        15610,
+        17395
+      ],
+      "lines": 1786,
+      "bytes": 84567,
+      "tasks": [],
+      "tabs": []
+    },
+    {
+      "id": "02_engine.04_hooks_and_intercepts",
+      "path": "modules/02_engine/04_hooks_and_intercepts.luau",
+      "domain": "engine",
+      "description": "Token spawn/collect hooks, QuestionBox ticket confirm, Beesmas & material helpers",
+      "origLines": [
+        17396,
+        22126
+      ],
+      "lines": 4731,
+      "bytes": 170190,
+      "tasks": [],
+      "tabs": []
+    },
+    {
+      "id": "02_engine.05_scheduler_loop",
+      "path": "modules/02_engine/05_scheduler_loop.luau",
+      "domain": "engine",
+      "description": "Main priority scheduler loop with AtlasV2.Scheduler error isolation & circuit breaker",
+      "origLines": [
+        22127,
+        22285
+      ],
+      "lines": 159,
+      "bytes": 5840,
+      "tasks": [],
+      "tabs": []
+    },
+    {
+      "id": "03_tasks.01_core_and_rbc",
+      "path": "modules/03_tasks/01_core_and_rbc.luau",
+      "domain": "tasks",
+      "description": "Core UI/status, RBC, hive, amulet, starsticker tasks",
+      "origLines": [
+        22286,
+        25695
+      ],
+      "lines": 3410,
+      "bytes": 125377,
+      "tasks": [
+        "graphstatus1",
+        "menus",
+        "rbc",
+        "hive",
+        "amulet",
+        "starsticker"
+      ],
+      "tabs": []
+    },
+    {
+      "id": "03_tasks.02_bosses_part1",
+      "path": "modules/03_tasks/02_bosses_part1.luau",
+      "domain": "tasks",
+      "description": "Crab, Tunnel Bear, King Beetle, Rare, Boosters, Mondo, Vicious, Commando",
+      "origLines": [
+        25696,
+        27169
+      ],
+      "lines": 1474,
+      "bytes": 54641,
+      "tasks": [
+        "crab",
+        "tunnelbear",
+        "kingbeetle",
+        "rare",
+        "boostersmaintain",
+        "mondo",
+        "vicious",
+        "commando"
+      ],
+      "tabs": []
+    },
+    {
+      "id": "03_tasks.03_stickbug_sb",
+      "path": "modules/03_tasks/03_stickbug_sb.luau",
+      "domain": "tasks",
+      "description": "Modular Stick Bug Challenge Engine (SB: Config/Store/Geo/Loot/Threats/Nav/Summon/Totems/FSM)",
+      "origLines": [
+        27170,
+        28985
+      ],
+      "lines": 1816,
+      "bytes": 79449,
+      "tasks": [
+        "stickbug"
+      ],
+      "tabs": []
+    },
+    {
+      "id": "03_tasks.04_events_and_world",
+      "path": "modules/03_tasks/04_events_and_world.luau",
+      "domain": "tasks",
+      "description": "Snowbear, Robo Party, Meteor Shower, Fireflies, Snowflakes, Sprouts, Puffshrooms, Interrupt, Mobs",
+      "origLines": [
+        28986,
+        33192
+      ],
+      "lines": 4207,
+      "bytes": 149928,
+      "tasks": [
+        "snowbear",
+        "roboparty",
+        "meteorshower",
+        "fireflies",
+        "snowflakes",
+        "sprouts",
+        "puffshrooms",
+        "interrupt",
+        "mobs"
+      ],
+      "tabs": []
+    },
+    {
+      "id": "03_tasks.05_progression_and_quests",
+      "path": "modules/03_tasks/05_progression_and_quests.luau",
+      "domain": "tasks",
+      "description": "Planters, Quests, Progression, Hidden Stickers, Ant Challenge, Toys, Shop, Condenser, Stacker, Wind Shrine, RBC Start",
+      "origLines": [
+        33193,
+        38769
+      ],
+      "lines": 5577,
+      "bytes": 203696,
+      "tasks": [
+        "planters",
+        "claimquests",
+        "progression",
+        "hiddenstickers",
+        "questspriority",
+        "antchallenge",
+        "toys",
+        "dappershop",
+        "nectarcondenser",
+        "stacker",
+        "windshrine",
+        "rbcstart"
+      ],
+      "tabs": []
+    },
+    {
+      "id": "03_tasks.06_field_and_farming",
+      "path": "modules/03_tasks/06_field_and_farming.luau",
+      "domain": "tasks",
+      "description": "Combo Coconut, Follow, Boosted Field, Field Winds, Guiding, Beacon, Snail, Convert, Mask, Precise, Showers, Meteors, Duped, Petals, Boost/Inspire, Lobs, Tokens, Leaves, Flower",
+      "origLines": [
+        38770,
+        44512
+      ],
+      "lines": 5743,
+      "bytes": 191567,
+      "tasks": [
+        "combococonutfield",
+        "follow",
+        "boostedfield",
+        "fieldwinds",
+        "guiding",
+        "gummybeacon",
+        "stumpsnail",
+        "planterfield",
+        "quests",
+        "badges",
+        "setfield",
+        "convert",
+        "mask",
+        "movetofield",
+        "avoidmondo",
+        "avoidsnail",
+        "avoidvicious",
+        "avoidaphid",
+        "graphstatus2",
+        "combococonut",
+        "avoidmobs",
+        "sprinklers",
+        "materials",
+        "xflame",
+        "xflamelineup",
+        "preciseavoid",
+        "precisemaintain",
+        "showers",
+        "precise",
+        "meteors",
+        "triangulate",
+        "puppyball",
+        "dupedsmiley",
+        "dupedbear",
+        "petals",
+        "inspireext",
+        "boostext",
+        "lobs",
+        "dupedtokens",
+        "coconuts",
+        "tokenlink",
+        "prioritytoken",
+        "clouds",
+        "blooms",
+        "fuzzbombs",
+        "bubbles",
+        "flames",
+        "token",
+        "leaves",
+        "flower"
+      ],
+      "tabs": []
+    },
+    {
+      "id": "04_lifecycle.01_teardown",
+      "path": "modules/04_lifecycle/01_teardown.luau",
+      "domain": "lifecycle",
+      "description": "ScreenGui.Destroying integrated with AtlasV2.Lifecycle.shutdown",
+      "origLines": [
+        44513,
+        44637
+      ],
+      "lines": 126,
+      "bytes": 3084,
+      "tasks": [],
+      "tabs": []
+    },
+    {
+      "id": "05_ui.00_framework",
+      "path": "modules/05_ui/00_framework.luau",
+      "domain": "ui",
+      "description": "Theme, primitives, widget builders (v3813..v3823), dropdown/slider/colorpicker components",
+      "origLines": [
+        44638,
+        50115
+      ],
+      "lines": 5478,
+      "bytes": 187120,
+      "tasks": [],
+      "tabs": []
+    },
+    {
+      "id": "05_ui.01_tab_home",
+      "path": "modules/05_ui/01_tab_home.luau",
+      "domain": "ui",
+      "description": "Home & Server tab",
+      "origLines": [
+        50116,
+        51224
+      ],
+      "lines": 1109,
+      "bytes": 48584,
+      "tasks": [],
+      "tabs": [
+        "Home"
+      ]
+    },
+    {
+      "id": "05_ui.02_tab_goals",
+      "path": "modules/05_ui/02_tab_goals.luau",
+      "domain": "ui",
+      "description": "Goals & Calculator tab",
+      "origLines": [
+        51225,
+        53944
+      ],
+      "lines": 2720,
+      "bytes": 103961,
+      "tasks": [],
+      "tabs": [
+        "Goals"
+      ]
+    },
+    {
+      "id": "05_ui.03_tab_session",
+      "path": "modules/05_ui/03_tab_session.luau",
+      "domain": "ui",
+      "description": "Session Info tab",
+      "origLines": [
+        53945,
+        56080
+      ],
+      "lines": 2136,
+      "bytes": 93468,
+      "tasks": [],
+      "tabs": [
+        "Session Info"
+      ]
+    },
+    {
+      "id": "05_ui.04_tab_hive",
+      "path": "modules/05_ui/04_tab_hive.luau",
+      "domain": "ui",
+      "description": "Hive Viewer, Abilities, Mutations, Level All, Rune Alerts",
+      "origLines": [
+        56081,
+        62110
+      ],
+      "lines": 6030,
+      "bytes": 244489,
+      "tasks": [],
+      "tabs": [
+        "Hive"
+      ]
+    },
+    {
+      "id": "05_ui.05_tab_farming",
+      "path": "modules/05_ui/05_tab_farming.luau",
+      "domain": "ui",
+      "description": "Farming, Smart Boost Logic, Snowflakes, Priority Loot",
+      "origLines": [
+        62111,
+        67168
+      ],
+      "lines": 5058,
+      "bytes": 223416,
+      "tasks": [],
+      "tabs": [
+        "Farming"
+      ]
+    },
+    {
+      "id": "05_ui.06_tab_combat",
+      "path": "modules/05_ui/06_tab_combat.luau",
+      "domain": "ui",
+      "description": "Combat, Bosses, Monsters, Stick Bug Challenge controls & distances",
+      "origLines": [
+        67169,
+        67716
+      ],
+      "lines": 548,
+      "bytes": 25438,
+      "tasks": [],
+      "tabs": [
+        "Combat"
+      ]
+    },
+    {
+      "id": "05_ui.07_tab_quests",
+      "path": "modules/05_ui/07_tab_quests.luau",
+      "domain": "ui",
+      "description": "Quests, Beesmas & Ignore Pollen rules",
+      "origLines": [
+        67717,
+        68204
+      ],
+      "lines": 488,
+      "bytes": 19919,
+      "tasks": [],
+      "tabs": [
+        "Quests"
+      ]
+    },
+    {
+      "id": "05_ui.08_tab_planters",
+      "path": "modules/05_ui/08_tab_planters.luau",
+      "domain": "ui",
+      "description": "Planters, Nectar Status, Cycles & Monthly Rewards",
+      "origLines": [
+        68205,
+        69953
+      ],
+      "lines": 1749,
+      "bytes": 72256,
+      "tasks": [],
+      "tabs": [
+        "Planters"
+      ]
+    },
+    {
+      "id": "05_ui.09_tab_toys",
+      "path": "modules/05_ui/09_tab_toys.luau",
+      "domain": "ui",
+      "description": "Toys, Boosters, Dispensers, Memory Match, Wind Shrine, Shiver, Stickers, Dapper, Condenser, Amulets",
+      "origLines": [
+        69954,
+        74378
+      ],
+      "lines": 4425,
+      "bytes": 156835,
+      "tasks": [],
+      "tabs": [
+        "Toys"
+      ]
+    },
+    {
+      "id": "05_ui.10_tab_rbc",
+      "path": "modules/05_ui/10_tab_rbc.luau",
+      "domain": "ui",
+      "description": "Robo Bear Challenge tab",
+      "origLines": [
+        74379,
+        75000
+      ],
+      "lines": 622,
+      "bytes": 22004,
+      "tasks": [],
+      "tabs": [
+        "RBC"
+      ]
+    },
+    {
+      "id": "05_ui.11_tab_webhook",
+      "path": "modules/05_ui/11_tab_webhook.luau",
+      "domain": "ui",
+      "description": "Webhook & Dashboard tab",
+      "origLines": [
+        75001,
+        75207
+      ],
+      "lines": 207,
+      "bytes": 7843,
+      "tasks": [],
+      "tabs": [
+        "Webhook"
+      ]
+    },
+    {
+      "id": "05_ui.12_tab_config",
+      "path": "modules/05_ui/12_tab_config.luau",
+      "domain": "ui",
+      "description": "Config, Movement, Settings, Themes, Top Bar & Smart Search",
+      "origLines": [
+        75208,
+        78146
+      ],
+      "lines": 2939,
+      "bytes": 124474,
+      "tasks": [],
+      "tabs": [
+        "Config"
+      ]
+    },
+    {
+      "id": "05_ui.13_tab_onetime",
+      "path": "modules/05_ui/13_tab_onetime.luau",
+      "domain": "ui",
+      "description": "One-Time Map Treasures & Promo Codes",
+      "origLines": [
+        78147,
+        78745
+      ],
+      "lines": 599,
+      "bytes": 23746,
+      "tasks": [],
+      "tabs": [
+        "One-Time"
+      ]
+    },
+    {
+      "id": "05_ui.14_tab_support",
+      "path": "modules/05_ui/14_tab_support.luau",
+      "domain": "ui",
+      "description": "Support / Alt Utilities & Follow Player",
+      "origLines": [
+        78746,
+        78878
+      ],
+      "lines": 133,
+      "bytes": 4520,
+      "tasks": [],
+      "tabs": [
+        "Support"
+      ]
+    },
+    {
+      "id": "05_ui.15_tab_debug_and_boot",
+      "path": "modules/05_ui/15_tab_debug_and_boot.luau",
+      "domain": "ui",
+      "description": "Debug, Anti Lag, Boost Assist, compact layout pass & startup config sync",
+      "origLines": [
+        78879,
+        80616
+      ],
+      "lines": 1732,
+      "bytes": 80247,
+      "tasks": [],
+      "tabs": [
+        "Debug"
+      ]
+    },
+    {
+      "id": "05_ui.16_menu_rebuild",
+      "path": "modules/05_ui/16_menu_rebuild.luau",
+      "domain": "ui",
+      "description": "Full Obsidian V2 menu rebuild pass + Runtime Health card inside Debug tab",
+      "origLines": null,
+      "lines": 236,
+      "bytes": 8532,
+      "tasks": [],
+      "tabs": []
+    },
+    {
+      "id": "05_ui.17_startup_sync",
+      "path": "modules/05_ui/17_startup_sync.luau",
+      "domain": "ui",
+      "description": "Initial preset sync & chunk return",
+      "origLines": [
+        80609,
+        80616
+      ],
+      "lines": 8,
+      "bytes": 211,
+      "tasks": [],
+      "tabs": []
+    }
+  ]
+}
