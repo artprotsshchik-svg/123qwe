@@ -37,7 +37,7 @@
 									s4 = "rare"
 								elseif t19.rareMode(v840, p184.Rainbow) then
 									s4 = "rare"
-									t18.rare[p184.ID] = {pos = Pos, icon = v840, rainbow = p184.Rainbow}
+									t18.rare[p184.ID] = {pos = Pos, icon = v840, rainbow = p184.Rainbow, At = os.clock()}
 									t1.tasks.rare = true
 									if t1.task1 and t1.priority.rare < t1.task1.priority then
 										t1.context.cancelled = true
@@ -211,11 +211,15 @@
 									end
 									local destroyedC = false
 									if srvRecC and srvRecC.claimed and typeof(srvRecC.claimed) == "Instance" then
-										_G._AtlasCollectedParts = _G._AtlasCollectedParts or setmetatable({}, {__mode = "k"})
-										_G._AtlasCollectedParts[srvRecC.claimed] = true
-										if srvRecC.claimed.Parent then
-											pcall(srvRecC.claimed.Destroy, srvRecC.claimed)
-											destroyedC = true
+										if _G._AtlasHideCollectedPart then
+											destroyedC = _G._AtlasHideCollectedPart(srvRecC.claimed)
+										else
+											_G._AtlasCollectedParts = _G._AtlasCollectedParts or setmetatable({}, {__mode = "k"})
+											_G._AtlasCollectedParts[srvRecC.claimed] = true
+											if srvRecC.claimed.Parent then
+												pcall(function() srvRecC.claimed.Transparency = 1; srvRecC.claimed.LocalTransparencyModifier = 1 end)
+												destroyedC = true
+											end
 										end
 									end
 									if not destroyedC and _G._AtlasTokenEspRemoveAt then
@@ -246,9 +250,13 @@
 												end
 											end
 											if bestPart then
-												_G._AtlasCollectedParts = _G._AtlasCollectedParts or setmetatable({}, {__mode = "k"})
-												_G._AtlasCollectedParts[bestPart] = true
-												pcall(bestPart.Destroy, bestPart)
+												if _G._AtlasHideCollectedPart then
+													_G._AtlasHideCollectedPart(bestPart)
+												else
+													_G._AtlasCollectedParts = _G._AtlasCollectedParts or setmetatable({}, {__mode = "k"})
+													_G._AtlasCollectedParts[bestPart] = true
+													pcall(function() bestPart.Transparency = 1; bestPart.LocalTransparencyModifier = 1 end)
+												end
 											end
 										end
 									end
@@ -303,7 +311,13 @@
 												if cp:IsA("BasePart") then
 													local p0 = cp.Position
 													if math.abs(p0.X - cPos.X) <= 4.2 and math.abs(p0.Z - cPos.Z) <= 4.2 and math.abs(p0.Y - cPos.Y) <= 6.2 then
-														cp:Destroy()
+														if _G._AtlasHideCollectedPart then
+															_G._AtlasHideCollectedPart(cp)
+														else
+															_G._AtlasCollectedParts = _G._AtlasCollectedParts or setmetatable({}, {__mode = "k"})
+															_G._AtlasCollectedParts[cp] = true
+															pcall(function() cp.Transparency = 1; cp.LocalTransparencyModifier = 1 end)
+														end
 													end
 												end
 											end
@@ -359,11 +373,15 @@
 										rPos = srvRec.pos
 									end
 									if srvRec and srvRec.claimed and typeof(srvRec.claimed) == "Instance" then
-										_G._AtlasCollectedParts = _G._AtlasCollectedParts or setmetatable({}, {__mode = "k"})
-										_G._AtlasCollectedParts[srvRec.claimed] = true
-										if srvRec.claimed.Parent then
-											pcall(function() srvRec.claimed:Destroy() end)
-											destroyedR = true
+										if _G._AtlasHideCollectedPart then
+											destroyedR = _G._AtlasHideCollectedPart(srvRec.claimed)
+										else
+											_G._AtlasCollectedParts = _G._AtlasCollectedParts or setmetatable({}, {__mode = "k"})
+											_G._AtlasCollectedParts[srvRec.claimed] = true
+											if srvRec.claimed.Parent then
+												pcall(function() srvRec.claimed.Transparency = 1; srvRec.claimed.LocalTransparencyModifier = 1 end)
+												destroyedR = true
+											end
 										end
 									end
 									t18._tokServerLife[rId] = nil
@@ -395,9 +413,13 @@
 											end
 										end
 										if bestR then
-											_G._AtlasCollectedParts = _G._AtlasCollectedParts or setmetatable({}, {__mode = "k"})
-											_G._AtlasCollectedParts[bestR] = true
-											pcall(function() bestR:Destroy() end)
+											if _G._AtlasHideCollectedPart then
+												_G._AtlasHideCollectedPart(bestR)
+											else
+												_G._AtlasCollectedParts = _G._AtlasCollectedParts or setmetatable({}, {__mode = "k"})
+												_G._AtlasCollectedParts[bestR] = true
+												pcall(function() bestR.Transparency = 1; bestR.LocalTransparencyModifier = 1 end)
+											end
 										end
 									end
 								end

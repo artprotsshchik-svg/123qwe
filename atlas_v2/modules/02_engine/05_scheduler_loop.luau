@@ -47,6 +47,15 @@
 										continue
 									end
 								end
+								local _b16 = _G.AtlasBlender16
+								if _b16 and _b16.isBusy and _b16.isBusy() then
+									task.wait(0.08)
+									continue
+								end
+								if _b16 and _b16.needsTrip and _b16.needsTrip() then
+									_b16.runCycle(v1450.context)
+									continue
+								end
 								local _ml16 = _G.AtlasMapLoot
 								if _ml16 and _ml16.busy then
 									task.wait(0.1)
@@ -57,11 +66,6 @@
 									if okMl and didMl then
 										continue
 									end
-								end
-								local _b16 = _G.AtlasBlender16
-								if _b16 and _b16.needsTrip and _b16.needsTrip() then
-									_b16.runCycle(v1450.context)
-									continue
 								end
 							end
 							local name_3

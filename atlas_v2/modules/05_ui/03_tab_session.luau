@@ -522,7 +522,7 @@
 					stateAccum = 0
 				end
 				uiElapsed += safeDt
-				if uiElapsed >= 0.5 and session.Parent.Parent and timeFolder.Open then
+				if uiElapsed >= 0.5 and (not ScreenGui or ScreenGui.Enabled) and session.Parent.Parent and timeFolder.Open then
 					uiElapsed = 0
 					local sum = math.max(0.001, timeTotals.farm + timeTotals.fieldIdle + timeTotals.offField + timeTotals.convert)
 					local activeId =(cachedOkS and cachedState) or "offField"
@@ -1715,7 +1715,7 @@
 				local _rpRef, _afRef, _afTitleRef, _afInfoRef = nil, nil, nil, nil
 				t10:Add("amuletImpact16", RunService.Heartbeat:Connect(function(dt)
 					_popTick += dt
-					if _popTick >= 0.35 then
+					if _popTick >= (ssaGui.Visible and 0.35 or 0.55) then
 						_popTick = 0
 						if not _isRollingNewStarAmulet() then
 							if _lastRollSig ~= nil or _dismissedSig ~= nil or ssaGui.Visible then

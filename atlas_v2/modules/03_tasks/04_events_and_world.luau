@@ -2431,6 +2431,116 @@
 			t18.puffold = nil
 			t1:Cancel("puffshrooms", enabled, t1.task1, "cancelled", true)
 		end
+		local function _identifyPuffDrop(part)
+			if not (part and part.Parent and part:IsA("BasePart")) then return nil, false end
+			local stkAttr = part:GetAttribute("Sticker")
+			if stkAttr ~= nil then
+				local sn = tostring(stkAttr):lower():gsub("[^%w]", "")
+				local sMap = _G._AtlasPuffStickerNames
+				if sMap and sMap[sn] then return sMap[sn], true end
+				return "Puffshroom Stickers", true
+			end
+			if part:GetAttribute("Beequip") ~= nil then
+				return "Beequips", false
+			end
+			local dec = part:FindFirstChild("FrontDecal") or part:FindFirstChild("BackDecal") or part:FindFirstChildOfClass("Decal")
+			local tex = dec and tostring(dec.Texture or "") or ""
+			local aid = string.match(tex, "%d+")
+			if not aid then return nil, false end
+			local pStkIds = _G._AtlasPuffStickerIdMap
+			if pStkIds and pStkIds[aid] then
+				return pStkIds[aid], true
+			end
+			local pMap = _G._AtlasPuffLootIconMap
+			if pMap and pMap[aid] then
+				return pMap[aid], false
+			end
+			local gMap = _G.AtlasItemNameByIconId
+			if gMap and gMap[aid] then
+				local gn = gMap[aid]
+				if gn == "Honey token" then return "Honey", false end
+				return gn, false
+			end
+			return nil, false
+		end
+		local function _distPtToSegXZ(p, a, b)
+			if not b then
+				local dx, dz = p.X - a.X, p.Z - a.Z
+				return math.sqrt(dx * dx + dz * dz)
+			end
+			local abx, abz = b.X - a.X, b.Z - a.Z
+			local ab2 = abx * abx + abz * abz
+			if ab2 < 1e-3 then
+				local dx, dz = p.X - a.X, p.Z - a.Z
+				return math.sqrt(dx * dx + dz * dz)
+			end
+			local t = math.clamp(((p.X - a.X) * abx + (p.Z - a.Z) * abz) / ab2, 0, 1)
+			local cx, cz = a.X + abx * t, a.Z + abz * t
+			local dx, dz = p.X - cx, p.Z - cz
+			return math.sqrt(dx * dx + dz * dz)
+		end
+		local function _sweepPuffLoot(ctx, popPos, nextPos)
+			local lootCfg = t12.puffshrooms and t12.puffshrooms.lootTable
+			if type(lootCfg) ~= "table" then return 0 end
+			local colF = workspace:FindFirstChild("Collectibles")
+			if not (colF and HumanoidRootPart and Humanoid) then return 0 end
+			local collectedCnt = 0
+			local tried = {}
+			local tEnd = os.clock() + 4.5
+			while not ctx.cancelled and os.clock() < tEnd and HumanoidRootPart and Humanoid.Health > 0 do
+				local hrpPos = HumanoidRootPart.Position
+				local bestPart, bestPos, bestScore = nil, nil, math.huge
+				local origin = popPos or hrpPos
+				for _, part in ipairs(colF:GetChildren()) do
+					if not tried[part] and part:IsA("BasePart") and part.Transparency < 0.55 and (not part.LocalTransparencyModifier or part.LocalTransparencyModifier < 0.55) and not (_G._AtlasCollectedParts and _G._AtlasCollectedParts[part]) and not (_G._AtlasIsTokenExpired and _G._AtlasIsTokenExpired(part)) then
+						local p = part.Position
+						local dOrigin = (p.X - origin.X)^2 + (p.Z - origin.Z)^2
+						if dOrigin <= (75 * 75) and not (_G._AtlasIsTokenUnderMap and _G._AtlasIsTokenUnderMap(p)) then
+							local itemName, isStk = _identifyPuffDrop(part)
+							if itemName then
+								local rule = lootCfg[itemName]
+								local stkRule = isStk and lootCfg["Puffshroom Stickers"] or nil
+								local wantReq = (type(rule) == "table" and rule.req == true) or (type(stkRule) == "table" and stkRule.req == true)
+								local wantNear = (type(rule) == "table" and rule.near == true) or (type(stkRule) == "table" and stkRule.near == true)
+								local pick = false
+								local dPlayer = math.sqrt((p.X - hrpPos.X)^2 + (p.Z - hrpPos.Z)^2)
+								if wantReq then
+									pick = true
+								elseif wantNear then
+									local dSeg = _distPtToSegXZ(p, hrpPos, nextPos)
+									if dPlayer <= 15 or dSeg <= 15 then
+										pick = true
+									end
+								end
+								if pick then
+									local score = dPlayer + (wantReq and 0 or 500)
+									if score < bestScore then
+										bestScore = score
+										bestPart = part
+										bestPos = p
+									end
+								end
+							end
+						end
+					end
+				end
+				if not bestPart then break end
+				tried[bestPart] = true
+				local wEnd = os.clock() + 1.8
+				while not ctx.cancelled and os.clock() < wEnd and bestPart.Parent and bestPart.Transparency < 0.55 and not (_G._AtlasCollectedParts and _G._AtlasCollectedParts[bestPart]) and HumanoidRootPart and Humanoid.Health > 0 do
+					local cp = HumanoidRootPart.Position
+					local dx, dz = bestPos.X - cp.X, bestPos.Z - cp.Z
+					if (dx * dx + dz * dz) <= 18 then
+						break
+					end
+					pcall(Humanoid.MoveTo, Humanoid, bestPos)
+					RunService.Heartbeat:Wait()
+				end
+				collectedCnt += 1
+				RunService.Heartbeat:Wait()
+			end
+			return collectedCnt
+		end
 		local function v2183(p339, p340, p341)
 			t6.status(nil, "Farming lvl", p341.level, string.lower(t145[p341.rarity]), "puffshroom in", p341.Field)
 			if p341.Field ~= u65 then
@@ -2455,26 +2565,14 @@
 				break
 			end
 			u2115 = true
-			local now2, now3 = os.clock()
-			local t148 = {
-				origin = p341.Position,
-				range = 25,
-				loot = true,
-				loot2 = true,
-				ignoreprio = true
-			}
-			while not p339.cancelled and os.clock()- now2 < 4 do
-				if RunService.Heartbeat:Wait() then
-					if v143("puffshrooms", t148) then
-						now3 = os.clock()
-					end
-					if not now3 or not (os.clock()- now3 > 0.25) then
-						continue
-					end
-				end
-				break
-			end
 			if not p339.cancelled then
+				local _nextPos = nil
+				local _okN, _, _, _nInfo = pcall(v2121, p339)
+				if _okN and type(_nInfo) == "table" and typeof(_nInfo.Position) == "Vector3" then
+					_nextPos = _nInfo.Position
+				end
+				task.wait(0.18)
+				_sweepPuffLoot(p339, p341.Position, _nextPos)
 				local now4 = os.clock()
 				local v2189
 				for _, v in ipairs(t1.fallback) do
@@ -2483,17 +2581,19 @@
 						break
 					end
 				end
-				while not p339.cancelled and os.clock()- now4 < 4 do
-					if RunService.Heartbeat:Wait() then
-						t1.context.cancelled2 = nil
-						t1.task2 = v2189
-						local v2192 = v2189.fn(t1.context, true)
-						t1.task2 = nil
-						if v2192 then
-							continue
+				if v2189 then
+					while not p339.cancelled and os.clock()- now4 < 2.5 do
+						if RunService.Heartbeat:Wait() then
+							t1.context.cancelled2 = nil
+							t1.task2 = v2189
+							local v2192 = v2189.fn(t1.context, true)
+							t1.task2 = nil
+							if v2192 then
+								continue
+							end
 						end
+						break
 					end
-					break
 				end
 			end
 			u2115 = nil
@@ -2502,11 +2602,19 @@
 		t1:Add("puffshrooms", function(p342)
 			local puffold = t18.puffold
 			if puffold and not puffold[1].Parent then
-				-- Zero-loss recovery: sweep rare loot right where the Puffshroom just popped
+				-- Zero-loss recovery: sweep configured & rare loot right where the Puffshroom just popped
 				local popPos = (puffold[2] and puffold[2].Position) or (HumanoidRootPart and HumanoidRootPart.Position)
 				t18.puffold = nil
-				if _G._AtlasScanRareLoot and popPos then
+				local _nextPos = nil
+				local _okN, _, _, _nInfo = pcall(v2121, p342)
+				if _okN and type(_nInfo) == "table" and typeof(_nInfo.Position) == "Vector3" then
+					_nextPos = _nInfo.Position
+				end
+				if popPos then
 					task.wait(0.18)
+					_sweepPuffLoot(p342, popPos, _nextPos)
+				end
+				if _G._AtlasScanRareLoot and popPos then
 					if _G._AtlasScanRareLoot(popPos, 85) > 0 then
 						return true
 					end
@@ -3424,10 +3532,7 @@
 						if t12.planters.enabled then
 							if t12.planters.method == "Nectar" then
 								local nectar = t12.planters.nectar
-								if not (nectar.allowedplanters and next(nectar.allowedplanters)) then
-									t5.ToggleSwitch(t8.planters.enabled, false)
-									u43("Auto Planters", "You must select at least one planter")
-								elseif nectar.comforting or nectar.motivating or nectar.satisfying or nectar.refreshing or nectar.invigorating then
+								if nectar.comforting or nectar.motivating or nectar.satisfying or nectar.refreshing or nectar.invigorating then
 									if not (nectar.harvestatpercentage or nectar.harvestaftertime) then
 										t5.ToggleSwitch(t8.planters.enabled, false)
 										u43("Auto Planters", "You must select a harvest condition")
@@ -3592,24 +3697,33 @@
 								end
 							end
 						end
+						local function _isDisposablePlanter(pObj, fallbackName)
+							local function _matchDisp(s)
+								if type(s) ~= "string" then return false end
+								local c = string.gsub(s, "%s+", "")
+								return c == "PaperPlanter" or c == "TicketPlanter" or c == "StickerPlanter" or c == "FestivePlanter"
+							end
+							if _matchDisp(fallbackName) then return true end
+							if pObj then
+								if _matchDisp(pObj.Type) then return true end
+								if pObj.PotModel and _matchDisp(pObj.PotModel.Name) then return true end
+							end
+							return false
+						end
 						if t12.planters.enabled then
 							if t12.planters.method == "Nectar" then
 								local nectar = t12.planters.nectar
-								local _rewardHighPrio = (t12.planters.rewards and t12.planters.rewards.rewardHighPrio == true)
-								if _rewardHighPrio then
-									-- Harvest ready reward/special planters (Ticket, Sticker, Festive, Smoking) ahead of normal nectar planters
-									for i_ = #p377, 1, -1 do
-										local rp = p377[i_]
-										local rpName = rp and rp.PotModel and rp.PotModel.Name
-										if rp and rp.IsMine and not t161[rpName] then
-											local isSpecial = (rpName == "Paper Planter" or rpName == "Ticket Planter" or rpName == "Sticker Planter" or rpName == "Festive Planter")
-											if isSpecial and (tonumber(rp.GrowthPercent) or 0) >= 1 then
-												local rpFld = v67(rp.Pos)
-												t18._activePlanterTask = { kind = "periodic", label = "Periodic: Monthly Rewards", detail = rpName .. " @ " .. tostring(rpFld), ts = os.clock() }
-												t6.status(nil, "Periodic: Monthly Rewards — Harvesting", rpName, "in", rpFld)
-												if v2300(p376, rp, rpName, rpFld) then
-													return true
-												end
+								-- Always harvest ready disposable/special reward planters ahead of normal nectar planters (only at 100%)
+								for i_ = #p377, 1, -1 do
+									local rp = p377[i_]
+									local rpName = rp and rp.PotModel and rp.PotModel.Name
+									if rp and rp.IsMine and not t161[rpName] then
+										if _isDisposablePlanter(rp, rpName) and (tonumber(rp.GrowthPercent) or 0) >= 0.999 then
+											local rpFld = v67(rp.Pos)
+											t18._activePlanterTask = { kind = "periodic", label = "Periodic: Monthly Rewards", detail = rpName .. " @ " .. tostring(rpFld), ts = os.clock() }
+											t6.status(nil, "Periodic: Monthly Rewards — Harvesting", rpName, "in", rpFld)
+											if v2300(p376, rp, rpName, rpFld) then
+												return true
 											end
 										end
 									end
@@ -3620,7 +3734,7 @@
 									local v2398 = p377[i_]
 									local Name = v2398.PotModel.Name
 									if v2398.IsMine then
-										if t161[Name] or nectar.ignoresmoking and v2398.Puffshroom or (Name == "Paper Planter" or Name == "Ticket Planter" or Name == "Sticker Planter" or Name == "Festive Planter") and (tonumber(v2398.GrowthPercent) or 0) < 1 then
+										if t161[Name] or nectar.ignoresmoking and v2398.Puffshroom or _isDisposablePlanter(v2398, Name) and (tonumber(v2398.GrowthPercent) or 0) < 0.999 then
 											continue
 										end
 										v2349 = true
@@ -3667,7 +3781,7 @@
 								for i_ = v2410, 1, - 1 do
 									local v2413 = p377[i_]
 									local Name = v2413.PotModel.Name
-									if v2413.IsMine and not t161[Name] and (not v2409.ignoresmoking or not v2413.Puffshroom) and ((Name ~= "Paper Planter" and Name ~= "Ticket Planter" and Name ~= "Sticker Planter" and Name ~= "Festive Planter") or (tonumber(v2413.GrowthPercent) or 0) >= 1) then
+									if v2413.IsMine and not t161[Name] and (not v2409.ignoresmoking or not v2413.Puffshroom) and (not _isDisposablePlanter(v2413, Name) or (tonumber(v2413.GrowthPercent) or 0) >= 0.999) then
 										v2349 = true
 										if v2413.GrowthPercent ~= 1 and (not v2409.harvestatpercentage or not (v2409.harvestat <= v2413.GrowthPercent * 100)) and (not v2409.harvestaftertime or not cycles.started or not (v2409.timetoharvest * 3600 < os.time()- cycles.started)) then
 											continue
@@ -3684,7 +3798,7 @@
 									if v2417.harvest then
 										local planter = v2417.planter
 										local v2419 = v2310(p377, planter)
-										if not v2419 or t161[planter] or v2417.ignoresmoking and v2419.Puffshroom or (planter == "Paper Planter" or planter == "Ticket Planter" or planter == "Sticker Planter" or planter == "Festive Planter") and (tonumber(v2419.GrowthPercent) or 0) < 1 then
+										if not v2419 or t161[planter] or v2417.ignoresmoking and v2419.Puffshroom or _isDisposablePlanter(v2419, planter) and (tonumber(v2419.GrowthPercent) or 0) < 0.999 then
 											continue
 										end
 										v2349 = true
@@ -3714,14 +3828,47 @@
 								"Eggs"
 							})
 							local t162 = {}
-							local v2428, v2429, v2430 = pairs(v2426)
-							for k in v2428, v2429, v2430 do
-								if string.find(k, "Planter", 1, true) then
-									t162[k] = true
+							if type(v2426) == "table" then
+								for k in pairs(v2426) do
+									if string.find(k, "Planter", 1, true) then
+										t162[k] = true
+									end
+								end
+							end
+							-- Also detect planters currently owned in inventory (Eggs) even if not in Purchases
+							local _curEggs = u60(ClientStatCache.Get, nil, "Eggs")
+							if type(_curEggs) == "table" then
+								for k, amt in pairs(_curEggs) do
+									if type(amt) == "number" and amt > 0 and string.find(k, "Planter", 1, true) then
+										t162[k] = true
+									end
+								end
+							end
+							-- Also detect planters currently planted on fields (even if missing from inventory)
+							for _, _pv in ipairs(p377) do
+								if _pv and _pv.IsMine then
+									local _pk = _pv.Type or (_pv.PotModel and _pv.PotModel.Name and v2318(_pv.PotModel.Name))
+									if _pk then
+										t162[_pk] = true
+									end
+								end
+							end
+							-- Build auto-allowed table: all owned permanent planters + toggled limited-use planters
+							local _limCfg = (t12.planters and t12.planters.nectar and t12.planters.nectar.limitedPlanters) or {}
+							local _autoAllowed = {}
+							if t20 and type(t20.planters) == "table" then
+								for _pk, _pv in pairs(t20.planters) do
+									local _dn = _pv and _pv.DisplayName
+									if _dn and t162[_pk] then
+										local _isLim = (_dn == "Paper Planter" or _dn == "Ticket Planter" or _dn == "Sticker Planter" or _dn == "Festive Planter")
+										if not _isLim or _limCfg[_dn] == true then
+											_autoAllowed[_dn] = true
+										end
+									end
 								end
 							end
 							if _doQuestNectars and t30.planters[1] then
-								local allowedplanters = (t12.autoquest.allowedplanters and next(t12.autoquest.allowedplanters)) and t12.autoquest.allowedplanters or (t12.planters.nectar and t12.planters.nectar.allowedplanters) or {}
+								local allowedplanters = (t12.autoquest.allowedplanters and next(t12.autoquest.allowedplanters)) and t12.autoquest.allowedplanters or _autoAllowed
 								local v2433, v2434, v2435 = ipairs(t30.planters)
 								for _, v in v2433, v2434, v2435 do
 									if t12.autoquest.planters and v.Type == "Planter Items" then
@@ -3869,7 +4016,7 @@
 							if t12.planters.enabled then
 								if t12.planters.method == "Nectar" then
 									local nectar = t12.planters.nectar
-									local allowedplanters = nectar.allowedplanters
+									local allowedplanters = _autoAllowed
 									local n65 = 0
 									local exitTo
 									while true do

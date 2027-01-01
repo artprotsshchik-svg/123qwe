@@ -443,26 +443,25 @@ do
 									remHarvest = math.max(0, targetSec - pct * maxG)
 								end
 								local tText, barCol
-								if pct >= 1 then
-									tText = string.format("%s: Ready 100%% (%s)", pName, fName)
+								if pct >= 0.999 then
+									tText = "Ready 100%"
 									barCol = Color3.fromRGB(94, 224, 168)
 								elseif remHarvest ~= nil and remHarvest <= 0 then
-									local fullStr = remFull and (" • " .. _fmtCompactSec(remFull) .. " full") or ""
-									tText = string.format("%s: Harvest ready • %d%%%s (%s)", pName, pctInt, fullStr, fName)
+									local fullStr = remFull and (" • " .. _fmtCompactSec(remFull) .. " left") or ""
+									tText = string.format("%d%% • Timer due%s", pctInt, fullStr)
 									barCol = Color3.fromRGB(255, 206, 94)
 								elseif remHarvest ~= nil then
-									tText = string.format("%s: %d%% • Harvest %s (%s)", pName, pctInt, _fmtCompactSec(remHarvest), fName)
+									tText = string.format("%d%% • %s left", pctInt, _fmtCompactSec(remHarvest))
 									barCol = pct >= 0.7 and Color3.fromRGB(255, 206, 94) or Color3.fromRGB(99, 181, 255)
 								elseif remFull ~= nil then
-									tText = string.format("%s: %d%% • %s left (%s)", pName, pctInt, _fmtCompactSec(remFull), fName)
+									tText = string.format("%d%% • %s left", pctInt, _fmtCompactSec(remFull))
 									barCol = pct >= 0.7 and Color3.fromRGB(255, 206, 94) or Color3.fromRGB(99, 181, 255)
 								else
-									local okTm, tRes = pcall(t20.timer, v, true)
-									tText = (okTm and tRes and not string.find(tRes, ": 0s left", 1, true)) and tRes or string.format("%s: %d%% (%s)", pName, pctInt, fName)
+									tText = string.format("%d%%", pctInt)
 									barCol = pct >= 0.7 and Color3.fromRGB(255, 206, 94) or Color3.fromRGB(99, 181, 255)
 								end
 								if card.lbl.Text ~= tText then card.lbl.Text = tText end
-								card.lbl.TextColor3 = pct >= 1 and Color3.fromRGB(130, 238, 174) or (remHarvest == 0 and Color3.fromRGB(255, 220, 130)) or Color3.fromRGB(232, 238, 248)
+								card.lbl.TextColor3 = pct >= 0.999 and Color3.fromRGB(130, 238, 174) or (remHarvest ~= nil and remHarvest <= 0 and Color3.fromRGB(255, 220, 130)) or Color3.fromRGB(232, 238, 248)
 								card.fill.Size = UDim2.new(pct, 0, 1, 0)
 								card.fill.BackgroundColor3 = barCol
 								local pImg = _planterIcon(pName) or _planterIcon(v.Type)
@@ -719,33 +718,83 @@ do
 	end, nectar2, "questNectarHighPrio", {
 		Tooltip = "When an active quest needs a specific Nectar, prioritizes planting/harvesting that nectar above normal nectar order and Main Field maxing."
 	})
-	if planters2.rewards then
-		nectar.rewardHighPrio = v3818("High Priority: Planter Rewards", Nectar, function()
-			if t3.planters then t3.planters() end
-			if _G.AtlasSavePreset then _G.AtlasSavePreset() end
-		end, planters2.rewards, "rewardHighPrio", {
-			Tooltip = "Prioritizes ready/urgent planter rewards (Swirled/Caustic/Smoothie/Sticker/Periodic) ahead of regular nectar planting."
-		})
+	if type(nectar2.limitedPlanters) ~= "table" then nectar2.limitedPlanters = {} end
+	do
+		-- Auto-detect owned permanent planters; show 4 icon+checkbox toggles for limited-use planters
+		local _limList = {"Paper Planter", "Ticket Planter", "Sticker Planter", "Festive Planter"}
+		local _limRow = instanceNew("Frame")
+		_limRow.Name = "LimitedPlantersRow"
+		_limRow.Size = UDim2.new(1, -2, 0, 32)
+		_limRow.BackgroundTransparency = 1
+		_limRow.Parent = Nectar.Box
+		local _limLayout = instanceNew("UIListLayout")
+		_limLayout.FillDirection = Enum.FillDirection.Horizontal
+		_limLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+		_limLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+		_limLayout.Padding = UDim.new(0, 4)
+		_limLayout.Parent = _limRow
+		local _limBtns = {}
+		local function _syncLimitedPlanters()
+			for _, pName in ipairs(_limList) do
+				local ref = _limBtns[pName]
+				if ref then
+					local on = nectar2.limitedPlanters[pName] == true
+					ref.box.Text = on and "✓" or ""
+					ref.box.BackgroundColor3 = on and Color3.fromRGB(38, 138, 84) or Color3.fromRGB(28, 30, 36)
+					ref.boxStroke.Color = on and Color3.fromRGB(98, 238, 162) or Color3.fromRGB(72, 76, 86)
+					ref.btn.BackgroundColor3 = on and Color3.fromRGB(26, 44, 34) or Color3.fromRGB(22, 24, 30)
+					ref.stroke.Color = on and Color3.fromRGB(82, 224, 148) or Color3.fromRGB(54, 58, 68)
+					ref.icon.ImageTransparency = on and 0 or 0.55
+				end
+			end
+		end
+		for _, pName in ipairs(_limList) do
+			local btn = instanceNew("TextButton")
+			btn.Size = UDim2.new(0.25, -3, 1, 0)
+			btn.BackgroundColor3 = Color3.fromRGB(22, 24, 30)
+			btn.BorderSizePixel = 0
+			btn.AutoButtonColor = false
+			btn.Text = ""
+			btn.Parent = _limRow
+			local bc = instanceNew("UICorner") bc.CornerRadius = UDim.new(0, 5) bc.Parent = btn
+			local bs = instanceNew("UIStroke") bs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border bs.Thickness = 1 bs.Color = Color3.fromRGB(54, 58, 68) bs.Parent = btn
+			local ico = instanceNew("ImageLabel")
+			ico.BackgroundTransparency = 1
+			ico.ScaleType = Enum.ScaleType.Fit
+			ico.Size = UDim2.fromOffset(22, 22)
+			ico.Position = UDim2.new(0, 6, 0.5, -11)
+			ico.Image = _planterIcon(pName) or ""
+			ico.Parent = btn
+			local cb = instanceNew("TextLabel")
+			cb.Size = UDim2.fromOffset(16, 16)
+			cb.Position = UDim2.new(1, -22, 0.5, -8)
+			cb.BackgroundColor3 = Color3.fromRGB(28, 30, 36)
+			cb.BorderSizePixel = 0
+			cb.Font = Enum.Font.GothamBold
+			cb.TextSize = 11
+			cb.TextColor3 = Color3.fromRGB(244, 255, 248)
+			cb.Text = ""
+			cb.Parent = btn
+			local cbc = instanceNew("UICorner") cbc.CornerRadius = UDim.new(0, 4) cbc.Parent = cb
+			local cbs = instanceNew("UIStroke") cbs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border cbs.Thickness = 1 cbs.Color = Color3.fromRGB(72, 76, 86) cbs.Parent = cb
+			_limBtns[pName] = {btn = btn, stroke = bs, icon = ico, box = cb, boxStroke = cbs}
+			btn.MouseButton1Click:Connect(function()
+				nectar2.limitedPlanters[pName] = not (nectar2.limitedPlanters[pName] == true)
+				_syncLimitedPlanters()
+				if t3.planters then t3.planters() end
+				if _G.AtlasSavePreset then _G.AtlasSavePreset() end
+			end)
+		end
+		_syncLimitedPlanters()
+		nectar.syncLimitedPlanters = _syncLimitedPlanters
 	end
-	nectar.allowedplanters = v3820("Allowed Planters", Nectar, t295, nil, t3.planters, nectar2, "allowedplanters", {Planter = true, Multiple = true, Width = 250})
 	nectar.blacklistedfields = v3820("Allowed Fields", Nectar, t13, true, t3.planters, nectar2, "blacklistedfields", {Field = true, Multiple = true, Blacklist = true, Width = 250})
 	nectar.harvestatpercentage = v3818("Harvest At Percentage", Nectar, t3.planters, nectar2, "harvestatpercentage")
 	nectar.harvestat = v3821("Harvest At", Nectar, t3.planters, 1, 100, nectar2, "harvestat", {Left = true})
 	nectar.harvestaftertime = v3818("Harvest After Time", Nectar, t3.planters, nectar2, "harvestaftertime")
 	nectar.timetoharvest = v3821("Time To Harvest", Nectar, t3.planters, 0.25, 6, nectar2, "timetoharvest", {Left = true, Res = 0.25, Format = _fmt15m})
 	do
-		local _presetsMap = {
-			Blue = {"comforting", "motivating", "satisfying", "refreshing", "invigorating"},
-			Red = {"invigorating", "refreshing", "motivating", "satisfying", "comforting"},
-			White = {"satisfying", "motivating", "refreshing", "comforting", "invigorating"},
-		}
-		local _presetBtns, _nRows = {}, {}
-		local _presetBar = instanceNew("Frame")
-		_presetBar.Size, _presetBar.BackgroundTransparency = UDim2.new(1, - 2, 0, 24), 1
-		_presetBar.Parent = Nectar.Box
-		local _pbLayout = instanceNew("UIListLayout")
-		_pbLayout.FillDirection, _pbLayout.Padding = Enum.FillDirection.Horizontal, UDim.new(0, 4)
-		_pbLayout.Parent = _presetBar
+		local _nRows = {}
 		local _listFrame = instanceNew("Frame")
 		_listFrame.Size, _listFrame.BackgroundTransparency = UDim2.new(1, - 2, 0, 5 * 30), 1
 		_listFrame.Parent = Nectar.Box
@@ -763,11 +812,6 @@ do
 			return ord
 		end
 		local function _syncNectarVisual()
-			for pName, btn in _presetBtns do
-				local act =(nectar2.preset == pName)
-				btn.BackgroundColor3 = act and Color3.fromRGB(64, 96, 178) or Color3.fromRGB(28, 34, 48)
-				btn.TextColor3 = act and Color3.new(1, 1, 1) or Color3.fromRGB(185, 198, 220)
-			end
 			local ord = _getOrder()
 			for rank, k in ipairs(ord) do
 				nectar2[k .. "p"] = rank
@@ -775,18 +819,30 @@ do
 				if rw then
 					local en = nectar2[k] ~= false
 					rw.frame.LayoutOrder = rank
-					rw.frame.BackgroundTransparency = en and 0.1 or 0.48
-					rw.rank.Text = tostring(rank)
-					rw.icon.ImageColor3 = en and rw.color or Color3.fromRGB(108, 116, 130)
-					rw.icon.ImageTransparency = en and 0 or 0.45
-					if rw.up then
-						rw.up.TextColor3 = rank > 1 and Color3.fromRGB(215, 226, 245) or Color3.fromRGB(92, 102, 120)
-						rw.up.BackgroundTransparency = rank > 1 and 0 or 0.5
+					rw.frame.BackgroundColor3 = en and Color3.fromRGB(24, 30, 42) or Color3.fromRGB(16, 17, 20)
+					rw.frame.BackgroundTransparency = en and 0.05 or 0.35
+					if rw.stroke then
+						rw.stroke.Color = en and rw.color or Color3.fromRGB(56, 40, 42)
+						rw.stroke.Transparency = en and 0.55 or 0.45
+					end
+					rw.rank.Text = en and tostring(rank) or "×"
+					rw.rank.BackgroundColor3 = en and Color3.fromRGB(40, 52, 74) or Color3.fromRGB(46, 26, 28)
+					rw.rank.TextColor3 = en and Color3.new(1, 1, 1) or Color3.fromRGB(168, 92, 98)
+					rw.icon.ImageColor3 = en and rw.color or Color3.fromRGB(82, 86, 94)
+					rw.icon.ImageTransparency = en and 0 or 0.68
+					if rw.slider and rw.slider.Indicator then
+						rw.slider.Indicator.BackgroundTransparency = en and 0 or 0.72
+					end
+					if rw.slider and rw.slider.Text then
+						rw.slider.Text.TextColor3 = en and Color3.fromRGB(236, 240, 248) or Color3.fromRGB(112, 114, 122)
+					end
+					if rw.slider and rw.slider.Value then
+						rw.slider.Value.TextColor3 = en and Color3.fromRGB(236, 240, 248) or Color3.fromRGB(112, 114, 122)
 					end
 					local val = math.clamp(tonumber(nectar2[k .. "min"]) or 15, 0.25, 24)
 					local disp = math.floor(math.floor(val / 0.25 + 0.5) * 0.25 * 100) / 100
 					rw.slider.Indicator.Size = UDim2.new((val - 0.25) / 23.75, 0, 0, 20)
-					rw.slider.Value.Text = _fmt15m(disp)
+					rw.slider.Value.Text = en and _fmt15m(disp) or "OFF"
 				end
 			end
 		end
@@ -803,45 +859,22 @@ do
 			_syncNectarVisual()
 			t3.planters()
 		end
-		for _, pName in ipairs({"Blue", "Red", "White", "Custom"}) do
-			local b = instanceNew("TextButton")
-			b.Size, b.BorderSizePixel = UDim2.new(0.25, - 3, 1, 0), 0
-			b.Font, b.TextSize, b.Text = Enum.Font.GothamBold, 11, pName
-			b.Parent = _presetBar
-			local bc = instanceNew("UICorner")
-			bc.CornerRadius = UDim.new(0, 5)
-			bc.Parent = b
-			_presetBtns[pName] = b
-			b.MouseButton1Click:Connect(function()
-				nectar2.preset = pName
-				local seq = _presetsMap[pName]
-				if seq then
-					for i_, k in ipairs(seq) do
-						nectar2[k] = true
-						nectar2[k .. "p"] = i_
-						nectar2[k .. "min"] = i_ < 4 and 18 or i_ == 4 and 15 or 10
-					end
-				end
-				_syncNectarVisual()
-				t3.planters()
-			end)
-		end
 		for _, nm in ipairs(_nectarMeta) do
 			local k = nm.key
 			local rf = instanceNew("Frame")
-			rf.Size, rf.BackgroundColor3, rf.BorderSizePixel = UDim2.new(1, 0, 0, 27), Color3.fromRGB(22, 27, 37), 0
+			rf.Size, rf.BackgroundColor3, rf.BorderSizePixel = UDim2.new(1, 0, 0, 27), Color3.fromRGB(24, 30, 42), 0
 			rf.Parent = _listFrame
 			local rc = instanceNew("UICorner")
 			rc.CornerRadius = UDim.new(0, 5)
 			rc.Parent = rf
-			local up = instanceNew("TextButton")
-			up.Size, up.Position, up.Text, up.TextSize = UDim2.fromOffset(18, 20), UDim2.new(0, 4, 0.5, - 10), "▲", 9
-			up.BackgroundColor3, up.TextColor3, up.BorderSizePixel, up.Font = Color3.fromRGB(34, 42, 58), Color3.fromRGB(205, 218, 238), 0, Enum.Font.GothamBold
-			up.Parent = rf
-			local upc = instanceNew("UICorner") upc.CornerRadius = UDim.new(0, 4) upc.Parent = up
-			up.MouseButton1Click:Connect(function() _moveRank(k, (tonumber(nectar2[k .. "p"]) or 1)- 1) end)
+			local rs = instanceNew("UIStroke")
+			rs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+			rs.Thickness = 1
+			rs.Transparency = 0.55
+			rs.Color = nm.color
+			rs.Parent = rf
 			local ic = instanceNew("ImageButton")
-			ic.Size, ic.Position, ic.Image = UDim2.fromOffset(18, 18), UDim2.new(0, 25, 0.5, - 9), nm.icon
+			ic.Size, ic.Position, ic.Image = UDim2.fromOffset(18, 18), UDim2.new(0, 6, 0.5, - 9), nm.icon
 			ic.BackgroundTransparency, ic.ScaleType, ic.AutoButtonColor, ic.BorderSizePixel = 1, Enum.ScaleType.Fit, false, 0
 			ic.Parent = rf
 			ic.MouseButton1Click:Connect(function()
@@ -855,7 +888,7 @@ do
 				_syncNectarVisual()
 				t3.planters()
 			end, 0.25, 24, nectar2, k .. "min", {Left = true, Scale = true, Res = 0.25, Format = _fmt15m})
-			sl.Instance.Position, sl.Instance.Size = UDim2.new(0, 47, 0.5, - 10), UDim2.new(1, - 75, 0, 20)
+			sl.Instance.Position, sl.Instance.Size = UDim2.new(0, 29, 0.5, - 10), UDim2.new(1, - 57, 0, 20)
 			nectar[nm.name .. "min"] = sl
 			local rk = instanceNew("TextBox")
 			rk.Size, rk.Position = UDim2.fromOffset(20, 20), UDim2.new(1, - 24, 0.5, - 10)
@@ -867,10 +900,10 @@ do
 				local n = tonumber(rk.Text)
 				if n and n >= 1 and n <= 5 then _moveRank(k, n) else _syncNectarVisual() end
 			end)
-			_nRows[k] = {frame = rf, up = up, icon = ic, slider = sl, rank = rk, color = nm.color}
+			_nRows[k] = {frame = rf, stroke = rs, icon = ic, slider = sl, rank = rk, color = nm.color}
 		end
 		_syncNectarVisual()
-		v3814("▲: move up  •  icon: on/off  •  1-5: priority  •  slider: min", Nectar)
+		v3814("icon: on/off  •  1-5: priority  •  slider: min", Nectar)
 	end
 	if v98 then
 		t5.ToggleFolder(Nectar, true)
@@ -1279,9 +1312,6 @@ do
 			if changed then _savePlanterTimers16() end
 		end
 		local pf = monthlyRewards
-		local pStatus = v3814("Status: Ready", pf)
-		local pSummary = v3814("Active: 0 • Ready: 0", pf)
-		pSummary.TextColor3 = Color3.fromRGB(168, 224, 198)
 		local planterBusy = false
 		local function _resolveRewardIcon(itemKey)
 			if not itemKey then return nil end
@@ -1377,10 +1407,13 @@ do
 					if eta == nil and row and row.last and usedBase then
 						eta = math.max(0, row.last + usedBase - os.time())
 					end
-					if eta == nil and row and row.lastMiss and (os.time() - row.lastMiss) < 86400 then
-						return math.max(0, row.lastMiss + 86400 - os.time()), usedBase
+					if eta ~= nil then
+						return eta, usedBase, (eta <= 0) and "ready" or "claimed"
 					end
-					return eta, usedBase
+					if row and row.lastMiss and (os.time() - row.lastMiss) < 86400 then
+						return math.max(0, row.lastMiss + 86400 - os.time()), usedBase, "missed"
+					end
+					return nil, usedBase, "unclaimed"
 				end,
 				getVerifyTag = function()
 					local row = _planterTimers.observed and _planterTimers.observed[key]
@@ -1417,12 +1450,13 @@ do
 					local row = _planterTimers.observed and _planterTimers.observed[obsKey]
 					if row and row.last then
 						local iv = row.interval or extra.sec
-						return math.max(0, row.last + iv - os.time()), iv
+						local rem = math.max(0, row.last + iv - os.time())
+						return rem, iv, (rem <= 0) and "ready" or "claimed"
 					end
 					if row and row.lastMiss and (os.time() - row.lastMiss) < 86400 then
-						return math.max(0, row.lastMiss + 86400 - os.time()), extra.sec
+						return math.max(0, row.lastMiss + 86400 - os.time()), extra.sec, "missed"
 					end
-					return nil, extra.sec
+					return nil, extra.sec, "unclaimed"
 				end,
 				getVerifyTag = function()
 					local obsKey = extra.key .. ":" .. extra.pot
@@ -1464,13 +1498,14 @@ do
 					getETA = function()
 						local stamp =(_planterTimers[kindSpec.kind] or {})[pot]
 						if stamp then
-							return math.max(0, stamp + def.cooldown - os.time()), def.cooldown
+							local rem = math.max(0, stamp + def.cooldown - os.time())
+							return rem, def.cooldown, (rem <= 0) and "ready" or "claimed"
 						end
 						local meta = _planterTimers.waxMeta and _planterTimers.waxMeta[kindSpec.kind .. ":" .. pot]
 						if meta and meta.lastMiss and (os.time() - meta.lastMiss) < 86400 then
-							return math.max(0, meta.lastMiss + 86400 - os.time()), def.cooldown
+							return math.max(0, meta.lastMiss + 86400 - os.time()), def.cooldown, "missed"
 						end
-						return nil, def.cooldown
+						return nil, def.cooldown, "unclaimed"
 					end,
 					getVerifyTag = function()
 						local meta = _planterTimers.waxMeta and _planterTimers.waxMeta[kindSpec.kind .. ":" .. pot]
@@ -1512,53 +1547,7 @@ do
 			table.insert(rowCards, {entry = entry, order = idx})
 		end
 		local renderList = function()
-			local eggs = _getEggs16()
-			local _, liveCount, activePots = _getLivePlanters16()
-			local activeCount, readyCount, ownedCount = 0, 0, 0
-			for _, rec in ipairs(rowCards) do
-				local e = rec.entry
-				if e.getOn() then activeCount += 1 end
-				local eta = e.getETA()
-				if eta ~= nil and eta <= 0 then readyCount += 1 end
-				if _hasPlanter16(e.planter, eggs, activePots) then ownedCount += 1 end
-			end
-			local stkTag = rewards2.stickerOnce and (" • Sticker: 1× (" .. tostring(rewards2.stickerField or "Any") .. ")") or ""
-			pSummary.Text = string.format("On: %d • Ready: %d • Owned: %d/%d • Pots: %d/3%s", activeCount, readyCount, ownedCount, #rowCards, liveCount, stkTag)
-			if planterBusy then
-				local _actP = t18 and t18._activePlanterTask
-				if _actP and _actP.kind == "periodic" and _actP.detail then
-					pStatus.Text = "Status: Periodic — " .. tostring(_actP.detail)
-				else
-					pStatus.Text = "Status: Periodic (Working...)"
-				end
-				pStatus.TextColor3 = Color3.fromRGB(255, 206, 94)
-			elseif not rewards2.enabled then
-				pStatus.Text = "Status: Disabled"
-				pStatus.TextColor3 = Color3.fromRGB(150, 162, 180)
-			elseif activeCount == 0 then
-				pStatus.Text = "Status: No rewards selected"
-				pStatus.TextColor3 = Color3.fromRGB(150, 162, 180)
-			elseif readyCount > 0 then
-				local _dueName = nil
-				for _, rec in ipairs(rowCards) do
-					local e = rec.entry
-					if e.getOn() then
-						local eta = e.getETA()
-						if eta ~= nil and eta <= 0 then
-							_dueName = e.displayName .. " (" .. e.planter .. ")"
-							break
-						end
-					end
-				end
-				pStatus.Text = _dueName and ("Status: Periodic Ready — " .. _dueName) or string.format("Status: Periodic Ready (%d due)", readyCount)
-				pStatus.TextColor3 = Color3.fromRGB(130, 238, 174)
-			elseif liveCount >= 3 then
-				pStatus.Text = string.format("Status: Pots full (%d/3)", liveCount)
-				pStatus.TextColor3 = Color3.fromRGB(130, 195, 255)
-			else
-				pStatus.Text = "Status: Waiting cooldowns"
-				pStatus.TextColor3 = Color3.fromRGB(184, 196, 214)
-			end
+			-- Status & On header summary text removed per user request; individual rows carry clear color states.
 		end
 		t8._monthlyApi = {
 			entries = _entries,

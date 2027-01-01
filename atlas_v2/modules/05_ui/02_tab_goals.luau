@@ -216,20 +216,20 @@
 			local addQueueBtn, addQueueStroke
 			local header = instanceNew("TextButton")
 			header.Name = "GoalItemSelector"
-			header.Size = UDim2.new(1, - 10, 0, 34)
-			header.BackgroundColor3 = Color3.fromRGB(28, 30, 40)
-			header.BackgroundTransparency = 0.08
+			header.Size = UDim2.new(1, - 4, 0, calculator and 34 or 28)
+			header.BackgroundColor3 = calculator and Color3.fromRGB(28, 30, 40) or Color3.fromRGB(28, 30, 34)
+			header.BackgroundTransparency = calculator and 0.08 or 0.05
 			header.BorderSizePixel = 0
 			header.AutoButtonColor = false
 			header.Text = ""
 			header.ClipsDescendants = true
 			header.Parent = folder.Box
 			local hCorner = instanceNew("UICorner")
-			hCorner.CornerRadius = UDim.new(0, 6)
+			hCorner.CornerRadius = UDim.new(0, calculator and 6 or 4)
 			hCorner.Parent = header
 			local headerStroke = instanceNew("UIStroke")
-			headerStroke.Color = _itemAccentColor(default)
-			headerStroke.Transparency = 0.45
+			headerStroke.Color = calculator and _itemAccentColor(default) or Color3.fromRGB(65, 67, 71)
+			headerStroke.Transparency = calculator and 0.45 or 0.55
 			headerStroke.Thickness = 1
 			headerStroke.Parent = header
 			local accentBar = instanceNew("Frame")
@@ -242,16 +242,16 @@
 			abc.CornerRadius = UDim.new(1, 0)
 			abc.Parent = accentBar
 			local thumb = instanceNew("Frame")
-			thumb.Size = UDim2.fromOffset(24, 24)
-			thumb.Position = UDim2.fromOffset(6, 5)
+			thumb.Size = calculator and UDim2.fromOffset(24, 24) or UDim2.fromOffset(20, 20)
+			thumb.Position = calculator and UDim2.fromOffset(6, 5) or UDim2.fromOffset(5, 4)
 			thumb.BackgroundTransparency = 1
 			thumb.Parent = header
-			local name = label(header, "", 35, 0, 0, 34)
-			name.Size = UDim2.new(1, calculator and - 117 or - 173, 0, 34)
+			local name = label(header, "", calculator and 35 or 30, 0, 0, calculator and 34 or 28)
+			name.Size = UDim2.new(1, calculator and - 117 or - 168, 0, calculator and 34 or 28)
 			name.TextTruncate = Enum.TextTruncate.AtEnd
 			name.Font = Enum.Font.GothamBold
-			name.TextSize = 13
-			name.TextColor3 = Color3.fromRGB(240, 242, 248)
+			name.TextSize = calculator and 13 or 11.5
+			name.TextColor3 = Color3.fromRGB(236, 238, 244)
 			local catTag = label(header, groupNames[default] or "", 0, 0, 0, 34)
 			catTag.Size = UDim2.fromOffset(42, 34)
 			catTag.Position = UDim2.new(1, calculator and - 118 or - 178, 0, 0)
@@ -821,6 +821,7 @@
 			return {folder = folder, update = update, dirty = function() return dirty end}
 		end
 		local goals = panel("Equipment Goals", "equipment", "Petal Wand", false)
+		t8._equipmentGoalsFolder = goals.folder
 		do
 			local mFolder = v3816("Material Sources", tab)
 			local names, keys = {}, {}
@@ -887,7 +888,7 @@
 		end
 		local elapsed, busy = 1, false
 		t10:Add("goalsRefresh", RunService.Heartbeat:Connect(function(dt)
-			if busy or not t12 or not (goals.folder and goals.folder.Instance and goals.folder.Instance.Parent and goals.folder.Instance.Parent.Parent and goals.folder.Instance.Parent.Parent.Parent) or not goals.folder.Open then return end
+			if busy or not t12 or (ScreenGui and not ScreenGui.Enabled) or not (goals.folder and goals.folder.Instance and goals.folder.Instance.Parent and goals.folder.Instance.Parent.Parent and goals.folder.Instance.Parent.Parent.Parent) or not goals.folder.Open then return end
 			elapsed += dt
 			if elapsed < 0 then return end
 			if elapsed < 1 and not goals.dirty() then return end
@@ -942,6 +943,10 @@
 				return ch and ch:FindFirstChild("HumanoidRootPart") or nil
 			end
 			local function getStatsSafe()
+				if _G._AtlasGetStatsCached then
+					local cached = _G._AtlasGetStatsCached(0.4)
+					if type(cached) == "table" then return cached end
+				end
 				if ClientStatCache and ClientStatCache.Get then
 					local ok, stats = pcall(u60, ClientStatCache.Get)
 					if ok and type(stats) == "table" then return stats end
@@ -1512,7 +1517,8 @@
 				local amount = 1
 				local function blenderEvent(action, payload)
 					local ok, res = pcall(function()
-						local remote = Events and Events:FindFirstChild("BlenderCommand")
+						local evFolder = Events or ReplicatedStorage:FindFirstChild("Events")
+						local remote = evFolder and evFolder:FindFirstChild("BlenderCommand")
 						if not remote then
 							return false
 						end
@@ -1561,15 +1567,31 @@
 				local function moveToPosition(target, maxDist, validFn, ctx, statusMsg)
 					local root = _getRootGoals()
 					if not root then return false end
-					local tol = maxDist or 10
+					local tol = maxDist or 7.5
 					if (root.Position - target).Magnitude <= tol then return true end
 					if statusMsg then note.Text = statusMsg end
 					local moveCtx = ctx or {cancelled = false}
+					local walkGoal = target + Vector3.new(0, 1.5, 0)
 					if v132 then
-						pcall(v132, moveCtx, target, "Goal")
+						pcall(v132, moveCtx, walkGoal, "Goal")
+					elseif v133 then
+						pcall(v133, moveCtx, walkGoal, "Goal")
 					end
 					root = _getRootGoals()
-					return validFn() and root ~= nil and (root.Position - target).Magnitude <=(tol + 2)
+					-- Final short legit step onto the Blender pad so we always satisfy BSS server distance check (<= 9 studs)
+					if root and validFn() and (root.Position - target).Magnitude > tol and (root.Position - target).Magnitude <= 28 then
+						local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+						if hum then
+							pcall(function() hum:MoveTo(walkGoal) end)
+							local wEnd = os.clock() + 2.2
+							while os.clock() < wEnd and validFn() and root.Parent do
+								if (root.Position - target).Magnitude <= tol then break end
+								task.wait(0.1)
+							end
+						end
+					end
+					root = _getRootGoals()
+					return validFn() and root ~= nil and (root.Position - target).Magnitude <= math.max(tol + 1.5, 9.0)
 				end
 				local function travel(row, ctx)
 					local platform = getBlenderPlatform()
@@ -1577,9 +1599,9 @@
 					local target = platform.Position
 					local root = _getRootGoals()
 					if not root then return false end
-					if (root.Position - target).Magnitude > 7 then
+					if (root.Position - target).Magnitude > 7.5 then
 						moved = true
-						return moveToPosition(target, 8, function() return ready(row) end, ctx, "Going to Blender...")
+						return moveToPosition(target, 7.5, function() return ready(row) end, ctx, "Going to Blender...")
 					end
 					return ready(row)
 				end
@@ -1807,7 +1829,7 @@
 				actionRow.Parent = bf.Box
 				local _addBtn = instanceNew("TextButton")
 				_addBtn.Name = "BlenderAddBtn"
-				_addBtn.Size = UDim2.new(0.5, - 3, 1, 0)
+				_addBtn.Size = UDim2.new(1 / 3, - 3, 1, 0)
 				_addBtn.Position = UDim2.fromOffset(0, 0)
 				_addBtn.BackgroundColor3 = Color3.fromRGB(41, 74, 122)
 				_addBtn.BorderSizePixel = 0
@@ -1825,10 +1847,30 @@
 				_abs.Transparency = 0.4
 				_abs.Thickness = 1
 				_abs.Parent = _addBtn
+				local _craftBtn = instanceNew("TextButton")
+				_craftBtn.Name = "BlenderCraftBtn"
+				_craftBtn.Size = UDim2.new(1 / 3, - 2, 1, 0)
+				_craftBtn.Position = UDim2.new(1 / 3, 1, 0, 0)
+				_craftBtn.BackgroundColor3 = Color3.fromRGB(32, 92, 68)
+				_craftBtn.BorderSizePixel = 0
+				_craftBtn.Font = Enum.Font.GothamBold
+				_craftBtn.TextSize = 12
+				_craftBtn.TextColor3 = Color3.fromRGB(232, 252, 240)
+				_craftBtn.Text = "Craft"
+				_craftBtn.AutoButtonColor = true
+				_craftBtn.Parent = actionRow
+				local _crbc = instanceNew("UICorner")
+				_crbc.CornerRadius = UDim.new(0, 4)
+				_crbc.Parent = _craftBtn
+				local _crbs = instanceNew("UIStroke")
+				_crbs.Color = Color3.fromRGB(78, 214, 148)
+				_crbs.Transparency = 0.35
+				_crbs.Thickness = 1
+				_crbs.Parent = _craftBtn
 				local _claimBtn = instanceNew("TextButton")
 				_claimBtn.Name = "BlenderClaimBtn"
-				_claimBtn.Size = UDim2.new(0.5, - 3, 1, 0)
-				_claimBtn.Position = UDim2.new(0.5, 3, 0, 0)
+				_claimBtn.Size = UDim2.new(1 / 3, - 3, 1, 0)
+				_claimBtn.Position = UDim2.new(2 / 3, 3, 0, 0)
 				_claimBtn.BackgroundColor3 = Color3.fromRGB(32, 36, 42)
 				_claimBtn.BorderSizePixel = 0
 				_claimBtn.Font = Enum.Font.GothamBold
@@ -1845,6 +1887,113 @@
 				_cbs.Transparency = 0.45
 				_cbs.Thickness = 1
 				_cbs.Parent = _claimBtn
+				local function _craftSelectedNow(selRecipe, selQty)
+					if blenderBusy then
+						note.Text = "Craft busy..."
+						return false, note.Text
+					end
+					selRecipe = selRecipe or recipe
+					selQty = tonumber(selQty or qInput.Instance.Text) or amount
+					if not selQty or selQty % 1 ~= 0 or selQty < 1 or selQty > 2147483647 or not BLENDER_SET_GOALS[selRecipe] then
+						note.Text = "Check recipe and quantity"
+						return false, note.Text
+					end
+					amount = selQty
+					local def = safeBlenderRecipe(selRecipe)
+					if not def or not def.Ingredients then
+						note.Text = "Recipe data missing: " .. tostring(selRecipe)
+						return false, note.Text
+					end
+					local dCheck = getStatsSafe() or {}
+					for _, ing in ipairs(def.Ingredients) do
+						local need = {Type = ing.Type, Category = ing.Category, Amount = ing.Amount * selQty}
+						if not playerHasNeed(need, dCheck) then
+							local have = (dCheck.Eggs and tonumber(dCheck.Eggs[need.Type])) or 0
+							note.Text = string.format("Need %s (%s/%s)", displayGoalName(need.Type), fmtShort(have), fmtShort(need.Amount))
+							return false, note.Text
+						end
+					end
+					blenderBusy = true
+					if t1 and t1.context then
+						t1.context.cancelled = true
+					end
+					task.spawn(function()
+						local okCraft, msgCraft = pcall(function()
+							task.wait(0.15)
+							local rootBefore = _getRootGoals()
+							local retPos = rootBefore and rootBefore.Position or nil
+							local platform = getBlenderPlatform()
+							if not platform or not rootBefore then
+								return "Blender unavailable"
+							end
+							local _, d0 = getStatsUpdateSafe()
+							d0 = d0 or getStatsSafe() or {}
+							local j0 = d0.BlenderState
+							if j0 and j0.Count and j0.Count >= 1 then
+								local done0, left0 = calcBlenderProgress(d0, j0)
+								if (done0 and done0 >= j0.Count) or (left0 and left0 <= 0) then
+									if (rootBefore.Position - platform.Position).Magnitude > 7.5 then
+										moveToPosition(platform.Position, 7.5, function() return true end, {cancelled = false}, "Claiming finished craft...")
+									end
+									blenderEvent("StopOrder")
+									local wClaim = os.clock() + 3.2
+									repeat
+										task.wait(0.35)
+										local _, uC = getStatsUpdateSafe()
+										local lc = (uC or getStatsSafe() or {}).BlenderState
+										if not lc then j0 = nil break end
+									until os.clock() >= wClaim
+								end
+								if j0 then
+									return "Busy: " .. displayGoalName(j0.Recipe) .. " in Blender"
+								end
+							end
+							local rCur = _getRootGoals()
+							if rCur and (rCur.Position - platform.Position).Magnitude > 7.5 then
+								if not moveToPosition(platform.Position, 7.5, function() return true end, {cancelled = false}, "Going to Blender...") then
+									return "Blender out of reach"
+								end
+							end
+							task.wait(0.25)
+							note.Text = "Crafting " .. displayGoalName(selRecipe) .. " ×" .. selQty .. "..."
+							local okPlace, resPlace = blenderEvent("PlaceOrder", {Recipe = selRecipe, Count = selQty})
+							if not okPlace or resPlace == false then
+								if t6 and t6.log then
+									t6.log("Blender PlaceOrder failed: " .. tostring(resPlace))
+								end
+								return "Rejected: " .. tostring(resPlace):sub(1, 24)
+							end
+							local confirmed = (type(resPlace) == "table" and resPlace.Recipe == selRecipe and resPlace.Count == selQty) and resPlace or nil
+							if not confirmed then
+								local deadline = os.clock() + 4.5
+								repeat
+									task.wait(0.35)
+									local _, u2 = getStatsUpdateSafe()
+									local live = (u2 and u2.BlenderState) or (getStatsSafe() or {}).BlenderState
+									if live and live.Recipe == selRecipe and live.Count == selQty then
+										confirmed = live
+										break
+									end
+								until os.clock() >= deadline
+							end
+							local rNow = _getRootGoals()
+							if retPos and rNow and (rNow.Position - retPos).Magnitude > 12 then
+								moveToPosition(retPos, 10, function() return true end, {cancelled = false}, "Returning...")
+							end
+							if confirmed then
+								if ClientStatCache and ClientStatCache.Set then
+									pcall(u60, ClientStatCache.Set, nil, "BlenderState", confirmed)
+								end
+								return "Started " .. displayGoalName(selRecipe) .. " ×" .. selQty
+							end
+							return "Sent " .. displayGoalName(selRecipe) .. " ×" .. selQty .. " (confirming)"
+						end)
+						blenderBusy = false
+						note.Text = okCraft and tostring(msgCraft) or ("Craft err: " .. tostring(msgCraft):sub(1, 26))
+						draw()
+					end)
+					return true, "Crafting..."
+				end
 				_addBtn.Activated:Connect(function()
 					local nowC = os.clock()
 					if nowC - _lastManualAdd < 0.35 then
@@ -1863,21 +2012,32 @@
 					commit()
 					nextCheck = 0
 				end)
+				_craftBtn.Activated:Connect(function()
+					local nowC = os.clock()
+					if nowC - _lastManualAdd < 0.35 then
+						return
+					end
+					_lastManualAdd = nowC
+					_craftSelectedNow(recipe, tonumber(qInput.Instance.Text) or amount)
+				end)
 				_claimBtn.Activated:Connect(function()
 					if blenderBusy then
 						note.Text = "Craft busy..."
 						return
 					end
+					blenderBusy = true
+					if t1 and t1.context then
+						t1.context.cancelled = true
+					end
 					task.spawn(function()
-						local rootBefore = _getRootGoals()
-						local retPos = rootBefore and rootBefore.Position or nil
-						local platform = getBlenderPlatform()
-						if not platform or not rootBefore then
-							note.Text = "Blender unavailable"
-							return
-						end
-						blenderBusy = true
 						local okC, msgC = pcall(function()
+							task.wait(0.15)
+							local rootBefore = _getRootGoals()
+							local retPos = rootBefore and rootBefore.Position or nil
+							local platform = getBlenderPlatform()
+							if not platform or not rootBefore then
+								return "Blender unavailable"
+							end
 							local d0 = getStatsSafe() or {}
 							local j0 = d0.BlenderState
 							if not j0 then return "No active craft to claim" end
@@ -1885,8 +2045,8 @@
 							if not ((done0 and done0 >= (j0.Count or 1)) or (left0 and left0 <= 0)) then
 								return "Craft not finished yet"
 							end
-							if (rootBefore.Position - platform.Position).Magnitude > 8 then
-								moveToPosition(platform.Position, 8, function() return true end, {cancelled = false}, "Claiming craft...")
+							if (rootBefore.Position - platform.Position).Magnitude > 7.5 then
+								moveToPosition(platform.Position, 7.5, function() return true end, {cancelled = false}, "Claiming craft...")
 							end
 							blenderEvent("StopOrder")
 							task.wait(0.6)
@@ -2483,6 +2643,7 @@
 							return false
 						end
 					end
+					task.wait(0.25)
 					row.phase = "placing"
 					commit()
 					note.Text = "Placing " .. displayGoalName(row.name) .. " ×" .. row.count .. "..."
@@ -2490,17 +2651,20 @@
 					if not okPlace or result == false then
 						row.phase = nil
 						commit()
-						note.Text = "PlaceOrder rejected"
+						if t6 and t6.log then
+							t6.log("Blender PlaceOrder rejected: " .. tostring(result))
+						end
+						note.Text = "Rejected: " .. tostring(result):sub(1, 24)
 						nextCheck = os.clock() + 8
 						return false
 					end
 					local confirmedJob =(type(result) == "table" and matches(row, result)) and result or nil
 					if not confirmedJob then
-						local deadline = os.clock() + 3
+						local deadline = os.clock() + 4.5
 						repeat
 							task.wait(0.35)
 							local _, u2 = getStatsUpdateSafe()
-							local live = u2 and u2.BlenderState
+							local live = (u2 and u2.BlenderState) or (getStatsSafe() or {}).BlenderState
 							if live and matches(row, live) then
 								confirmedJob = live
 								break
@@ -2730,17 +2894,28 @@
 						end
 					end,
 					needsTrip = needsTrip,
+					isBusy = function() return blenderBusy == true or removing == true end,
 					runCycle = runCycle,
 					refresh = draw,
 				}
 				_G.AtlasBlender16 = blenderApi
 				draw()
+				local _lastAutoInt = 0
 				task.spawn(function()
 					while bf.Instance and bf.Instance.Parent do
 						if pendingCancel and not removing and not blenderBusy then
 							local req = pendingCancel
 							pendingCancel = nil
 							remove(req.row, req.job)
+						end
+						if p.blender and not blenderBusy and not removing and not isStopped() and t12.autofarm and t12.autofarm.enabled then
+							local nowI = os.clock()
+							if (nowI - _lastAutoInt) >= 4.0 and needsTrip() then
+								_lastAutoInt = nowI
+								if t1 and t1.context and (not t1.task1 or (t1.task1.name ~= "Ant Challenge" and t1.task1.name ~= "rbc")) then
+									t1.context.cancelled = true
+								end
+							end
 						end
 						pcall(draw)
 						task.wait(1)

@@ -425,10 +425,70 @@
 							end
 							return Vector3.new(basePos.X + ox, basePos.Y + oy, basePos.Z + oz)
 						end
+						local _abMobCylPool, _abMobCylUsed, _abMobCylPrev = {}, 0, 0
+						local _abMobCylFolder = nil
+						local _abMobCylCol = Color3.fromRGB(255, 84, 68)
+						local _abMobCylHeight = 60
+						local function _abHideMobCyls(fromIdx)
+							for ci = (fromIdx or 1), #_abMobCylPool do
+								local cp = _abMobCylPool[ci]
+								if cp and cp.Parent then
+									cp.Transparency = 1
+								end
+							end
+						end
+						local function _abClearMobCyls()
+							for ci = #_abMobCylPool, 1, -1 do
+								local cp = _abMobCylPool[ci]
+								if cp and cp.Parent then pcall(cp.Destroy, cp) end
+								_abMobCylPool[ci] = nil
+							end
+							if _abMobCylFolder and _abMobCylFolder.Parent then
+								pcall(_abMobCylFolder.Destroy, _abMobCylFolder)
+							end
+							_abMobCylFolder = nil
+							_abMobCylUsed, _abMobCylPrev = 0, 0
+						end
+						local function _abDrawMobTallCyl(floorCenter, floorY, radius)
+							if not radius or radius <= 0.2 then return end
+							if not _abMobCylFolder or not _abMobCylFolder.Parent then
+								local f = workspace:FindFirstChild("_AtlasMobDodgeCyls")
+								if not f then
+									f = instanceNew("Folder")
+									f.Name = "_AtlasMobDodgeCyls"
+									f.Parent = workspace
+								end
+								_abMobCylFolder = f
+							end
+							_abMobCylUsed += 1
+							local part = _abMobCylPool[_abMobCylUsed]
+							if not part or not part.Parent then
+								part = instanceNew("Part")
+								part.Name = "MobDodgeCyl"
+								part.Shape = Enum.PartType.Cylinder
+								part.Anchored = true
+								part.CanCollide = false
+								part.CanTouch = false
+								part.CanQuery = false
+								part.CastShadow = false
+								part.Material = Enum.Material.Neon
+								part.Color = _abMobCylCol
+								part.Parent = _abMobCylFolder
+								_abMobCylPool[_abMobCylUsed] = part
+							end
+							local diam = radius * 2
+							part.Size = Vector3.new(_abMobCylHeight, diam, diam)
+							part.CFrame = CFrame.new(floorCenter.X, floorY + _abMobCylHeight * 0.5, floorCenter.Z) * CFrame.Angles(0, 0, math.pi * 0.5)
+							part.Color = _abMobCylCol
+							part.Transparency = 0.72
+						end
 						t10:Add("attackboxes", RunService.Heartbeat:Connect(function()
 							if not _AtlasCore.Active or _G._AtlasStopped or (t18 and t18._stopped) then
 								if #_abPool > 0 or #_abRingPool > 0 or #_abWirePool > 0 or #_abLabelPool > 0 or _abFolder then
 									_abTrimPools(0, 0, 0, 0)
+								end
+								if #_abMobCylPool > 0 or _abMobCylFolder then
+									_abClearMobCyls()
 								end
 								return
 							end
@@ -546,10 +606,12 @@
 							_abRingUsed = 0
 							_abWireUsed = 0
 							_abLabelUsed = 0
+							_abMobCylUsed = 0
 							local showHit = false
 							local showPred = false
 							local showTraps = false
 							local showTimers = false
+							local showMobDodgeCyl = (cb and cb.showMobDodgeCyl == true) or false
 							local smartDodge = useSmartDodge
 							local safeTokens = useSafeTokens
 							local safeCbMargin = autoActive and math.max(autoProf.margin - 2, 4) or math.clamp(tonumber(cb.safecbmargin) or 6, 3, 16)
@@ -1034,7 +1096,7 @@
 							end
 							local allowMobVis = _abAllowed("Mobs")
 							local tbNearestPos, tbNearestDistSq = nil, math.huge
-							if showHit or showPred or showAvoidESP or smartDodge or safeTokens then
+							if showHit or showPred or showAvoidESP or smartDodge or safeTokens or showMobDodgeCyl then
 								for mob in t18.mob do
 									if typeof(mob) == "Instance" and mob.Parent then
 										local cf, sz, realRad, rootPart, boxSrc, hitParts = _abGetMobBox(mob)
@@ -1042,6 +1104,10 @@
 											local dmgR = _abGetRealAttackRadius(mob, realRad)
 											local fy = _abGetFloorY(mob, cf, sz, nowClock)
 											local floorCenter = Vector3.new(cf.Position.X, fy, cf.Position.Z)
+											local mobCylR = math.max(2.0, dmgR + dodgeMargin)
+											if showMobDodgeCyl then
+												_abDrawMobTallCyl(floorCenter, fy, mobCylR)
+											end
 											if showHit and allowMobVis then
 												_abDrawCylinderZone(floorCenter, fy, math.clamp(sz.Y * 0.4, 1.4, 3.0), dmgR, edgeAlpha, 0.94, _abColor)
 											end
@@ -1055,6 +1121,22 @@
 												_abAddBoxDodge(cf, sz, fy, true, mobCat, nil)
 												if dmgR > realRad + 0.5 then
 													_abAddDodge(floorCenter, dmgR, true, canJumpMob, mobCat, nil, false, cf)
+												end
+											end
+											-- Enforce cylinder keep-out / active run-out for mobs when avoidmobs or cylinder is enabled
+											if cb and (cb.avoidmobs or showMobDodgeCyl) and not (curTask == "mobs") then
+												local mrx, mrz = myPos.X - floorCenter.X, myPos.Z - floorCenter.Z
+												local mdSq = mrx * mrx + mrz * mrz
+												if mdSq < mobCylR * mobCylR then
+													local md = math.sqrt(mdSq)
+													local pushW = math.max(1.35, ((mobCylR - md) / mobCylR) + 0.9)
+													if md > 0.05 then
+														dodgeX += (mrx / md) * pushW
+														dodgeZ += (mrz / md) * pushW
+													else
+														dodgeX += pushW
+													end
+													dodgeHit = true
 												end
 											end
 											_abApplyCustomParts(mobCat, floorCenter, cf, true)
@@ -1682,6 +1764,13 @@
 								local e = _abLabelPool[i]
 								if e and e.bb and e.bb.Parent then e.bb.Enabled = false end
 							end
+							if _abMobCylUsed < _abMobCylPrev then
+								_abHideMobCyls(_abMobCylUsed + 1)
+							end
+							if not showMobDodgeCyl and #_abMobCylPool > 0 then
+								_abClearMobCyls()
+							end
+							_abMobCylPrev = _abMobCylUsed
 							_abPrevUsed, _abPrevRingUsed, _abPrevWireUsed, _abPrevLabelUsed = _abUsed, _abRingUsed, _abWireUsed, _abLabelUsed
 							_abIdleTrimAt = 0
 							if (#_abRingPool > _abRingUsed + 8 or #_abPool > _abUsed + 12 or #_abWirePool > _abWireUsed + 8 or #_abLabelPool > _abLabelUsed + 8) then

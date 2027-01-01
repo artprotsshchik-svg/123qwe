@@ -1367,6 +1367,7 @@ do
 						cannon = false,
 						jumpshortcuts = false,
 						gliderspeed = true,
+						antislip = true,
 						gliderCancelEnabled = true,
 						gliderCancelMode = "Seconds",
 						gliderCancelStuds = 2,
@@ -1435,22 +1436,22 @@ do
 							holdNextDepth = 4,
 							maxNodes = 1600,
 							fastWindowSec = 1,
-							catchRadiusPad = 0.5,
-							catchRadiusMin = 4.2,
-							catchRadiusMax = 10.5,
-							edgeRadiusPad = -0.4,
-							edgeRadiusMin = 3.6,
-							edgeRadiusMax = 9.5,
-							defaultCatchRadius = 5.6,
-							defaultEdgeRadius = 4.9,
+							catchRadiusPad = -0.25,
+							catchRadiusMin = 3.6,
+							catchRadiusMax = 10.0,
+							edgeRadiusPad = -1.1,
+							edgeRadiusMin = 2.8,
+							edgeRadiusMax = 8.5,
+							defaultCatchRadius = 5.0,
+							defaultEdgeRadius = 3.8,
 							gliderMinDist = 22,
 							gliderStartDelay = 0.15,
 							gliderFallbackSpeed = 74,
 							gliderMinSpeed = 52,
 							gliderMaxSpeed = 140,
 							gliderSpeedMargin = 4,
-							arriveSlack = 0.05,
-							looseArriveSlack = 0.08,
+							arriveSlack = 0.02,
+							looseArriveSlack = 0.04,
 							strictLeadSec = 1.2,
 							minWalkSpeed = 16,
 							depthScore = 100,
@@ -1462,22 +1463,23 @@ do
 							beesmasWeight = 1.05,
 							normalWeight = 1.25,
 							edgeScales = {1.0, 0.72, 0.42},
-							centerBiasScale = 0.65,
+							centerBiasScale = 0.55,
 							centerBiasMinDist = 2,
-							replanInterval = 0.08,
-							holdReplanInterval = 0.06,
-							finalPullRemSec = 0.35,
+							replanInterval = 0.06,
+							holdReplanInterval = 0.05,
+							finalPullRemSec = 0.42,
 							stuckMoveStart = 0.25,
 							stuckMoveThreshold = 0.1,
 							stuckTimeout = 0.18,
 							moveMinDist = 0.05,
-							holdStopDistSq = 0.36
+							holdStopDistSq = 0.20
 						},
 						clouds = true,
 						balloons = false,
 						ignorehoney = true,
 						farmposenabled = false,
 						farmposition = false,
+						farmposradius = 25,
 						sprinklerpos = "Center",
 						priority = false,
 						dupedtokens2 = false,
@@ -1772,6 +1774,7 @@ do
 						commandoshell = true,
 						commandohelp = false,
 						showattackboxes = false,
+						showMobDodgeCyl = false,
 						attackboxcolor = {0, 0.85, 1},
 						attackboxalpha = 65,
 						attackboxhz = 30,
@@ -1967,6 +1970,7 @@ do
 							questNectarHighPrio = false,
 							preset = "Red",
 							allowedplanters = false,
+							limitedPlanters = {},
 							blacklistedfields = false,
 							harvestatpercentage = false,
 							harvestat = 100,
@@ -2116,7 +2120,56 @@ do
 						fieldsbl = false,
 						priorityfields = false,
 						preferColor = "Any",
-						clusterPriority = true
+						clusterPriority = true,
+						lootTable = {
+							["Honey"] = {near = false, req = false},
+							["Treat"] = {near = true, req = false},
+							["Ticket"] = {near = true, req = true},
+							["Strawberry"] = {near = true, req = false},
+							["Blueberry"] = {near = true, req = false},
+							["Sunflower Seed"] = {near = true, req = false},
+							["Pineapple"] = {near = true, req = false},
+							["Coconut"] = {near = true, req = false},
+							["Bitterberry"] = {near = true, req = false},
+							["Neonberry"] = {near = true, req = false},
+							["Gumdrops"] = {near = true, req = false},
+							["Royal Jelly"] = {near = true, req = false},
+							["Moon Charm"] = {near = true, req = false},
+							["Micro-Converter"] = {near = true, req = false},
+							["Field Dice"] = {near = true, req = false},
+							["Whirligig"] = {near = true, req = false},
+							["Honeysuckle"] = {near = true, req = false},
+							["Magic Bean"] = {near = true, req = false},
+							["Red Extract"] = {near = true, req = false},
+							["Blue Extract"] = {near = true, req = false},
+							["Oil"] = {near = true, req = false},
+							["Enzymes"] = {near = true, req = false},
+							["Soft Wax"] = {near = true, req = false},
+							["Glue"] = {near = true, req = false},
+							["Glitter"] = {near = true, req = true},
+							["Tropical Drink"] = {near = true, req = false},
+							["Smooth Dice"] = {near = true, req = false},
+							["Loaded Dice"] = {near = true, req = true},
+							["Hard Wax"] = {near = true, req = true},
+							["Swirled Wax"] = {near = true, req = true},
+							["Caustic Wax"] = {near = true, req = true},
+							["Turpentine"] = {near = true, req = true},
+							["Star Jelly"] = {near = true, req = true},
+							["Atomic Treat"] = {near = true, req = true},
+							["Super Smoothie"] = {near = true, req = true},
+							["Purple Potion"] = {near = true, req = false},
+							["Silver Egg"] = {near = true, req = true},
+							["Gold Egg"] = {near = true, req = true},
+							["Diamond Egg"] = {near = true, req = true},
+							["Mythic Egg"] = {near = true, req = true},
+							["Gingerbread Bear"] = {near = true, req = true},
+							["Snowflake"] = {near = true, req = false},
+							["Puffshroom Stickers"] = {near = true, req = true},
+							["Spore Covered Puffshroom"] = {near = true, req = true},
+							["White Button Mushroom"] = {near = true, req = true},
+							["Fly Agaric Mushroom"] = {near = true, req = true},
+							["Beequips"] = {near = true, req = true},
+						}
 					},
 					rbc = {
 						enabled = false,
@@ -3753,6 +3806,31 @@ do
 						_G._AtlasIsCollidableHit = _isCollidableHit
 						-- Shared weak registry for tokens already removed via ChildRemoved for instant collected detection
 						_G._AtlasCollectedParts = _G._AtlasCollectedParts or setmetatable({}, {__mode = "k"})
+						-- Safely hides a collected token part without calling :Destroy(), preserving FrontDecal for ReplicatedStorage.CollectiblesAnimator
+						_G._AtlasHideCollectedPart = function(part)
+							if typeof(part) ~= "Instance" then return false end
+							local reg = _G._AtlasCollectedParts
+							if not reg then
+								reg = setmetatable({}, {__mode = "k"})
+								_G._AtlasCollectedParts = reg
+							end
+							reg[part] = true
+							if not part.Parent then return false end
+							pcall(function()
+								if part:IsA("BasePart") then
+									part.Transparency = 1
+									part.LocalTransparencyModifier = 1
+								end
+								for _, d in ipairs(part:GetChildren()) do
+									if d:IsA("Decal") or d:IsA("Texture") then
+										d.Transparency = 1
+									elseif d:IsA("ParticleEmitter") or d:IsA("Sparkles") or d:IsA("Light") or d:IsA("BillboardGui") or d:IsA("SelectionBox") then
+										d.Enabled = false
+									end
+								end
+							end)
+							return true
+						end
 						-- Detects tokens clipped underneath the map floor / solid slabs, embedded inside walls, or out-of-bounds
 						local _underMapCache = {}
 						local _underMapCacheN = 0
@@ -7325,13 +7403,10 @@ do
 							if t6 and t6.error then
 								t6.error("No path found", label or "<no name>")
 							end
-							local spawnPos = LocalPlayer:FindFirstChild("SpawnPos")
-							if spawnPos and spawnPos.Value and hrp and hrp.Parent and _hDistSq(hrp.Position, spawnPos.Value.Position) > 81 then
-								if hum and hum.Parent then hum.Health = 0 end
-								LocalPlayer.CharacterAdded:Wait()
-								c.cancelled = nil
+							if hum and hum.Parent then
+								hum.Jump = true
 							end
-							task.wait(1)
+							task.wait(0.6)
 							return false
 						end
 						local route = _useGlider() and _getRouteWithGlider(hrp.Position, path) or path
@@ -7613,6 +7688,123 @@ do
 					return _M13.Move(p85, p86, p87, p88, p84)
 				end
 				u134 = _M13.FarmParticle
+				-- Bear Morph-style Anti-Slide (crisp zero-skate stopping & turning, ON by default)
+				do
+					local _asPhys = PhysicalProperties.new(0.7, 2.0, 0.0, 100.0, 100.0)
+					local _asOrigProps = setmetatable({}, {__mode = "k"})
+					local _asLastHrp = nil
+					local function _asApplyProps(hrp, enable)
+						if not (hrp and hrp.Parent) then return end
+						if enable then
+							if _asOrigProps[hrp] == nil then
+								_asOrigProps[hrp] = hrp.CustomPhysicalProperties or false
+							end
+							if hrp.CustomPhysicalProperties ~= _asPhys then
+								pcall(function() hrp.CustomPhysicalProperties = _asPhys end)
+							end
+						elseif _asOrigProps[hrp] ~= nil then
+							local orig = _asOrigProps[hrp]
+							_asOrigProps[hrp] = nil
+							pcall(function()
+								hrp.CustomPhysicalProperties = (orig == false) and nil or orig
+							end)
+						end
+					end
+					local function _asCanBrake(ch, hum, hrp)
+						if not (ch and hum and hrp and hum.Health > 0 and hrp.Parent) then return false end
+						if hum.FloorMaterial == Enum.Material.Air then return false end
+						local st = hum:GetState()
+						if st ~= Enum.HumanoidStateType.Running and st ~= Enum.HumanoidStateType.Landed then return false end
+						if ch:FindFirstChild("Glider") or hrp:FindFirstChild("SteeringVelocity") then return false end
+						if _G.AtlasSmartDodgeActive then return false end
+						local v = hrp.AssemblyLinearVelocity
+						local maxSafe = math.max((tonumber(hum.WalkSpeed) or 24) * 1.65, 95)
+						if (v.X * v.X + v.Z * v.Z) > (maxSafe * maxSafe) then return false end
+						return true, v
+					end
+					_G._AtlasBrakeHorizontal = function(factor)
+						local ch = LocalPlayer and LocalPlayer.Character
+						local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+						local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+						local ok, v = _asCanBrake(ch, hum, hrp)
+						if not ok then return end
+						local f = math.clamp(tonumber(factor) or 0.0, 0.0, 1.0)
+						local hSq = v.X * v.X + v.Z * v.Z
+						if hSq <= 0.16 then return end
+						if f <= 0.01 or hSq <= 64 then
+							hrp.AssemblyLinearVelocity = Vector3.new(0, v.Y, 0)
+						else
+							hrp.AssemblyLinearVelocity = Vector3.new(v.X * f, v.Y, v.Z * f)
+						end
+					end
+					_G._AtlasSyncAntiSlip = function(on)
+						local ch = LocalPlayer and LocalPlayer.Character
+						local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+						if hrp then _asApplyProps(hrp, on ~= false) end
+					end
+					local _asConn = RunService.Heartbeat:Connect(function()
+						if not (_AtlasCore and _AtlasCore.Active) then return end
+						local varsNow = t12 and t12.vars
+						local enabled = (not varsNow) or (varsNow.antislip ~= false)
+						local ch = LocalPlayer and LocalPlayer.Character
+						if not ch then return end
+						local hrp = ch:FindFirstChild("HumanoidRootPart")
+						if not hrp then return end
+						if hrp ~= _asLastHrp or not enabled then
+							if _asLastHrp and _asLastHrp ~= hrp and not enabled then
+								_asApplyProps(_asLastHrp, false)
+							end
+							_asLastHrp = hrp
+							_asApplyProps(hrp, enabled)
+						end
+						if not enabled then return end
+						local hum = ch:FindFirstChildOfClass("Humanoid")
+						local ok, v = _asCanBrake(ch, hum, hrp)
+						if not ok then return end
+						local vx, vy, vz = v.X, v.Y, v.Z
+						local hSq = vx * vx + vz * vz
+						if hSq < 0.25 then return end
+						local md = hum.MoveDirection
+						local mdSq = md.X * md.X + md.Z * md.Z
+						if mdSq < 0.0025 then
+							if hSq <= 64 then
+								hrp.AssemblyLinearVelocity = Vector3.new(0, vy, 0)
+							else
+								hrp.AssemblyLinearVelocity = Vector3.new(vx * 0.10, vy, vz * 0.10)
+							end
+						else
+							local inv = 1 / math.sqrt(mdSq)
+							local dx, dz = md.X * inv, md.Z * inv
+							local vPar = vx * dx + vz * dz
+							local pX = vx - vPar * dx
+							local pZ = vz - vPar * dz
+							local newPar = vPar < 0 and (vPar * 0.15) or vPar
+							local nVx = newPar * dx + pX * 0.18
+							local nVz = newPar * dz + pZ * 0.18
+							local dvx, dvz = nVx - vx, nVz - vz
+							if (dvx * dvx + dvz * dvz) > 0.12 then
+								hrp.AssemblyLinearVelocity = Vector3.new(nVx, vy, nVz)
+							end
+						end
+					end)
+					local function _cleanupAntiSlip()
+						if _asConn and _asConn.Disconnect then pcall(_asConn.Disconnect, _asConn) end
+						_asConn = nil
+						if _asLastHrp then _asApplyProps(_asLastHrp, false) end
+						_G._AtlasBrakeHorizontal = nil
+						_G._AtlasSyncAntiSlip = nil
+					end
+					if t10 and t10.Add then
+						t10:Add("antislip", _asConn)
+					elseif _AtlasCore and _AtlasCore.RegisterCleanup then
+						_AtlasCore.RegisterCleanup(_cleanupAntiSlip)
+					end
+					if _AtlasCore and _AtlasCore.RegisterCleanup then
+						_AtlasCore.RegisterCleanup(function()
+							if _asLastHrp then _asApplyProps(_asLastHrp, false) end
+						end)
+					end
+				end
 				-- End Atlas 1.3 movement engine
 -- [AtlasV2 Module] 02_engine/02_state_and_pruning.luau
 -- Domain: engine | Orig Lines: 6898-15609 | State stores, GC pruning, lob/meteor physics predictor & FX trackers
@@ -11576,21 +11768,30 @@ do
 									for i = 1, 3 do
 										local tbl = t18[_pDupedNames[i]]
 										if type(tbl) == "table" then
+											local dCnt = 0
 											for k, info in tbl do
 												local bad = (type(info) ~= "table")
 												if not bad then
 													local p = info.Position or info.Pos
 													if p and (not _pValidVec(p) or (_G._AtlasIsTokenUnderMap and _G._AtlasIsTokenUnderMap(p))) then bad = true end
-													local age = (info.SpawnedAt and (nowC - info.SpawnedAt)) or (info.At and (nowC - info.At)) or 0
-													if age >= 22 then bad = true end
+													local born = info.SpawnedAt or info.Start or info.At
+													if born then
+														local maxAge = (type(info.Dur) == "number" and info.Dur > 0) and (info.Dur + 3) or 22
+														if (nowC - born) >= maxAge then bad = true end
+													else
+														info.Start = nowC
+													end
 													if info.ChargeStart and (nowC - info.ChargeStart) >= 4.5 then bad = true end
 													if info.Part and (not info.Part.Parent or (_G._AtlasCollectedParts and _G._AtlasCollectedParts[info.Part]) or (info.Part:IsA("BasePart") and (info.Part.Transparency >= 0.55 or (info.Part.LocalTransparencyModifier and info.Part.LocalTransparencyModifier >= 0.55)))) then bad = true end
 												end
 												if bad then
 													tbl[k] = nil
 													removed += 1
+												else
+													dCnt += 1
 												end
 											end
+											if dCnt > 128 then table.clear(tbl) end
 										end
 									end
 									-- Clear orphaned smartBoost target if missing or expired
@@ -11602,6 +11803,7 @@ do
 									end
 									-- Prune stale rare entries missing from tokensmap (preserve live _AtlasScanRareLoot instances)
 									if type(t18.rare) == "table" and type(t18.tokensmap) == "table" then
+										local rCnt = 0
 										for k, info in t18.rare do
 											local dropBad = false
 											if type(info) ~= "table" then
@@ -11611,16 +11813,21 @@ do
 													dropBad = true
 												end
 											elseif not t18.tokensmap[k] then
-												local ageR = info.scannedAt and (nowC - info.scannedAt) or (info.At and (nowC - info.At) or 0)
-												if ageR > 12 then
+												local bornR = info.scannedAt or info.At
+												if not bornR then
+													info.At = nowC
+												elseif (nowC - bornR) > 12 then
 													dropBad = true
 												end
 											end
 											if dropBad then
 												t18.rare[k] = nil
 												removed += 1
+											else
+												rCnt += 1
 											end
 										end
+										if rCnt > 128 then table.clear(t18.rare) end
 									end
 									-- Prune expired predicted lobs (with hard cap to prevent flood leaks)
 									if type(t18.predictedLobs) == "table" and next(t18.predictedLobs) ~= nil then
@@ -12712,7 +12919,7 @@ do
 								local curTask = t1 and t1.task1 and t1.task1.name or ""
 								local curStatus = t1 and t1.status or ""
 								local frozen = t11 and t11.CameraTools and t11.CameraTools.PlayerFrozen
-								if frozen or curStatus == "convert" or curTask == "crab" or curTask == "tunnelbear" or curTask == "kingbeetle" or curTask == "snail" or curTask == "menus" or curTask == "blender" or curTask == "convert" then
+								if frozen or curStatus == "convert" or curTask == "crab" or curTask == "tunnelbear" or curTask == "kingbeetle" or curTask == "snail" or curTask == "stumpsnail" or curTask == "menus" or curTask == "blender" or curTask == "starsticker" or curTask == "amulet" or curTask == "planters" or curTask == "toys" or curTask == "claimquests" or curTask == "dappershop" or curTask == "nectarcondenser" or curTask == "stacker" or curTask == "windshrine" or curTask == "stickbug" or curTask == "rbc" or curTask == "rbcstart" or curTask == "antchallenge" or curTask == "commando" or curTask == "snowbear" or curTask == "roboparty" or curTask == "vicious" or curTask == "mondo" or curTask == "follow" then
 									lastPos = HumanoidRootPart.Position
 									lastMoveT = os.clock()
 									stage = 0
@@ -12736,11 +12943,15 @@ do
 											t1.context.cancelled2 = true
 										end
 										_G.AtlasNotifyWebhook("watchdog", "Watchdog", string.format("Stuck %.0fs on %s — jumping & resetting task", stuckFor, tostring(u65 or "?")))
-									elseif stage == 1 and stuckFor >= limit + 15 then
+									elseif stage == 1 and stuckFor >= limit + 25 then
 										stage = 2
 										lastMoveT = os.clock()
-										_G.AtlasNotifyWebhook("watchdog", "Watchdog", string.format("Still stuck on %s — respawning character", tostring(u65 or "?")))
-										Humanoid.Health = 0
+										Humanoid.Jump = true
+										if t1 and t1.context then
+											t1.context.cancelled = true
+											t1.context.cancelled2 = true
+										end
+										_G.AtlasNotifyWebhook("watchdog", "Watchdog", string.format("Still stuck on %s — cancelling task (auto-kill disabled)", tostring(u65 or "?")))
 									end
 								end
 							end
@@ -13693,7 +13904,7 @@ do
 					end
 					local startTime = tonumber(evData.StartTime) or srvNow
 					local flightTime = tonumber(evData.FlightTime) or 2.0
-					local remFlight = math.clamp((startTime + flightTime) - srvNow, 0.05, 8.0)
+					local remFlight = math.clamp((startTime + flightTime) - srvNow, 0.04, 8.0)
 					local landFld = _resolveLobFieldFX(goal) or (inAntNow and "Ant Field" or nil)
 					if not landFld then return end
 					local iconRaw = evData.Icon
@@ -13713,7 +13924,7 @@ do
 							existing.State = "bouncing"
 							existing.LandAt = nowL + remFlight
 							existing.FinalAt = nowL + remFlight
-							existing.ExpireAt = nowL + remFlight + 3.0
+							existing.ExpireAt = nowL + remFlight + 2.4
 							existing.UpdatedAt = nowL
 							existing.LastProgressAt = nowL
 							existing.FromFX = true
@@ -13734,7 +13945,7 @@ do
 								State = "bouncing",
 								LandAt = nowL + remFlight,
 								FinalAt = nowL + remFlight,
-								ExpireAt = nowL + remFlight + 3.0,
+								ExpireAt = nowL + remFlight + 2.4,
 								UpdatedAt = nowL,
 								LastProgressAt = nowL,
 							}
@@ -13765,7 +13976,7 @@ do
 							State = "air",
 							LandAt = nowL + remFlight,
 							FinalAt = nowL + remFlight,
-							ExpireAt = nowL + remFlight + 3.0,
+							ExpireAt = nowL + remFlight + 2.4,
 							UpdatedAt = nowL,
 							LastProgressAt = nowL,
 						}
@@ -13834,10 +14045,20 @@ do
 								return v786(p164, p165)
 							end
 							if p164 == "CogSawProjectile" then
+								local _csNowSrv
+								local _csOkS, _csS = pcall(function() return workspace:GetServerTimeNow() end)
+								if _csOkS and type(_csS) == "number" then
+									_csNowSrv = _csS
+								else
+									local _stObj = workspace:FindFirstChild("ServerTime")
+									_csNowSrv = (_stObj and tonumber(_stObj.Value)) or 0
+								end
+								local _csEndSrv = type(p165) == "table" and tonumber(p165.EndTime) or nil
+								local _csDur = (_csEndSrv and _csNowSrv > 0) and math.clamp(_csEndSrv - _csNowSrv, 0.3, 15) or 3.0
 								t18.cogsaw[{
 									Start = p165.Pos1,
 									EndPos = p165.Pos2,
-									End = os.clock() +(p165.EndTime - workspace.ServerTime.Value)
+									End = os.clock() + _csDur
 								}] = true
 								if t1.status == "farm" and t1.task1.name == "rbc" then
 									t1.context.cancelled2 = true
@@ -13846,16 +14067,29 @@ do
 							end
 							if p164 ~= "LocalTargetPracticeBeam" and p164 ~= "Precise Shot" and p164 ~= "PrecisionPopUp" then
 								local scriptOn = autofarm.enabled and u27
-								if (p164 == "FallingStar" or p164 == "BeesmasLightsFallingStar") and scriptOn and p165.Target == LocalPlayer and (autofarm.showers or (autoquest and autoquest.enabled and t30 and t30.tasks and t30.tasks.showers)) then
+								if (p164 == "FallingStar" or p164 == "BeesmasLightsFallingStar") and scriptOn and type(p165) == "table" and p165.Target == LocalPlayer and typeof(p165.Pos) == "Vector3" and (autofarm.showers or (autoquest and autoquest.enabled and t30 and t30.tasks and t30.tasks.showers)) then
 									local sNow = os.clock()
 									local sDur =(type(p165.FallDuration) == "number" and p165.FallDuration > 0.4 and p165.FallDuration < 5) and p165.FallDuration
 									or (type(p165.Duration) == "number" and p165.Duration > 0.4 and p165.Duration < 5) and p165.Duration
 									or 2
-									local sRad =(type(p165.Radius) == "number" and p165.Radius > 2 and p165.Radius <= 20) and p165.Radius or nil
+									local _sStart = tonumber(p165.StartTime)
+									if _sStart and _sStart > 1e6 then
+										local _okSrv, _srvNow = pcall(function() return workspace:GetServerTimeNow() end)
+										if _okSrv and type(_srvNow) == "number" then
+											local _elapsed = _srvNow - _sStart
+											if _elapsed > 0 and _elapsed < sDur - 0.1 then
+												sDur = math.clamp(sDur - _elapsed, 0.25, 6)
+											end
+										end
+									end
+									local _rawSR = tonumber(p165.Radius or p165.StarRadius)
+									local sRad = (_rawSR and _rawSR > 2 and _rawSR <= 20) and _rawSR or nil
+									local sField = v67 and v67(p165.Pos) or nil
 									t18.shower[p165.Pos] = {
 										Start = sNow,
 										End = sNow + sDur,
 										Radius = sRad,
+										Field = sField,
 										Kind = (p164 == "BeesmasLightsFallingStar") and "beesmas" or "star"
 									}
 									t1.tasks.showers = true
@@ -13865,7 +14099,8 @@ do
 								elseif p164 == "Lob" then
 									_handleLobFX(p165)
 								elseif p164 == "PluckedPetal" and scriptOn and (autofarm.petals or autofarm.blooms or autoquest.petals) and t13[p165.ZoneName] then
-									t18.field[p165.ZoneName].petal[p165.GoalPos] = os.clock() + p165.Duration
+									local _petDur = math.clamp(tonumber(p165.Duration) or 4.0, 0.5, 12.0)
+									t18.field[p165.ZoneName].petal[p165.GoalPos] = os.clock() + _petDur
 									t1.tasks.petals = true
 									if t1.task2 and t1.priority.petals < t1.task2.priority then
 										t1.context.cancelled2 = true
@@ -13879,9 +14114,19 @@ do
 											fld = _G._AtlasFindSnowflakeFieldXZ(rawPos, 18)
 										end
 										local groundY = rawPos.Y
-										local fz = workspace:FindFirstChild("FlowerZones")
-										if fld and fz and fz:FindFirstChild(fld) then
-											groundY = fz[fld].Position.Y + 3
+										if fld then
+											if not _cachedLobFXFZ or not _cachedLobFXFZ.Parent then
+												_cachedLobFXFZ = workspace:FindFirstChild("FlowerZones")
+												table.clear(_cachedLobFXZones)
+											end
+											local fzPart = _cachedLobFXZones[fld]
+											if not fzPart or not fzPart.Parent then
+												fzPart = _cachedLobFXFZ and _cachedLobFXFZ:FindFirstChild(fld) or nil
+												if fzPart then _cachedLobFXZones[fld] = fzPart end
+											end
+											if fzPart then
+												groundY = fzPart.Position.Y + 3
+											end
 										end
 										local landPos = Vector3.new(rawPos.X, math.min(rawPos.Y, groundY + 1.5), rawPos.Z)
 										if rawPos.Y > groundY + 3 then
@@ -13892,6 +14137,16 @@ do
 										if not pb or pb <= sfNow then
 											local dur = tonumber(p165.FallDuration or p165.Duration or p165.Dur)
 											dur = (dur and dur > 0.3 and dur < 12) and dur or 3.5
+											local _sfStart = tonumber(p165.StartTime)
+											if _sfStart and _sfStart > 1e6 then
+												local _okSrv, _srvNow = pcall(function() return workspace:GetServerTimeNow() end)
+												if _okSrv and type(_srvNow) == "number" then
+													local _el = _srvNow - _sfStart
+													if _el > 0 and _el < dur - 0.1 then
+														dur = math.clamp(dur - _el, 0.25, 12)
+													end
+												end
+											end
 											t18.snowflake = t18.snowflake or {}
 											t18.snowflake[landPos] = {
 												Pos = landPos,
@@ -13915,21 +14170,43 @@ do
 								elseif p164 == "FallingCoconut" and type(p165) == "table" then
 									local _fcRad = tonumber(p165.Radius)
 									local _fcPos = p165.Pos
+									local _fcNow = os.clock()
+									local _fcDurRaw = tonumber(p165.FallDuration or p165.Duration or p165.Dur)
 									if _fcRad == 20 and (p165.Target == LocalPlayer or p165.Combo) and typeof(_fcPos) == "Vector3" then
-										local _fcDur = tonumber(p165.FallDuration or p165.Duration or p165.Dur) or 2.5
-										t18.crabcoconut[_fcPos] = {
-											Start = os.clock(),
-											End = os.clock() + _fcDur
-										}
+										local _fcDur = math.clamp(_fcDurRaw or 2.5, 0.4, 10)
+										local _fcStart = tonumber(p165.StartTime)
+										if _fcStart and _fcStart > 1e6 then
+											local _okSrv, _srvNow = pcall(function() return workspace:GetServerTimeNow() end)
+											if _okSrv and type(_srvNow) == "number" then
+												local _el = _srvNow - _fcStart
+												if _el > 0 and _el < _fcDur - 0.1 then
+													_fcDur = math.clamp(_fcDur - _el, 0.25, 10)
+												end
+											end
+										end
+										local _dup = false
+										for _ek, _ei in t18.crabcoconut do
+											if typeof(_ek) == "Vector3" and (_ek - _fcPos).Magnitude < 1.5 and type(_ei) == "table" and math.abs((_ei.Start or 0) - _fcNow) < 0.25 then
+												_dup = true
+												break
+											end
+										end
+										if not _dup then
+											t18.crabcoconut[_fcPos] = {
+												Start = _fcNow,
+												End = _fcNow + _fcDur
+											}
+										end
 										if t1 and t1.context and (t1.status == "farm" or (t1.task1 and t1.task1.name == "crab")) then
 											t1.context.cancelled2 = true
 										end
 										return v786(p164, p165)
 									elseif not (p165.Target == LocalPlayer or p165.Combo) then
 										-- ignore other players' friendly coconuts
-									elseif scriptOn and p165.Radius == 13 and p165.Friendly and p165.Combo and autofarm.combococonuts then
-										if t12.detected.fastcombococonut and p165.Points < 30 then
-											delay(p165.Dur - 1.5, function()
+									elseif scriptOn and _fcRad == 13 and p165.Friendly and p165.Combo and autofarm.combococonuts then
+										local _durC = math.clamp(_fcDurRaw or 3.0, 0.5, 12)
+										if t12.detected.fastcombococonut and (tonumber(p165.Points) or 0) < 30 and _durC > 1.55 then
+											task.delay(_durC - 1.5, function()
 												if t1 and autofarm.combococonuts then
 													t1.tasks.combococonut = true
 													if t1.task2 and t1.priority.combococonut < t1.task2.priority then
@@ -13939,7 +14216,7 @@ do
 											end)
 										end
 										t18.combococonut[p165.Pos] = {
-											End = os.clock() + p165.Dur,
+											End = _fcNow + _durC,
 											Points = p165.Points
 										}
 										if autofarm.combofield then
@@ -13954,10 +14231,11 @@ do
 												t1.context.cancelled2 = true
 											end
 										end
-									elseif scriptOn and p165.Radius == 13 and p165.Friendly and (autofarm.coconuts or (autoquest and autoquest.enabled and t30 and t30.tasks and t30.tasks.coconuts)) then
+									elseif scriptOn and _fcRad == 13 and p165.Friendly and (autofarm.coconuts or (autoquest and autoquest.enabled and t30 and t30.tasks and t30.tasks.coconuts)) then
+										local _durC = math.clamp(_fcDurRaw or 3.0, 0.5, 12)
 										t18.coconut[p165.Pos] = {
-											Start = os.clock(),
-											End = os.clock() + p165.Dur
+											Start = _fcNow,
+											End = _fcNow + _durC
 										}
 										t1.tasks.coconuts = true
 										if t1.task2 and t1.priority.coconuts < t1.task2.priority then
@@ -13981,7 +14259,8 @@ do
 											Position = bPos,
 											Gold = p165.Gold,
 											Field = bField,
-											At = nowB
+											At = nowB,
+											ExpireAt = nowB + 14
 										}
 										t1.tasks.bubbles = true
 										if t1.task2 and not t1.context.avoid and t1.priority.bubbles < t1.task2.priority then
@@ -14003,15 +14282,16 @@ do
 									end
 									if scriptOn and p165.PID == LocalPlayer.UserId and (autofarm.flames or autofarm.scorching or t12.face.fires or (autoquest and autoquest.enabled and t30 and t30.tasks and t30.tasks.flames)) then
 										local P = p165.P
+										local _fT = math.clamp(tonumber(p165.T) or 6, 0.5, 12)
 										local v794 = t18.flame[P]
 										if v794 then
 											v794.Active = true
 											v794.Dark = p165.D
-											v794.End = os.clock() + math.min(p165.T, 12)
+											v794.End = os.clock() + _fT
 										else
 											t18.flame[P] = {
 												Position = p165.P,
-												End = os.clock() + math.min(p165.T, 12),
+												End = os.clock() + _fT,
 												Dark = p165.D,
 												Active = true
 											}
@@ -14359,10 +14639,12 @@ do
 						local prevT = os.clock()
 						local lastProgAt = prevT
 						local prevVy = nil
+						local prevRawVy = nil
 						local prevHSpd = 0
 						local vx, vy, vz = 0, 0, 0
 						local hasVel = false
-						local effG = math.clamp(workspace.Gravity or 196.2, 60, 260)
+						local baseG = math.clamp(workspace.Gravity or 196.2, 60, 260)
+						local effG = baseG
 						local gSamples = 0
 						local startT = prevT
 						local committed = false
@@ -14448,18 +14730,18 @@ do
 								vz = vz * (1 - blend) + useVz * blend
 								hasVel = true
 							end
-							if not didBounce and prevVy ~= nil and dt >= 0.018 and dt <= 0.25 then
-								local measAy = (vy - prevVy) / dt
-								if measAy < -15 and measAy > -320 then
-									local gMeas = math.clamp(-measAy, 25, 260)
-									effG = (gSamples == 0) and gMeas or (effG * 0.68 + gMeas * 0.32)
+							if not didBounce and prevRawVy ~= nil and dt >= 0.02 and dt <= 0.18 then
+								local measAy = (useVy - prevRawVy) / dt
+								if measAy < -baseG * 0.45 and measAy > -baseG * 1.55 then
+									local gMeas = math.clamp(-measAy, baseG * 0.55, baseG * 1.45)
+									effG = (gSamples == 0) and (baseG * 0.45 + gMeas * 0.55) or (effG * 0.78 + gMeas * 0.22)
 									gSamples = gSamples + 1
 								end
 							end
 							local hSpd = math.sqrt(vx * vx + vz * vz)
 							local speed = math.sqrt(hSpd * hSpd + vy * vy)
 							local isAirborneByHeight = (heightAbove >= 3.0 and heightAbove <= 125.0)
-							prevPos, prevT, prevVy, prevHSpd = curPos, nowT, vy, hSpd
+							prevPos, prevT, prevVy, prevRawVy, prevHSpd = curPos, nowT, vy, useVy, hSpd
 							local isSettled = (heightAbove <= 1.9 and math.abs(vy) < 2.2 and hSpd < 2.8)
 							-- Strict anti-fake-lob gate: require real displacement + speed before committing!
 							if not committed then
@@ -14505,7 +14787,20 @@ do
 							local predGuess = Vector3.new(predX, gY, predZ)
 							local landFld = _resolveLobField(predGuess) or (isAntNow and "Ant Field" or nil)
 							if landFld then
-								gY = _getLobGroundY(predGuess, landFld)
+								local newGY = _getLobGroundY(predGuess, landFld)
+								if math.abs(newGY - gY) > 0.35 then
+									gY = newGY
+									tLand = _solveFlightTime(curPos.Y - gY, vy, effG)
+									if isAntNow then
+										predX, predZ, landVx, landVz = _projectWithAntWalls(curPos.X, curPos.Z, vx, vz, tLand)
+									else
+										predX = curPos.X + math.clamp(vx * tLand, -65, 65)
+										predZ = curPos.Z + math.clamp(vz * tLand, -65, 65)
+										landVx, landVz = vx, vz
+									end
+								else
+									gY = newGY
+								end
 							end
 							local nextPos = Vector3.new(predX, gY, predZ)
 							-- Simulate up to 2 extra bounces for multi-bounce combo lobs
@@ -15862,6 +16157,16 @@ do
 						_abCrabClaws[crab] = {parts = parts, t = nowClock}
 						return parts
 					end
+					local _abFZCache, _abZoneCache = nil, {}
+					local _abPingCache, _abPingAt = 0.04, 0
+					local function _abGetHalfRtt(nowClock)
+						if (nowClock - _abPingAt) >= 0.5 then
+							_abPingAt = nowClock
+							local ps = (_G._AtlasGetPingSec and _G._AtlasGetPingSec()) or 0.06
+							_abPingCache = math.clamp((tonumber(ps) or 0.06) * 0.5, 0.015, 0.22)
+						end
+						return _abPingCache
+					end
 					local function _abPredict(key, pos, radius, nowClock, predSec, fillAlpha, edgeAlpha, velPart, nextPos, doDraw, maxSpeed, maxStepCap)
 						local rShow = math.clamp(radius, 1.0, 18)
 						local drawY = pos.Y + 0.25
@@ -15886,6 +16191,8 @@ do
 						end
 						local dt = nowClock - prev.t
 						local vx, vz = prev.vx, prev.vz
+						local omega = prev.omega or 0
+						local avgSpd = prev.avgSpd or 0
 						local samples = prev.samples or 0
 						if dt >= 0.05 then
 							local dx = trackPos.X - prev.pos.X
@@ -15921,7 +16228,6 @@ do
 							end
 							local prevAng = prev.ang
 							local curAng =(math.abs(vx) + math.abs(vz) > 0.5) and math.atan2(vz, vx) or prevAng
-							local omega = prev.omega or 0
 							if prevAng and curAng and dt >= 0.05 then
 								local dAng = curAng - prevAng
 								while dAng > math.pi do dAng -= math.pi * 2 end
@@ -15932,7 +16238,7 @@ do
 								omega = omega * 0.5
 							end
 							local curSpd = math.sqrt(vx * vx + vz * vz)
-							local avgSpd = prev.avgSpd and (prev.avgSpd * 0.75 + curSpd * 0.25) or curSpd
+							avgSpd = prev.avgSpd and (prev.avgSpd * 0.72 + curSpd * 0.28) or curSpd
 							_abPrevPos[key] = {pos = trackPos, t = nowClock, vx = vx, vz = vz, samples = samples, ang = curAng, omega = omega, avgSpd = avgSpd}
 						end
 						if samples < 3 then
@@ -15942,27 +16248,50 @@ do
 						if speed < 2.2 or speed > spdCap then
 							return nil
 						end
-						local step = math.min(speed * predSec, stepCap)
-						local px = trackPos.X +(vx / speed) * step
-						local pz = trackPos.Z +(vz / speed) * step
-						local fzFolderP = workspace:FindFirstChild("FlowerZones")
-						local fzPartP = u65 and fzFolderP and fzFolderP:FindFirstChild(u65) or nil
-						if fzPartP and fzPartP:IsA("BasePart") then
-							local fp = fzPartP.Position
-							local fs = fzPartP.Size
-							local hx = fs.X * 0.5 - 1.5
-							local hz = fs.Z * 0.5 - 1.5
-							if math.abs(trackPos.X - fp.X) <= hx + 2 and math.abs(trackPos.Z - fp.Z) <= hz + 2 then
-								px = math.clamp(px, fp.X - hx, fp.X + hx)
-								pz = math.clamp(pz, fp.Z - hz, fp.Z + hz)
+						local effSec = predSec + _abGetHalfRtt(nowClock)
+						local effSpd = math.min(spdCap, avgSpd > 0.5 and (speed * 0.72 + avgSpd * 0.28) or speed)
+						local step = math.min(effSpd * effSec, stepCap)
+						local dirX, dirZ = vx / speed, vz / speed
+						local px, pz
+						if math.abs(omega) > 0.35 then
+							local turnAng = math.clamp(omega * effSec * 0.5, -0.9, 0.9)
+							local cs, sn = math.cos(turnAng), math.sin(turnAng)
+							local cdx = dirX * cs - dirZ * sn
+							local cdz = dirX * sn + dirZ * cs
+							px = trackPos.X + cdx * step
+							pz = trackPos.Z + cdz * step
+						else
+							px = trackPos.X + dirX * step
+							pz = trackPos.Z + dirZ * step
+						end
+						if u65 then
+							if not _abFZCache or not _abFZCache.Parent then
+								_abFZCache = workspace:FindFirstChild("FlowerZones")
+								table.clear(_abZoneCache)
+							end
+							local fzPartP = _abZoneCache[u65]
+							if not fzPartP or not fzPartP.Parent then
+								fzPartP = _abFZCache and _abFZCache:FindFirstChild(u65) or nil
+								if fzPartP then _abZoneCache[u65] = fzPartP end
+							end
+							if fzPartP and fzPartP:IsA("BasePart") then
+								local fp = fzPartP.Position
+								local fs = fzPartP.Size
+								local hx = fs.X * 0.5 - 1.5
+								local hz = fs.Z * 0.5 - 1.5
+								if math.abs(trackPos.X - fp.X) <= hx + 2 and math.abs(trackPos.Z - fp.Z) <= hz + 2 then
+									px = math.clamp(px, fp.X - hx, fp.X + hx)
+									pz = math.clamp(pz, fp.Z - hz, fp.Z + hz)
+								end
 							end
 						end
-						local origin = Vector3.new(trackPos.X, drawY, trackPos.Z)
-						local predPos = Vector3.new(px, drawY, pz)
-						if (predPos - origin).Magnitude < 1.0 then
+						local dpx, dpz = px - trackPos.X, pz - trackPos.Z
+						if dpx * dpx + dpz * dpz < 1.0 then
 							return nil
 						end
+						local predPos = Vector3.new(px, drawY, pz)
 						if doDraw then
+							local origin = Vector3.new(trackPos.X, drawY, trackPos.Z)
 							_abDrawLine(origin, predPos, 0.22, edgeAlpha + 0.1, _abPredictColor)
 							_abDrawRing(predPos, rShow, edgeAlpha, fillAlpha, _abPredictColor, 6)
 						end
@@ -16057,6 +16386,7 @@ do
 						end
 						local mx, mz, vx, vz = m.x, m.z, m.vx, m.vz
 						local extraR = 0
+						local effSpd = (m.avgSpd and m.avgSpd > 1.0) and (m.spd * 0.72 + m.avgSpd * 0.28) or m.spd
 						if m.pattern == "ORBIT" and math.abs(m.omega) > 0.35 then
 							local ang = math.clamp(m.omega * t, - 1.6, 1.6)
 							local cs, sn = math.cos(ang), math.sin(ang)
@@ -16071,14 +16401,21 @@ do
 								local dirX, dirZ =(vx / m.spd) * 0.65 +(tx / td) * 0.35, (vz / m.spd) * 0.65 +(tz / td) * 0.35
 								local dn = math.sqrt(dirX * dirX + dirZ * dirZ)
 								if dn > 0.01 then
-									local step = math.min(m.spd * t, m.isLunge and 16 or 12)
+									local step = math.min(effSpd * t, m.isLunge and 16 or 12)
 									mx = mx +(dirX / dn) * step
 									mz = mz +(dirZ / dn) * step
 								end
 							end
 							extraR = m.isLunge and 2.5 or 1.2
+						elseif math.abs(m.omega or 0) > 0.6 then
+							local ang = math.clamp(m.omega * t * 0.5, -0.9, 0.9)
+							local cs, sn = math.cos(ang), math.sin(ang)
+							local step = math.min(effSpd * t, 12)
+							local dx0, dz0 = vx / m.spd, vz / m.spd
+							mx = mx +(dx0 * cs - dz0 * sn) * step
+							mz = mz +(dx0 * sn + dz0 * cs) * step
 						else
-							local step = math.min(m.spd * t, 12)
+							local step = math.min(effSpd * t, 12)
 							mx = mx +(vx / m.spd) * step
 							mz = mz +(vz / m.spd) * step
 						end
@@ -16844,10 +17181,70 @@ do
 							end
 							return Vector3.new(basePos.X + ox, basePos.Y + oy, basePos.Z + oz)
 						end
+						local _abMobCylPool, _abMobCylUsed, _abMobCylPrev = {}, 0, 0
+						local _abMobCylFolder = nil
+						local _abMobCylCol = Color3.fromRGB(255, 84, 68)
+						local _abMobCylHeight = 60
+						local function _abHideMobCyls(fromIdx)
+							for ci = (fromIdx or 1), #_abMobCylPool do
+								local cp = _abMobCylPool[ci]
+								if cp and cp.Parent then
+									cp.Transparency = 1
+								end
+							end
+						end
+						local function _abClearMobCyls()
+							for ci = #_abMobCylPool, 1, -1 do
+								local cp = _abMobCylPool[ci]
+								if cp and cp.Parent then pcall(cp.Destroy, cp) end
+								_abMobCylPool[ci] = nil
+							end
+							if _abMobCylFolder and _abMobCylFolder.Parent then
+								pcall(_abMobCylFolder.Destroy, _abMobCylFolder)
+							end
+							_abMobCylFolder = nil
+							_abMobCylUsed, _abMobCylPrev = 0, 0
+						end
+						local function _abDrawMobTallCyl(floorCenter, floorY, radius)
+							if not radius or radius <= 0.2 then return end
+							if not _abMobCylFolder or not _abMobCylFolder.Parent then
+								local f = workspace:FindFirstChild("_AtlasMobDodgeCyls")
+								if not f then
+									f = instanceNew("Folder")
+									f.Name = "_AtlasMobDodgeCyls"
+									f.Parent = workspace
+								end
+								_abMobCylFolder = f
+							end
+							_abMobCylUsed += 1
+							local part = _abMobCylPool[_abMobCylUsed]
+							if not part or not part.Parent then
+								part = instanceNew("Part")
+								part.Name = "MobDodgeCyl"
+								part.Shape = Enum.PartType.Cylinder
+								part.Anchored = true
+								part.CanCollide = false
+								part.CanTouch = false
+								part.CanQuery = false
+								part.CastShadow = false
+								part.Material = Enum.Material.Neon
+								part.Color = _abMobCylCol
+								part.Parent = _abMobCylFolder
+								_abMobCylPool[_abMobCylUsed] = part
+							end
+							local diam = radius * 2
+							part.Size = Vector3.new(_abMobCylHeight, diam, diam)
+							part.CFrame = CFrame.new(floorCenter.X, floorY + _abMobCylHeight * 0.5, floorCenter.Z) * CFrame.Angles(0, 0, math.pi * 0.5)
+							part.Color = _abMobCylCol
+							part.Transparency = 0.72
+						end
 						t10:Add("attackboxes", RunService.Heartbeat:Connect(function()
 							if not _AtlasCore.Active or _G._AtlasStopped or (t18 and t18._stopped) then
 								if #_abPool > 0 or #_abRingPool > 0 or #_abWirePool > 0 or #_abLabelPool > 0 or _abFolder then
 									_abTrimPools(0, 0, 0, 0)
+								end
+								if #_abMobCylPool > 0 or _abMobCylFolder then
+									_abClearMobCyls()
 								end
 								return
 							end
@@ -16965,10 +17362,12 @@ do
 							_abRingUsed = 0
 							_abWireUsed = 0
 							_abLabelUsed = 0
+							_abMobCylUsed = 0
 							local showHit = false
 							local showPred = false
 							local showTraps = false
 							local showTimers = false
+							local showMobDodgeCyl = (cb and cb.showMobDodgeCyl == true) or false
 							local smartDodge = useSmartDodge
 							local safeTokens = useSafeTokens
 							local safeCbMargin = autoActive and math.max(autoProf.margin - 2, 4) or math.clamp(tonumber(cb.safecbmargin) or 6, 3, 16)
@@ -17453,7 +17852,7 @@ do
 							end
 							local allowMobVis = _abAllowed("Mobs")
 							local tbNearestPos, tbNearestDistSq = nil, math.huge
-							if showHit or showPred or showAvoidESP or smartDodge or safeTokens then
+							if showHit or showPred or showAvoidESP or smartDodge or safeTokens or showMobDodgeCyl then
 								for mob in t18.mob do
 									if typeof(mob) == "Instance" and mob.Parent then
 										local cf, sz, realRad, rootPart, boxSrc, hitParts = _abGetMobBox(mob)
@@ -17461,6 +17860,10 @@ do
 											local dmgR = _abGetRealAttackRadius(mob, realRad)
 											local fy = _abGetFloorY(mob, cf, sz, nowClock)
 											local floorCenter = Vector3.new(cf.Position.X, fy, cf.Position.Z)
+											local mobCylR = math.max(2.0, dmgR + dodgeMargin)
+											if showMobDodgeCyl then
+												_abDrawMobTallCyl(floorCenter, fy, mobCylR)
+											end
 											if showHit and allowMobVis then
 												_abDrawCylinderZone(floorCenter, fy, math.clamp(sz.Y * 0.4, 1.4, 3.0), dmgR, edgeAlpha, 0.94, _abColor)
 											end
@@ -17474,6 +17877,22 @@ do
 												_abAddBoxDodge(cf, sz, fy, true, mobCat, nil)
 												if dmgR > realRad + 0.5 then
 													_abAddDodge(floorCenter, dmgR, true, canJumpMob, mobCat, nil, false, cf)
+												end
+											end
+											-- Enforce cylinder keep-out / active run-out for mobs when avoidmobs or cylinder is enabled
+											if cb and (cb.avoidmobs or showMobDodgeCyl) and not (curTask == "mobs") then
+												local mrx, mrz = myPos.X - floorCenter.X, myPos.Z - floorCenter.Z
+												local mdSq = mrx * mrx + mrz * mrz
+												if mdSq < mobCylR * mobCylR then
+													local md = math.sqrt(mdSq)
+													local pushW = math.max(1.35, ((mobCylR - md) / mobCylR) + 0.9)
+													if md > 0.05 then
+														dodgeX += (mrx / md) * pushW
+														dodgeZ += (mrz / md) * pushW
+													else
+														dodgeX += pushW
+													end
+													dodgeHit = true
 												end
 											end
 											_abApplyCustomParts(mobCat, floorCenter, cf, true)
@@ -18101,6 +18520,13 @@ do
 								local e = _abLabelPool[i]
 								if e and e.bb and e.bb.Parent then e.bb.Enabled = false end
 							end
+							if _abMobCylUsed < _abMobCylPrev then
+								_abHideMobCyls(_abMobCylUsed + 1)
+							end
+							if not showMobDodgeCyl and #_abMobCylPool > 0 then
+								_abClearMobCyls()
+							end
+							_abMobCylPrev = _abMobCylUsed
 							_abPrevUsed, _abPrevRingUsed, _abPrevWireUsed, _abPrevLabelUsed = _abUsed, _abRingUsed, _abWireUsed, _abLabelUsed
 							_abIdleTrimAt = 0
 							if (#_abRingPool > _abRingUsed + 8 or #_abPool > _abUsed + 12 or #_abWirePool > _abWireUsed + 8 or #_abLabelPool > _abLabelUsed + 8) then
@@ -18407,7 +18833,7 @@ do
 									s4 = "rare"
 								elseif t19.rareMode(v840, p184.Rainbow) then
 									s4 = "rare"
-									t18.rare[p184.ID] = {pos = Pos, icon = v840, rainbow = p184.Rainbow}
+									t18.rare[p184.ID] = {pos = Pos, icon = v840, rainbow = p184.Rainbow, At = os.clock()}
 									t1.tasks.rare = true
 									if t1.task1 and t1.priority.rare < t1.task1.priority then
 										t1.context.cancelled = true
@@ -18581,11 +19007,15 @@ do
 									end
 									local destroyedC = false
 									if srvRecC and srvRecC.claimed and typeof(srvRecC.claimed) == "Instance" then
-										_G._AtlasCollectedParts = _G._AtlasCollectedParts or setmetatable({}, {__mode = "k"})
-										_G._AtlasCollectedParts[srvRecC.claimed] = true
-										if srvRecC.claimed.Parent then
-											pcall(srvRecC.claimed.Destroy, srvRecC.claimed)
-											destroyedC = true
+										if _G._AtlasHideCollectedPart then
+											destroyedC = _G._AtlasHideCollectedPart(srvRecC.claimed)
+										else
+											_G._AtlasCollectedParts = _G._AtlasCollectedParts or setmetatable({}, {__mode = "k"})
+											_G._AtlasCollectedParts[srvRecC.claimed] = true
+											if srvRecC.claimed.Parent then
+												pcall(function() srvRecC.claimed.Transparency = 1; srvRecC.claimed.LocalTransparencyModifier = 1 end)
+												destroyedC = true
+											end
 										end
 									end
 									if not destroyedC and _G._AtlasTokenEspRemoveAt then
@@ -18616,9 +19046,13 @@ do
 												end
 											end
 											if bestPart then
-												_G._AtlasCollectedParts = _G._AtlasCollectedParts or setmetatable({}, {__mode = "k"})
-												_G._AtlasCollectedParts[bestPart] = true
-												pcall(bestPart.Destroy, bestPart)
+												if _G._AtlasHideCollectedPart then
+													_G._AtlasHideCollectedPart(bestPart)
+												else
+													_G._AtlasCollectedParts = _G._AtlasCollectedParts or setmetatable({}, {__mode = "k"})
+													_G._AtlasCollectedParts[bestPart] = true
+													pcall(function() bestPart.Transparency = 1; bestPart.LocalTransparencyModifier = 1 end)
+												end
 											end
 										end
 									end
@@ -18673,7 +19107,13 @@ do
 												if cp:IsA("BasePart") then
 													local p0 = cp.Position
 													if math.abs(p0.X - cPos.X) <= 4.2 and math.abs(p0.Z - cPos.Z) <= 4.2 and math.abs(p0.Y - cPos.Y) <= 6.2 then
-														cp:Destroy()
+														if _G._AtlasHideCollectedPart then
+															_G._AtlasHideCollectedPart(cp)
+														else
+															_G._AtlasCollectedParts = _G._AtlasCollectedParts or setmetatable({}, {__mode = "k"})
+															_G._AtlasCollectedParts[cp] = true
+															pcall(function() cp.Transparency = 1; cp.LocalTransparencyModifier = 1 end)
+														end
 													end
 												end
 											end
@@ -18729,11 +19169,15 @@ do
 										rPos = srvRec.pos
 									end
 									if srvRec and srvRec.claimed and typeof(srvRec.claimed) == "Instance" then
-										_G._AtlasCollectedParts = _G._AtlasCollectedParts or setmetatable({}, {__mode = "k"})
-										_G._AtlasCollectedParts[srvRec.claimed] = true
-										if srvRec.claimed.Parent then
-											pcall(function() srvRec.claimed:Destroy() end)
-											destroyedR = true
+										if _G._AtlasHideCollectedPart then
+											destroyedR = _G._AtlasHideCollectedPart(srvRec.claimed)
+										else
+											_G._AtlasCollectedParts = _G._AtlasCollectedParts or setmetatable({}, {__mode = "k"})
+											_G._AtlasCollectedParts[srvRec.claimed] = true
+											if srvRec.claimed.Parent then
+												pcall(function() srvRec.claimed.Transparency = 1; srvRec.claimed.LocalTransparencyModifier = 1 end)
+												destroyedR = true
+											end
 										end
 									end
 									t18._tokServerLife[rId] = nil
@@ -18765,9 +19209,13 @@ do
 											end
 										end
 										if bestR then
-											_G._AtlasCollectedParts = _G._AtlasCollectedParts or setmetatable({}, {__mode = "k"})
-											_G._AtlasCollectedParts[bestR] = true
-											pcall(function() bestR:Destroy() end)
+											if _G._AtlasHideCollectedPart then
+												_G._AtlasHideCollectedPart(bestR)
+											else
+												_G._AtlasCollectedParts = _G._AtlasCollectedParts or setmetatable({}, {__mode = "k"})
+												_G._AtlasCollectedParts[bestR] = true
+												pcall(function() bestR.Transparency = 1; bestR.LocalTransparencyModifier = 1 end)
+											end
 										end
 									end
 								end
@@ -23159,6 +23607,15 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 										continue
 									end
 								end
+								local _b16 = _G.AtlasBlender16
+								if _b16 and _b16.isBusy and _b16.isBusy() then
+									task.wait(0.08)
+									continue
+								end
+								if _b16 and _b16.needsTrip and _b16.needsTrip() then
+									_b16.runCycle(v1450.context)
+									continue
+								end
 								local _ml16 = _G.AtlasMapLoot
 								if _ml16 and _ml16.busy then
 									task.wait(0.1)
@@ -23169,11 +23626,6 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 									if okMl and didMl then
 										continue
 									end
-								end
-								local _b16 = _G.AtlasBlender16
-								if _b16 and _b16.needsTrip and _b16.needsTrip() then
-									_b16.runCycle(v1450.context)
-									continue
 								end
 							end
 							local name_3
@@ -28507,7 +28959,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 						end
 					end
 					local nowF = os.clock()
-					if SB.Store.cachedField and (nowF - SB.Store.cachedFieldAt) < 0.5 then
+					if SB.Store.cachedField and (nowF - SB.Store.cachedFieldAt) < 1.5 then
 						return SB.Store.cachedField
 					end
 					SB.Store.cachedFieldAt = nowF
@@ -28951,25 +29403,32 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 					local particles = workspace:FindFirstChild("Particles")
 					if particles then
 						for _, ch in ipairs(particles:GetChildren()) do
-							local cn, cl = ch.Name, string.lower(ch.Name)
-							if cn == "Spinner" or string.find(cl, "spin", 1, true) or string.find(cl, "whirl", 1, true) or string.find(cl, "saw", 1, true) or string.find(cl, "blade", 1, true) then
-								if ch:IsA("BasePart") then
-									if math.max(ch.Size.X, ch.Size.Z) >= 4.0 then t18.spinner[ch] = true else t18.traps[ch] = true end
+							if ch:IsA("BasePart") or ch:IsA("Model") then
+								local cn = ch.Name
+								if cn == "PollenHealthBar" then
+									if t18 and t18.stickbugtext then t18.stickbugtext[ch] = true end
 								else
-									local foundBeam = false
-									for _, d in ipairs(ch:GetDescendants()) do
-										if d:IsA("BasePart") and math.max(d.Size.X, d.Size.Z) >= 4.0 then
-											t18.spinner[d] = true; foundBeam = true
+									local cl = string.lower(cn)
+									if cn == "Spinner" or string.find(cl, "spin", 1, true) or string.find(cl, "whirl", 1, true) or string.find(cl, "saw", 1, true) or string.find(cl, "blade", 1, true) then
+										if ch:IsA("BasePart") then
+											if math.max(ch.Size.X, ch.Size.Z) >= 4.0 then t18.spinner[ch] = true else t18.traps[ch] = true end
+										else
+											local foundBeam = false
+											for _, d in ipairs(ch:GetDescendants()) do
+												if d:IsA("BasePart") and math.max(d.Size.X, d.Size.Z) >= 4.0 then
+													t18.spinner[d] = true; foundBeam = true
+												end
+											end
+											if not foundBeam then t18.traps[ch] = true end
 										end
+									elseif string.find(cl, "trap", 1, true) or string.find(cl, "splinter", 1, true) then
+										t18.traps[ch] = true
+									elseif string.find(cl, "thorn", 1, true) or string.find(cl, "spike", 1, true) or string.find(cl, "shockwave", 1, true) then
+										table.insert(tc.cachedProj, ch)
 									end
-									if not foundBeam then t18.traps[ch] = true end
 								end
-							elseif cn == "PollenHealthBar" then
-								if t18 and t18.stickbugtext then t18.stickbugtext[ch] = true end
-							elseif string.find(cl, "trap", 1, true) or string.find(cl, "splinter", 1, true) then
-								t18.traps[ch] = true
-							elseif string.find(cl, "thorn", 1, true) or string.find(cl, "spike", 1, true) or string.find(cl, "shockwave", 1, true) then
-								table.insert(tc.cachedProj, ch)
+							elseif ch.Name == "PollenHealthBar" and t18 and t18.stickbugtext then
+								t18.stickbugtext[ch] = true
 							end
 						end
 					end
@@ -32453,6 +32912,116 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 			t18.puffold = nil
 			t1:Cancel("puffshrooms", enabled, t1.task1, "cancelled", true)
 		end
+		local function _identifyPuffDrop(part)
+			if not (part and part.Parent and part:IsA("BasePart")) then return nil, false end
+			local stkAttr = part:GetAttribute("Sticker")
+			if stkAttr ~= nil then
+				local sn = tostring(stkAttr):lower():gsub("[^%w]", "")
+				local sMap = _G._AtlasPuffStickerNames
+				if sMap and sMap[sn] then return sMap[sn], true end
+				return "Puffshroom Stickers", true
+			end
+			if part:GetAttribute("Beequip") ~= nil then
+				return "Beequips", false
+			end
+			local dec = part:FindFirstChild("FrontDecal") or part:FindFirstChild("BackDecal") or part:FindFirstChildOfClass("Decal")
+			local tex = dec and tostring(dec.Texture or "") or ""
+			local aid = string.match(tex, "%d+")
+			if not aid then return nil, false end
+			local pStkIds = _G._AtlasPuffStickerIdMap
+			if pStkIds and pStkIds[aid] then
+				return pStkIds[aid], true
+			end
+			local pMap = _G._AtlasPuffLootIconMap
+			if pMap and pMap[aid] then
+				return pMap[aid], false
+			end
+			local gMap = _G.AtlasItemNameByIconId
+			if gMap and gMap[aid] then
+				local gn = gMap[aid]
+				if gn == "Honey token" then return "Honey", false end
+				return gn, false
+			end
+			return nil, false
+		end
+		local function _distPtToSegXZ(p, a, b)
+			if not b then
+				local dx, dz = p.X - a.X, p.Z - a.Z
+				return math.sqrt(dx * dx + dz * dz)
+			end
+			local abx, abz = b.X - a.X, b.Z - a.Z
+			local ab2 = abx * abx + abz * abz
+			if ab2 < 1e-3 then
+				local dx, dz = p.X - a.X, p.Z - a.Z
+				return math.sqrt(dx * dx + dz * dz)
+			end
+			local t = math.clamp(((p.X - a.X) * abx + (p.Z - a.Z) * abz) / ab2, 0, 1)
+			local cx, cz = a.X + abx * t, a.Z + abz * t
+			local dx, dz = p.X - cx, p.Z - cz
+			return math.sqrt(dx * dx + dz * dz)
+		end
+		local function _sweepPuffLoot(ctx, popPos, nextPos)
+			local lootCfg = t12.puffshrooms and t12.puffshrooms.lootTable
+			if type(lootCfg) ~= "table" then return 0 end
+			local colF = workspace:FindFirstChild("Collectibles")
+			if not (colF and HumanoidRootPart and Humanoid) then return 0 end
+			local collectedCnt = 0
+			local tried = {}
+			local tEnd = os.clock() + 4.5
+			while not ctx.cancelled and os.clock() < tEnd and HumanoidRootPart and Humanoid.Health > 0 do
+				local hrpPos = HumanoidRootPart.Position
+				local bestPart, bestPos, bestScore = nil, nil, math.huge
+				local origin = popPos or hrpPos
+				for _, part in ipairs(colF:GetChildren()) do
+					if not tried[part] and part:IsA("BasePart") and part.Transparency < 0.55 and (not part.LocalTransparencyModifier or part.LocalTransparencyModifier < 0.55) and not (_G._AtlasCollectedParts and _G._AtlasCollectedParts[part]) and not (_G._AtlasIsTokenExpired and _G._AtlasIsTokenExpired(part)) then
+						local p = part.Position
+						local dOrigin = (p.X - origin.X)^2 + (p.Z - origin.Z)^2
+						if dOrigin <= (75 * 75) and not (_G._AtlasIsTokenUnderMap and _G._AtlasIsTokenUnderMap(p)) then
+							local itemName, isStk = _identifyPuffDrop(part)
+							if itemName then
+								local rule = lootCfg[itemName]
+								local stkRule = isStk and lootCfg["Puffshroom Stickers"] or nil
+								local wantReq = (type(rule) == "table" and rule.req == true) or (type(stkRule) == "table" and stkRule.req == true)
+								local wantNear = (type(rule) == "table" and rule.near == true) or (type(stkRule) == "table" and stkRule.near == true)
+								local pick = false
+								local dPlayer = math.sqrt((p.X - hrpPos.X)^2 + (p.Z - hrpPos.Z)^2)
+								if wantReq then
+									pick = true
+								elseif wantNear then
+									local dSeg = _distPtToSegXZ(p, hrpPos, nextPos)
+									if dPlayer <= 15 or dSeg <= 15 then
+										pick = true
+									end
+								end
+								if pick then
+									local score = dPlayer + (wantReq and 0 or 500)
+									if score < bestScore then
+										bestScore = score
+										bestPart = part
+										bestPos = p
+									end
+								end
+							end
+						end
+					end
+				end
+				if not bestPart then break end
+				tried[bestPart] = true
+				local wEnd = os.clock() + 1.8
+				while not ctx.cancelled and os.clock() < wEnd and bestPart.Parent and bestPart.Transparency < 0.55 and not (_G._AtlasCollectedParts and _G._AtlasCollectedParts[bestPart]) and HumanoidRootPart and Humanoid.Health > 0 do
+					local cp = HumanoidRootPart.Position
+					local dx, dz = bestPos.X - cp.X, bestPos.Z - cp.Z
+					if (dx * dx + dz * dz) <= 18 then
+						break
+					end
+					pcall(Humanoid.MoveTo, Humanoid, bestPos)
+					RunService.Heartbeat:Wait()
+				end
+				collectedCnt += 1
+				RunService.Heartbeat:Wait()
+			end
+			return collectedCnt
+		end
 		local function v2183(p339, p340, p341)
 			t6.status(nil, "Farming lvl", p341.level, string.lower(t145[p341.rarity]), "puffshroom in", p341.Field)
 			if p341.Field ~= u65 then
@@ -32477,26 +33046,14 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 				break
 			end
 			u2115 = true
-			local now2, now3 = os.clock()
-			local t148 = {
-				origin = p341.Position,
-				range = 25,
-				loot = true,
-				loot2 = true,
-				ignoreprio = true
-			}
-			while not p339.cancelled and os.clock()- now2 < 4 do
-				if RunService.Heartbeat:Wait() then
-					if v143("puffshrooms", t148) then
-						now3 = os.clock()
-					end
-					if not now3 or not (os.clock()- now3 > 0.25) then
-						continue
-					end
-				end
-				break
-			end
 			if not p339.cancelled then
+				local _nextPos = nil
+				local _okN, _, _, _nInfo = pcall(v2121, p339)
+				if _okN and type(_nInfo) == "table" and typeof(_nInfo.Position) == "Vector3" then
+					_nextPos = _nInfo.Position
+				end
+				task.wait(0.18)
+				_sweepPuffLoot(p339, p341.Position, _nextPos)
 				local now4 = os.clock()
 				local v2189
 				for _, v in ipairs(t1.fallback) do
@@ -32505,17 +33062,19 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 						break
 					end
 				end
-				while not p339.cancelled and os.clock()- now4 < 4 do
-					if RunService.Heartbeat:Wait() then
-						t1.context.cancelled2 = nil
-						t1.task2 = v2189
-						local v2192 = v2189.fn(t1.context, true)
-						t1.task2 = nil
-						if v2192 then
-							continue
+				if v2189 then
+					while not p339.cancelled and os.clock()- now4 < 2.5 do
+						if RunService.Heartbeat:Wait() then
+							t1.context.cancelled2 = nil
+							t1.task2 = v2189
+							local v2192 = v2189.fn(t1.context, true)
+							t1.task2 = nil
+							if v2192 then
+								continue
+							end
 						end
+						break
 					end
-					break
 				end
 			end
 			u2115 = nil
@@ -32524,11 +33083,19 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 		t1:Add("puffshrooms", function(p342)
 			local puffold = t18.puffold
 			if puffold and not puffold[1].Parent then
-				-- Zero-loss recovery: sweep rare loot right where the Puffshroom just popped
+				-- Zero-loss recovery: sweep configured & rare loot right where the Puffshroom just popped
 				local popPos = (puffold[2] and puffold[2].Position) or (HumanoidRootPart and HumanoidRootPart.Position)
 				t18.puffold = nil
-				if _G._AtlasScanRareLoot and popPos then
+				local _nextPos = nil
+				local _okN, _, _, _nInfo = pcall(v2121, p342)
+				if _okN and type(_nInfo) == "table" and typeof(_nInfo.Position) == "Vector3" then
+					_nextPos = _nInfo.Position
+				end
+				if popPos then
 					task.wait(0.18)
+					_sweepPuffLoot(p342, popPos, _nextPos)
+				end
+				if _G._AtlasScanRareLoot and popPos then
 					if _G._AtlasScanRareLoot(popPos, 85) > 0 then
 						return true
 					end
@@ -33446,10 +34013,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 						if t12.planters.enabled then
 							if t12.planters.method == "Nectar" then
 								local nectar = t12.planters.nectar
-								if not (nectar.allowedplanters and next(nectar.allowedplanters)) then
-									t5.ToggleSwitch(t8.planters.enabled, false)
-									u43("Auto Planters", "You must select at least one planter")
-								elseif nectar.comforting or nectar.motivating or nectar.satisfying or nectar.refreshing or nectar.invigorating then
+								if nectar.comforting or nectar.motivating or nectar.satisfying or nectar.refreshing or nectar.invigorating then
 									if not (nectar.harvestatpercentage or nectar.harvestaftertime) then
 										t5.ToggleSwitch(t8.planters.enabled, false)
 										u43("Auto Planters", "You must select a harvest condition")
@@ -33614,24 +34178,33 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 								end
 							end
 						end
+						local function _isDisposablePlanter(pObj, fallbackName)
+							local function _matchDisp(s)
+								if type(s) ~= "string" then return false end
+								local c = string.gsub(s, "%s+", "")
+								return c == "PaperPlanter" or c == "TicketPlanter" or c == "StickerPlanter" or c == "FestivePlanter"
+							end
+							if _matchDisp(fallbackName) then return true end
+							if pObj then
+								if _matchDisp(pObj.Type) then return true end
+								if pObj.PotModel and _matchDisp(pObj.PotModel.Name) then return true end
+							end
+							return false
+						end
 						if t12.planters.enabled then
 							if t12.planters.method == "Nectar" then
 								local nectar = t12.planters.nectar
-								local _rewardHighPrio = (t12.planters.rewards and t12.planters.rewards.rewardHighPrio == true)
-								if _rewardHighPrio then
-									-- Harvest ready reward/special planters (Ticket, Sticker, Festive, Smoking) ahead of normal nectar planters
-									for i_ = #p377, 1, -1 do
-										local rp = p377[i_]
-										local rpName = rp and rp.PotModel and rp.PotModel.Name
-										if rp and rp.IsMine and not t161[rpName] then
-											local isSpecial = (rpName == "Paper Planter" or rpName == "Ticket Planter" or rpName == "Sticker Planter" or rpName == "Festive Planter")
-											if isSpecial and (tonumber(rp.GrowthPercent) or 0) >= 1 then
-												local rpFld = v67(rp.Pos)
-												t18._activePlanterTask = { kind = "periodic", label = "Periodic: Monthly Rewards", detail = rpName .. " @ " .. tostring(rpFld), ts = os.clock() }
-												t6.status(nil, "Periodic: Monthly Rewards — Harvesting", rpName, "in", rpFld)
-												if v2300(p376, rp, rpName, rpFld) then
-													return true
-												end
+								-- Always harvest ready disposable/special reward planters ahead of normal nectar planters (only at 100%)
+								for i_ = #p377, 1, -1 do
+									local rp = p377[i_]
+									local rpName = rp and rp.PotModel and rp.PotModel.Name
+									if rp and rp.IsMine and not t161[rpName] then
+										if _isDisposablePlanter(rp, rpName) and (tonumber(rp.GrowthPercent) or 0) >= 0.999 then
+											local rpFld = v67(rp.Pos)
+											t18._activePlanterTask = { kind = "periodic", label = "Periodic: Monthly Rewards", detail = rpName .. " @ " .. tostring(rpFld), ts = os.clock() }
+											t6.status(nil, "Periodic: Monthly Rewards — Harvesting", rpName, "in", rpFld)
+											if v2300(p376, rp, rpName, rpFld) then
+												return true
 											end
 										end
 									end
@@ -33642,7 +34215,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 									local v2398 = p377[i_]
 									local Name = v2398.PotModel.Name
 									if v2398.IsMine then
-										if t161[Name] or nectar.ignoresmoking and v2398.Puffshroom or (Name == "Paper Planter" or Name == "Ticket Planter" or Name == "Sticker Planter" or Name == "Festive Planter") and (tonumber(v2398.GrowthPercent) or 0) < 1 then
+										if t161[Name] or nectar.ignoresmoking and v2398.Puffshroom or _isDisposablePlanter(v2398, Name) and (tonumber(v2398.GrowthPercent) or 0) < 0.999 then
 											continue
 										end
 										v2349 = true
@@ -33689,7 +34262,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 								for i_ = v2410, 1, - 1 do
 									local v2413 = p377[i_]
 									local Name = v2413.PotModel.Name
-									if v2413.IsMine and not t161[Name] and (not v2409.ignoresmoking or not v2413.Puffshroom) and ((Name ~= "Paper Planter" and Name ~= "Ticket Planter" and Name ~= "Sticker Planter" and Name ~= "Festive Planter") or (tonumber(v2413.GrowthPercent) or 0) >= 1) then
+									if v2413.IsMine and not t161[Name] and (not v2409.ignoresmoking or not v2413.Puffshroom) and (not _isDisposablePlanter(v2413, Name) or (tonumber(v2413.GrowthPercent) or 0) >= 0.999) then
 										v2349 = true
 										if v2413.GrowthPercent ~= 1 and (not v2409.harvestatpercentage or not (v2409.harvestat <= v2413.GrowthPercent * 100)) and (not v2409.harvestaftertime or not cycles.started or not (v2409.timetoharvest * 3600 < os.time()- cycles.started)) then
 											continue
@@ -33706,7 +34279,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 									if v2417.harvest then
 										local planter = v2417.planter
 										local v2419 = v2310(p377, planter)
-										if not v2419 or t161[planter] or v2417.ignoresmoking and v2419.Puffshroom or (planter == "Paper Planter" or planter == "Ticket Planter" or planter == "Sticker Planter" or planter == "Festive Planter") and (tonumber(v2419.GrowthPercent) or 0) < 1 then
+										if not v2419 or t161[planter] or v2417.ignoresmoking and v2419.Puffshroom or _isDisposablePlanter(v2419, planter) and (tonumber(v2419.GrowthPercent) or 0) < 0.999 then
 											continue
 										end
 										v2349 = true
@@ -33736,14 +34309,47 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 								"Eggs"
 							})
 							local t162 = {}
-							local v2428, v2429, v2430 = pairs(v2426)
-							for k in v2428, v2429, v2430 do
-								if string.find(k, "Planter", 1, true) then
-									t162[k] = true
+							if type(v2426) == "table" then
+								for k in pairs(v2426) do
+									if string.find(k, "Planter", 1, true) then
+										t162[k] = true
+									end
+								end
+							end
+							-- Also detect planters currently owned in inventory (Eggs) even if not in Purchases
+							local _curEggs = u60(ClientStatCache.Get, nil, "Eggs")
+							if type(_curEggs) == "table" then
+								for k, amt in pairs(_curEggs) do
+									if type(amt) == "number" and amt > 0 and string.find(k, "Planter", 1, true) then
+										t162[k] = true
+									end
+								end
+							end
+							-- Also detect planters currently planted on fields (even if missing from inventory)
+							for _, _pv in ipairs(p377) do
+								if _pv and _pv.IsMine then
+									local _pk = _pv.Type or (_pv.PotModel and _pv.PotModel.Name and v2318(_pv.PotModel.Name))
+									if _pk then
+										t162[_pk] = true
+									end
+								end
+							end
+							-- Build auto-allowed table: all owned permanent planters + toggled limited-use planters
+							local _limCfg = (t12.planters and t12.planters.nectar and t12.planters.nectar.limitedPlanters) or {}
+							local _autoAllowed = {}
+							if t20 and type(t20.planters) == "table" then
+								for _pk, _pv in pairs(t20.planters) do
+									local _dn = _pv and _pv.DisplayName
+									if _dn and t162[_pk] then
+										local _isLim = (_dn == "Paper Planter" or _dn == "Ticket Planter" or _dn == "Sticker Planter" or _dn == "Festive Planter")
+										if not _isLim or _limCfg[_dn] == true then
+											_autoAllowed[_dn] = true
+										end
+									end
 								end
 							end
 							if _doQuestNectars and t30.planters[1] then
-								local allowedplanters = (t12.autoquest.allowedplanters and next(t12.autoquest.allowedplanters)) and t12.autoquest.allowedplanters or (t12.planters.nectar and t12.planters.nectar.allowedplanters) or {}
+								local allowedplanters = (t12.autoquest.allowedplanters and next(t12.autoquest.allowedplanters)) and t12.autoquest.allowedplanters or _autoAllowed
 								local v2433, v2434, v2435 = ipairs(t30.planters)
 								for _, v in v2433, v2434, v2435 do
 									if t12.autoquest.planters and v.Type == "Planter Items" then
@@ -33891,7 +34497,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 							if t12.planters.enabled then
 								if t12.planters.method == "Nectar" then
 									local nectar = t12.planters.nectar
-									local allowedplanters = nectar.allowedplanters
+									local allowedplanters = _autoAllowed
 									local n65 = 0
 									local exitTo
 									while true do
@@ -35105,7 +35711,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 						local ipairs_ = ipairs
 						local purchase = type_(p391.purchase) == "table" and p391.purchase or {p391.purchase}
 						local exitTo3
-						local v2618, t165, t166, nextItem
+						local v2618, t165, t166, t166Miss, nextItem
 						for _, v in ipairs_(purchase) do
 							local v2624
 							local s10
@@ -35181,7 +35787,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 											local Value4 = LocalPlayer.CoreStats.Honey.Value
 											local v2651 = true
 											t166 = {}
-											local t166Miss = {}
+											t166Miss = {}
 											local v2652, v2653, v2654 = ipairs(not v2649[1] and {v2649} or v2649)
 											for _, v2 in v2652, v2653, v2654 do
 												if v2.Category == "Honey" then
@@ -35250,11 +35856,16 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 						elseif exitTo3 == 3 then
 							if t8.toys.nextitem.Text == "Next item: ?" then
 								t8.toys.nextitem.Text = "Next item: " .. nextItem
-								t8.toys.itemcosts.Text = "Requirements:\n" .. table.concat(t166, "\n")
+								t8.toys.itemcosts.Text = "Requirements:\n" .. table.concat(t166 or {}, "\n")
 								if t8.toys.itemmissing then
-									t8.toys.itemmissing.Text = "Missing:\n" .. table.concat(t166Miss, "\n")
+									t8.toys.itemmissing.Text = "Missing:\n" .. table.concat(t166Miss or {}, "\n")
 								end
 								t5.RefreshFolder(t8.toys.progfolder)
+								task.delay(0.08, function()
+									if t8 and t8.toys and t8.toys.progfolder and t8.toys.progfolder.Open and t5.RefreshFolder then
+										pcall(t5.RefreshFolder, t8.toys.progfolder)
+									end
+								end)
 							end
 							if p391.blocking then
 								return true
@@ -35412,38 +36023,91 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 				end, nil, "progression", {"passive"})
 			end
 			local _hsFailUntil = setmetatable({}, {__mode = "k"})
+			local _hsFailCount = setmetatable({}, {__mode = "k"})
+			local _hsUnreachable = setmetatable({}, {__mode = "k"})
+			local _hsUnreachablePos = {}
 			local _hsNextScanClk = 0
 			local _hsSessionCollected = 0
-			local _hsState = { running = false, current = nil, lastCollected = 0 }
+			local _hsState = { running = false, current = nil, lastCollected = 0, ignored = 0 }
 			_G._AtlasHiddenStickerState = _hsState
 			_G._AtlasResetHsBackoff = function()
 				table.clear(_hsFailUntil)
+				table.clear(_hsFailCount)
+				table.clear(_hsUnreachable)
+				table.clear(_hsUnreachablePos)
+				_hsState.ignored = 0
 				_hsNextScanClk = 0
 			end
+			local function _hsPosKey(pos)
+				if not pos then return nil end
+				return string.format("%d_%d_%d", math.floor(pos.X / 3 + 0.5), math.floor(pos.Y / 3 + 0.5), math.floor(pos.Z / 3 + 0.5))
+			end
+			local function _isHsIgnored(part, nowClk)
+				if not part then return false end
+				if _hsUnreachable[part] then return true end
+				local pk = _hsPosKey(part.Position)
+				if pk and _hsUnreachablePos[pk] then return true end
+				if _hsFailUntil[part] and nowClk < _hsFailUntil[part] then return true end
+				return false
+			end
+			local function _markHsFailed(part, hardUnreachable)
+				if not part then return end
+				local cnt = (_hsFailCount[part] or 0) + 1
+				_hsFailCount[part] = cnt
+				if hardUnreachable or cnt >= 2 then
+					_hsUnreachable[part] = true
+					local pk = _hsPosKey(part.Position)
+					if pk then _hsUnreachablePos[pk] = true end
+					_hsFailUntil[part] = math.huge
+					if t6 and t6.log then
+						t6.log(string.format("Hidden Sticker: ignoring unreachable %s", tostring(part:GetAttribute("Type") or part.Name or "sticker")))
+					end
+				else
+					_hsFailUntil[part] = os.clock() + 90
+				end
+			end
 			local function _resolveHsEntry(obj)
-				if typeof(obj) ~= "Instance" or not obj.Parent then return nil, nil end
+				if typeof(obj) ~= "Instance" or not obj.Parent then return nil, nil, nil end
 				local part = obj:IsA("BasePart") and obj or (obj:IsA("Model") and (obj.PrimaryPart or obj:FindFirstChildWhichIsA("BasePart", true))) or nil
-				if not (part and part.Parent) then return nil, nil end
+				if not (part and part.Parent) then return nil, nil, nil end
 				local cd = part:FindFirstChildWhichIsA("ClickDetector", true)
 				if not cd and obj ~= part then
 					cd = obj:FindFirstChildWhichIsA("ClickDetector", true)
 				end
-				if not cd then return nil, nil end
-				return part, cd
+				if not cd and obj.Parent and obj.Parent:IsA("Model") and obj.Parent ~= workspace then
+					cd = obj.Parent:FindFirstChildWhichIsA("ClickDetector", true)
+				end
+				local pp = part:FindFirstChildWhichIsA("ProximityPrompt", true)
+				if not pp and obj ~= part then
+					pp = obj:FindFirstChildWhichIsA("ProximityPrompt", true)
+				end
+				if not cd and not pp then return nil, nil, nil end
+				if cd and (cd.MaxActivationDistance or 0) <= 0 then
+					if not pp or not pp.Enabled then return nil, nil, nil end
+				end
+				return part, cd, pp
+			end
+			local function _getSeekerTool()
+				if Character and Character:FindFirstChild("Seeker Sticker") then
+					return Character:FindFirstChild("Seeker Sticker"), true
+				end
+				local bp = LocalPlayer and LocalPlayer:FindFirstChild("Backpack")
+				local tool = bp and bp:FindFirstChild("Seeker Sticker") or nil
+				if tool then return tool, false end
+				return nil, false
 			end
 			local function _hasSeekerTool()
-				if Character and Character:FindFirstChild("Seeker Sticker") then return true end
-				local bp = LocalPlayer and LocalPlayer:FindFirstChild("Backpack")
-				if bp and bp:FindFirstChild("Seeker Sticker") then return true end
-				return false
+				local t = _getSeekerTool()
+				return t ~= nil
 			end
 			local function _gatherLiveHiddenStickers(skipFailed)
 				local list, seen = {}, {}
 				local seekerSkip = 0
+				local ignoredSkip = 0
 				local hasSeeker = _hasSeekerTool()
 				local nowClk = os.clock()
 				local function _push(rawObj, sType)
-					local part, cd = _resolveHsEntry(rawObj)
+					local part, cd, pp = _resolveHsEntry(rawObj)
 					if not part or seen[part] then return end
 					seen[part] = true
 					local tp = sType or (rawObj and rawObj.GetAttribute and rawObj:GetAttribute("Type")) or part:GetAttribute("Type") or "Hidden"
@@ -35451,29 +36115,69 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 						seekerSkip += 1
 						return
 					end
-					if skipFailed and _hsFailUntil[part] and nowClk < _hsFailUntil[part] then
-						return
+					if _isHsIgnored(part, nowClk) then
+						ignoredSkip += 1
+						if skipFailed then
+							return
+						end
 					end
-					table.insert(list, { part = part, cd = cd, sType = tp })
+					table.insert(list, { part = part, cd = cd, pp = pp, sType = tp })
 				end
 				if t11 and type(t11.HiddenStickers) == "table" then
-					for _, hs in ipairs(t11.HiddenStickers) do
-						if type(hs) == "table" and hs.Part then
-							_push(hs.Part, hs.Type)
+					for _, hs in pairs(t11.HiddenStickers) do
+						if typeof(hs) == "Instance" then
+							_push(hs, nil)
+						elseif type(hs) == "table" then
+							local inst = hs.Part or hs.Instance or hs.Object or hs.StickerPart
+							if typeof(inst) == "Instance" then
+								_push(inst, hs.Type)
+							end
 						end
 					end
 				end
 				local wsHs = workspace:FindFirstChild("HiddenStickers")
 				if wsHs then
-					for _, ch in ipairs(wsHs:GetChildren()) do
+					local wsChildren = wsHs:GetChildren()
+					for _, ch in ipairs(wsChildren) do
 						if ch:IsA("BasePart") or ch:IsA("Model") then
 							_push(ch, nil)
 						end
 					end
+					local _hsNow = os.clock()
+					if not _hsState._descCache or _hsState._descWsRef ~= wsHs or _hsState._descCount ~= #wsChildren or (_hsNow - (_hsState._descAt or 0)) >= 6 then
+						local _dc = {}
+						for _, desc in ipairs(wsHs:GetDescendants()) do
+							if (desc:IsA("ClickDetector") or desc:IsA("ProximityPrompt")) and desc.Parent then
+								_dc[#_dc + 1] = desc.Parent
+							end
+						end
+						_hsState._descCache = _dc
+						_hsState._descWsRef = wsHs
+						_hsState._descCount = #wsChildren
+						_hsState._descAt = _hsNow
+					end
+					local _dc = _hsState._descCache
+					for i = 1, #_dc do
+						local p = _dc[i]
+						if p and p.Parent then
+							_push(p, nil)
+						end
+					end
 				end
-				return list, seekerSkip
+				_hsState.ignored = ignoredSkip
+				return list, seekerSkip, ignoredSkip
 			end
 			_G._AtlasGatherHiddenStickers = _gatherLiveHiddenStickers
+			local function _isHsCollected(targetPart, cd, pp)
+				if not targetPart or not targetPart.Parent then return true end
+				if cd and (not cd.Parent or (cd.MaxActivationDistance or 0) <= 0) then
+					if not pp or not pp.Parent or not pp.Enabled then return true end
+				end
+				if pp and not cd and (not pp.Parent or not pp.Enabled) then
+					return true
+				end
+				return false
+			end
 			local function _collectHiddenStickersLegit(ctx)
 				ctx = ctx or {cancelled = false}
 				local collectedCount = 0
@@ -35501,20 +36205,50 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 						if not best then break end
 						local targetPart = best.part
 						local cd = best.cd
+						local pp = best.pp
 						seenRun[targetPart] = true
 						_hsState.current = tostring(best.sType or "Hidden")
 						t6.status(nil, "Hidden Sticker:", _hsState.current)
-						-- Walk with strict 18s timeout and cancellation mirroring so it never hangs
+						-- Equip Seeker Sticker tool naturally when collecting a Seeker sticker
+						local prevTool = nil
+						if best.sType == "Seeker" and Character and Humanoid then
+							local sTool, alreadyEq = _getSeekerTool()
+							if sTool and not alreadyEq then
+								prevTool = Character:FindFirstChildOfClass("Tool")
+								pcall(function() Humanoid:EquipTool(sTool) end)
+								task.wait(0.12 + math.random() * 0.14)
+							end
+						end
+						-- Distance-scaled walk timeout with stuck-progress detection so cross-map walks never cut off early
+						local startDist = math.sqrt(bestDistSq)
+						local maxWalkTime = math.clamp(startDist / 20 + 14, 18, 65)
 						local walkDone = false
 						local subCtx = { cancelled = false }
 						local walkStart = os.clock()
+						local lastProgAt = walkStart
+						local minDistSeen = startDist
+						local walkTimedOut = false
 						task.spawn(function()
 							while not walkDone do
-								if ctx.cancelled or not (t12.toys and t12.toys.enabled and t12.toys.hiddenstickers) or not targetPart.Parent or (os.clock() - walkStart) > 18 then
+								if ctx.cancelled or not (t12.toys and t12.toys.enabled and t12.toys.hiddenstickers) or _isHsCollected(targetPart, cd, pp) then
 									subCtx.cancelled = true
 									break
 								end
-								task.wait(0.15)
+								local nowC = os.clock()
+								local curHrp = HumanoidRootPart
+								if curHrp and targetPart.Parent then
+									local d = (curHrp.Position - targetPart.Position).Magnitude
+									if d < minDistSeen - 2.0 then
+										minDistSeen = d
+										lastProgAt = nowC
+									end
+								end
+								if (nowC - walkStart) > maxWalkTime or (nowC - lastProgAt) > 7.5 then
+									walkTimedOut = true
+									subCtx.cancelled = true
+									break
+								end
+								task.wait(0.2)
 							end
 						end)
 						local arrived = false
@@ -35524,31 +36258,62 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 						walkDone = true
 						if ctx.cancelled or not (t12.toys and t12.toys.enabled and t12.toys.hiddenstickers) then break end
 						local gotThis = false
-						if targetPart.Parent and HumanoidRootPart then
-							if not (cd and cd.Parent) then
-								_, cd = _resolveHsEntry(targetPart)
+						local failedCloseClick = false
+						if _isHsCollected(targetPart, cd, pp) then
+							gotThis = true
+						elseif targetPart.Parent and HumanoidRootPart then
+							if not (cd and cd.Parent) and not (pp and pp.Parent) then
+								_, cd, pp = _resolveHsEntry(targetPart)
 							end
 							local dist = (HumanoidRootPart.Position - targetPart.Position).Magnitude
-							local maxAct = (cd and cd.MaxActivationDistance and cd.MaxActivationDistance > 0) and (cd.MaxActivationDistance + 2) or 28
-							if cd and (arrived or dist <= maxAct) and dist <= math.max(maxAct, 16) then
-								for attempt = 1, 2 do
-									if ctx.cancelled or not targetPart.Parent then break end
-									pcall(u60, fireclickdetector, cd, 0)
+							local cdMax = (cd and cd.MaxActivationDistance and cd.MaxActivationDistance > 0) and cd.MaxActivationDistance or 32
+							local ppMax = (pp and pp.MaxActivationDistance and pp.MaxActivationDistance > 0) and pp.MaxActivationDistance or 16
+							local maxAct = cd and cdMax or ppMax
+							if (arrived or dist <= maxAct + 2) and dist <= math.max(maxAct + 2, 18) then
+								-- Brief human-like reaction pause and XZ turn toward sticker before clicking
+								task.wait(0.18 + math.random() * 0.2)
+								pcall(function()
+									local p0 = HumanoidRootPart.Position
+									local look = Vector3.new(targetPart.Position.X, p0.Y, targetPart.Position.Z)
+									if (look - p0).Magnitude > 0.5 then
+										HumanoidRootPart.CFrame = CFrame.lookAt(p0, look)
+									end
+								end)
+								for attempt = 1, 3 do
+									if ctx.cancelled or _isHsCollected(targetPart, cd, pp) then break end
+									local curDist = (HumanoidRootPart.Position - targetPart.Position).Magnitude
+									-- Call executor click/prompt directly at full thread identity (never via identity-dropping u60)
+									if cd and cd.Parent and type(fireclickdetector) == "function" then
+										local clickDist = math.clamp(curDist, 0.5, math.max(cdMax - 0.5, 0.5))
+										local okClick = pcall(fireclickdetector, cd, clickDist)
+										if not okClick then
+											pcall(fireclickdetector, cd)
+										end
+									elseif pp and pp.Parent and type(fireproximityprompt) == "function" then
+										pcall(fireproximityprompt, pp)
+									end
 									local wait0 = os.clock()
-									while not ctx.cancelled and targetPart.Parent and (os.clock() - wait0) < 0.75 do
+									local waitDur = 0.55 + math.random() * 0.35
+									while not ctx.cancelled and not _isHsCollected(targetPart, cd, pp) and (os.clock() - wait0) < waitDur do
 										RunService.Heartbeat:Wait()
 									end
 								end
-								if not targetPart.Parent then
-									gotThis = true
-									collectedCount += 1
-									_hsSessionCollected += 1
-									_hsState.lastCollected = collectedCount
-								end
+								gotThis = _isHsCollected(targetPart, cd, pp)
+								failedCloseClick = not gotThis
 							end
 						end
-						if not gotThis and targetPart.Parent then
-							_hsFailUntil[targetPart] = os.clock() + 45
+						if prevTool and prevTool.Parent and Humanoid then
+							pcall(function() Humanoid:EquipTool(prevTool) end)
+						end
+						if gotThis then
+							collectedCount += 1
+							_hsSessionCollected += 1
+							_hsState.lastCollected = collectedCount
+							task.wait(0.35 + math.random() * 0.5)
+						elseif targetPart.Parent then
+							local finalDist = HumanoidRootPart and (HumanoidRootPart.Position - targetPart.Position).Magnitude or 999
+							local hardFail = (walkTimedOut and finalDist > 22) or (not arrived and finalDist > 28) or (failedCloseClick and (_hsFailCount[targetPart] or 0) >= 1)
+							_markHsFailed(targetPart, hardFail)
 						end
 					end
 				end)
@@ -36632,16 +37397,15 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 							local pfF = antState.cachedParticles
 							if pfF then
 								for _, ch in ipairs(pfF:GetChildren()) do
-									local nmRaw = ch.Name
-									local isFireNm = (string.find(nmRaw, "Fire", 1, true) or string.find(nmRaw, "fire", 1, true)
-										or string.find(nmRaw, "Flame", 1, true) or string.find(nmRaw, "flame", 1, true)
-										or string.find(nmRaw, "Ember", 1, true) or string.find(nmRaw, "ember", 1, true)) ~= nil
-									if isFireNm then
-										local fpPart = ch:IsA("BasePart") and ch or (ch:IsA("Model") and (ch.PrimaryPart or ch:FindFirstChildWhichIsA("BasePart", true))) or nil
-										if fpPart and fpPart.Parent then
-											local fpp = fpPart.Position
-											if fpp.X >= aMinX - 8 and fpp.X <= aMaxX + 8 and fpp.Z >= aMinZ - 8 and fpp.Z <= aMaxZ + 8 and math.abs(fpp.Y - hrpPos.Y) < 10 then
-												antState.fxFires[#antState.fxFires + 1] = {part = fpPart, r = fRadBase}
+									if ch:IsA("BasePart") or ch:IsA("Model") then
+										local nmLow = string.lower(ch.Name)
+										if string.find(nmLow, "fire", 1, true) or string.find(nmLow, "flame", 1, true) or string.find(nmLow, "ember", 1, true) then
+											local fpPart = ch:IsA("BasePart") and ch or (ch.PrimaryPart or ch:FindFirstChildWhichIsA("BasePart", true)) or nil
+											if fpPart and fpPart.Parent then
+												local fpp = fpPart.Position
+												if fpp.X >= aMinX - 8 and fpp.X <= aMaxX + 8 and fpp.Z >= aMinZ - 8 and fpp.Z <= aMaxZ + 8 and math.abs(fpp.Y - hrpPos.Y) < 10 then
+													antState.fxFires[#antState.fxFires + 1] = {part = fpPart, r = fRadBase}
+												end
 											end
 										end
 									end
@@ -36675,6 +37439,14 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 						end
 						local obsFolder = antState.cachedObs
 						if obsFolder then
+							local _mwPingAt = antState._mwPingAt or 0
+							local _mwPingLead = antState._mwPingLead or 0.04
+							if (nowA - _mwPingAt) >= 0.5 then
+								antState._mwPingAt = nowA
+								local _ps = (_G._AtlasGetPingSec and _G._AtlasGetPingSec()) or 0.06
+								_mwPingLead = math.clamp((tonumber(_ps) or 0.06) * 0.5, 0.015, 0.22)
+								antState._mwPingLead = _mwPingLead
+							end
 							for _, obs in ipairs(obsFolder:GetChildren()) do
 								local oPart = obs:IsA("BasePart") and obs or (obs:IsA("Model") and (obs.PrimaryPart or obs:FindFirstChildWhichIsA("BasePart", true))) or nil
 								if oPart and oPart.Parent then
@@ -36709,7 +37481,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 									avoid[Vector3.new(op.X, hrpPos.Y, op.Z)] = mwAvoidR
 									if mSpd > 2.0 then
 										for stepM = 1, 3 do
-											local pxM = math.clamp(op.X + mDir * (mSpd * 0.42 * stepM), aMinX - 4, aMaxX + 4)
+											local pxM = math.clamp(op.X + mDir * (mSpd * (_mwPingLead + 0.42 * stepM)), aMinX - 4, aMaxX + 4)
 											avoid[Vector3.new(pxM, hrpPos.Y, op.Z)] = mwAvoidR
 										end
 									end
@@ -39494,12 +40266,10 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 								local v2921 = u60(t11.StickerStack.GetDonatableStickerFiles, v2917)
 								for _, v in ipairs(v2921) do
 									local v2924 = u60(v.GetTypeName, v)
-									if v2924 and not string.find(v2924, "Star Sign", 1, true) then
-										if not (string.find(v2924, "Cub Skin", 1, true) or string.find(v2924, "Hive Skin", 1, true) or not t12.toys.stickers1[v2924]) then
-											v2920 = v2924
-											v2919 = v
-											break
-										end
+									if v2924 and not (string.find(v2924, "Cub Skin", 1, true) or string.find(v2924, "Hive Skin", 1, true) or not t12.toys.stickers1[v2924]) then
+										v2920 = v2924
+										v2919 = v
+										break
 									end
 								end
 							end
@@ -40176,7 +40946,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 			-- If a Hive Balloon already exists and needs converting, yield cleanly to Hive instead of running to Stump Field
 			if t12.combat and t12.combat.snailRefreshBalloon and t12.convert and t12.convert.balloon and u60(ClientStatCache.Get, nil, "HiveBalloon") then
 				local _bbLeftNow = _G._AtlasGetBalloonBlessingLeft and _G._AtlasGetBalloonBlessingLeft() or nil
-				local _convThr = math.min(600, math.max(1, tonumber(t12.convert.balloonat) or 10) * 60)
+				local _convThr = math.clamp(tonumber(t12.convert.balloonat) or 30, 1, 59) * 60
 				if _bbLeftNow ~= nil and _bbLeftNow > 0 and _bbLeftNow <= _convThr then
 					if t18 and (not t18._lastBalloonConvertAt or (os.clock() - t18._lastBalloonConvertAt) >= 15) then
 						u3003 = os.clock() + 5
@@ -40979,6 +41749,9 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 					end
 				end
 				local field12 = field1 or autofarm.field1
+				if autofarm.farmposenabled and type(autofarm.farmposition) == "table" and type(autofarm.farmposition.Field) == "string" and t13[autofarm.farmposition.Field] then
+					field12 = autofarm.farmposition.Field
+				end
 				if field12 ~= u65 then
 					v123(field12, true)
 				end
@@ -40987,17 +41760,23 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 			end)
 		end
 		do
-			local n73 = 0
+			local n73 = nil
+			local function _honeyThr(c)
+				local hv = tonumber(c and c.honeyat) or 100
+				return hv >= 100 and 99.9 or hv
+			end
 			local function v3066()
-				local v3067 = LocalPlayer.CoreStats.Pollen.Value / LocalPlayer.CoreStats.Capacity.Value * 100
+				local cap = LocalPlayer.CoreStats.Capacity.Value
+				local v3067 = (cap and cap > 0) and (LocalPlayer.CoreStats.Pollen.Value / cap * 100) or 0
+				local thr = _honeyThr(t12.convert)
 				if t12.convert.wait then
 					if n73 then
-						if v3067 < t12.convert.honeyat then
+						if v3067 < thr then
 							n73 = nil
 						end
-					elseif (t12.convert.honeyat >= 95 and 95 or t12.convert.honeyat) <= v3067 then
+					elseif (thr >= 95 and 95 or thr) <= v3067 then
 						n73 = os.clock()
-					elseif v3067 < t12.convert.honeyat then
+					elseif v3067 < thr then
 						n73 = nil
 					end
 				end
@@ -41048,7 +41827,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 				local convert = t12.convert
 				local playerActiveTimes
 				local hiveBalloon, bubbleBloat, BG, balloonBlessing, v3084, bubbleBloat2, BG2
-				-- Strictly allow balloon conversion ONLY during the last 10 minutes (<=10m) of an active Balloon Blessing
+				-- Allow balloon conversion according to user's Convert Balloon At (blessing minutes) slider
 				local function _balloonInLast10m()
 					local _bbLeft = _G._AtlasGetBalloonBlessingLeft and _G._AtlasGetBalloonBlessingLeft() or nil
 					if _bbLeft == nil then
@@ -41056,8 +41835,39 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 						if balloonBlessing then _bbLeft = 3600 - (os.time() - balloonBlessing) end
 					end
 					if _bbLeft == nil or _bbLeft <= 0 then return false end
-					local _thrMin = math.min(math.max(1, tonumber(convert.balloonat) or 10), 10)
+					local _thrMin = math.clamp(tonumber(convert.balloonat) or 30, 1, 59)
 					return _bbLeft <= (_thrMin * 60)
+				end
+				local _hThr = _honeyThr(convert)
+				local function _tryOtherInstants(pAT)
+					if type(convert.instants) ~= "table" then return false end
+					if convert.instants["Micro Converter"] and (not pAT["Micro-Converter"] or os.time() - pAT["Micro-Converter"] > 5) then
+						local eggs = u60(ClientStatCache.Get, nil, "Eggs")
+						local mcCnt = (type(eggs) == "table" and tonumber(eggs["Micro-Converter"])) or 0
+						if mcCnt > 0 then
+							Events.PlayerActivesCommand:FireServer({Name = "Micro-Converter"})
+							pAT["Micro-Converter"] = os.time()
+							return true
+						end
+					end
+					if Value3 and convert.instants["Honey Wreath"] and Events.ToyEvent then
+						if not pAT._atlasHoneyWreathAt or os.time() - pAT._atlasHoneyWreathAt > 1800 then
+							pcall(function() Events.ToyEvent:FireServer("Honey Wreath") end)
+							pAT._atlasHoneyWreathAt = os.time()
+							return true
+						end
+					end
+					if convert.instants["Ticket Converters"] and Events.ToyEvent then
+						local tt = u60(ClientStatCache.Get, nil, "ToyTimes")
+						for _, tName in ipairs({"Instant Converter A", "Instant Converter B", "Instant Converter C"}) do
+							local lastT = (type(tt) == "table" and tonumber(tt[tName])) or 0
+							if os.time() - lastT >= 900 then
+								pcall(function() Events.ToyEvent:FireServer(tName) end)
+								return true
+							end
+						end
+					end
+					return false
 				end
 				if not p450 then
 					if p451 and v3077 > 0 then
@@ -41078,19 +41888,19 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 						end
 					end
 					if _bbLast10 then
-						if convert.reset and v3068() then
+						if convert.resetconvert and v3068() then
 							return "balloon"
 						end
 						return "balloon"
 					end
 					if convert.wait then
-						if not n73 or n73 ~= 0 and os.clock()- n73 < convert.waittime then
+						if not n73 or os.clock()- n73 < (tonumber(convert.waittime) or 0) then
 							return
 						end
 					end
-					if (_bbLast10 or convert.honey) and convert.honeyat <= v3077 and (not convert.convertfield or n73 == 0 or u65 and v67(HumanoidRootPart.Position) == u65 or (HumanoidRootPart.Position - t27.MasterRoomShop).magnitude < 20) then
+					if (_bbLast10 or convert.honey) and _hThr <= v3077 and (not convert.convertfield or n73 == nil or u65 and v67(HumanoidRootPart.Position) == u65 or (HumanoidRootPart.Position - t27.MasterRoomShop).magnitude < 20) then
 						if _bbLast10 and convert.balloonbag then
-							if convert.reset and v3068() then
+							if convert.resetconvert and v3068() then
 								return "balloon"
 							end
 							return "balloon"
@@ -41099,7 +41909,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 							bubbleBloat2 = u60(BuffTile.GetBuffTile, "Bubble Bloat")
 							BG2 = bubbleBloat2 and bubbleBloat2.Obj:FindFirstChild("BG")
 							if BG2 and BG2.Bar.Size.Y.Scale > 0.8 then
-								if convert.reset then
+								if convert.resetconvert then
 									if v3068() then
 										return "balloon"
 									end
@@ -41108,7 +41918,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 							end
 						end
 						if convert.honey and not u60(BuffTile.GetBuffInfo, "Festive Blessing") then
-							if convert.reset then
+							if convert.resetconvert then
 								v3068()
 							end
 							return "honey"
@@ -41117,9 +41927,10 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 					return
 				end
 				playerActiveTimes = u60(ClientStatCache.Get, nil, "PlayerActiveTimes")
+				if type(playerActiveTimes) ~= "table" then playerActiveTimes = {} end
 				if not playerActiveTimes.Coconut or not (os.time()- playerActiveTimes.Coconut < 10) then
 					if not playerActiveTimes["Micro-Converter"] or not (os.time()- playerActiveTimes["Micro-Converter"] < 5) then
-						if p450 and convert.honey and convert.honeyat <= v3077 and not u60(BuffTile.GetBuffInfo, "Festive Blessing") then
+						if p450 and convert.honey and _hThr <= v3077 and not u60(BuffTile.GetBuffInfo, "Festive Blessing") then
 							if t12.beesmas.snowflake and t12.beesmas.snowflakeat <= v3077 and (not playerActiveTimes.Snowflake or os.time()- playerActiveTimes.Snowflake > 3) then
 								if u65 and not (v67(HumanoidRootPart.Position) ~= u65 or u60(BuffTile.GetBuffInfo, "Cool Breeze")) then
 									Events.PlayerActivesCommand:FireServer({
@@ -41158,7 +41969,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 							end
 						end
 						if _bbLast10 then
-							if convert.reset and v3068() then
+							if convert.resetconvert and v3068() then
 								return "balloon"
 							end
 							if p450 and convert.honeymask and not Character:FindFirstChild("Honey Mask") and v141(p449, "Honey Mask") then
@@ -41172,13 +41983,13 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 							return "balloon"
 						end
 						if convert.wait then
-							if not n73 or n73 ~= 0 and os.clock()- n73 < convert.waittime then
+							if not n73 or os.clock()- n73 < (tonumber(convert.waittime) or 0) then
 								return
 							end
 						end
-						if (_bbLast10 or convert.honey) and convert.honeyat <= v3077 and (not convert.convertfield or n73 == 0 or u65 and v67(HumanoidRootPart.Position) == u65 or (HumanoidRootPart.Position - t27.MasterRoomShop).magnitude < 20) then
+						if (_bbLast10 or convert.honey) and _hThr <= v3077 and (not convert.convertfield or n73 == nil or u65 and v67(HumanoidRootPart.Position) == u65 or (HumanoidRootPart.Position - t27.MasterRoomShop).magnitude < 20) then
 							if _bbLast10 and convert.balloonbag then
-								if convert.reset and v3068() then
+								if convert.resetconvert and v3068() then
 									return "balloon"
 								end
 								if p450 and convert.honeymask and not Character:FindFirstChild("Honey Mask") and v141(p449, "Honey Mask") then
@@ -41193,7 +42004,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 								bubbleBloat2 = u60(BuffTile.GetBuffTile, "Bubble Bloat")
 								BG2 = bubbleBloat2 and bubbleBloat2.Obj:FindFirstChild("BG")
 								if BG2 and BG2.Bar.Size.Y.Scale > 0.8 then
-									if convert.reset then
+									if convert.resetconvert then
 										if v3068() then
 											return "balloon"
 										end
@@ -41208,7 +42019,10 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 								end
 							end
 							if convert.honey and not u60(BuffTile.GetBuffInfo, "Festive Blessing") then
-								if convert.reset then
+								if p450 and convert.instant and _tryOtherInstants(playerActiveTimes) then
+									return
+								end
+								if convert.resetconvert then
 									v3068()
 								end
 								return "honey"
@@ -41315,7 +42129,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 			end
 			if t12.beesmas.coolbreeze and not u60(BuffTile.GetBuffInfo, "Cool Breeze") then
 				local playerActiveTimes = u60(ClientStatCache.Get, nil, "PlayerActiveTimes")
-				if not playerActiveTimes.Snowflake or os.time()- playerActiveTimes.Snowflake > 3 then
+				if type(playerActiveTimes) == "table" and (not playerActiveTimes.Snowflake or os.time()- playerActiveTimes.Snowflake > 3) then
 					Events.PlayerActivesCommand:FireServer({
 						Name = "Snowflake"
 					})
@@ -41427,18 +42241,41 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 	end
 	t1:Add("mask", function(p454)
 		local defaultmask = t12.convert.defaultmask
-		if defaultmask ~= "Demon Mask" and (defaultmask ~= "Diamond Mask" or Character:FindFirstChild("Glider")) and not Character:FindFirstChild(defaultmask) and v141(p454, defaultmask) then
+		if defaultmask and defaultmask ~= "" and not Character:FindFirstChild(defaultmask) and v141(p454, defaultmask) then
 			return true
 		end
 	end, true, "mask", {
 		"combofield",
 		"ignoremask"
 	})
+	local function _getSavedFarmPos()
+		local af = t12 and t12.autofarm
+		if not (af and af.farmposenabled and type(af.farmposition) == "table") then return nil end
+		local fp = af.farmposition
+		local x, y, z = tonumber(fp.X), tonumber(fp.Y), tonumber(fp.Z)
+		if not (x and z) then return nil end
+		local fld = (type(fp.Field) == "string" and fp.Field ~= "") and fp.Field or nil
+		local rad = math.clamp(tonumber(af.farmposradius) or 25, 10, 60)
+		return Vector3.new(x, y or 0, z), fld, rad
+	end
 	t1:Add("movetofield", function(p455)
 		local Position2 = HumanoidRootPart.Position
 		local _aMinMF, _aMaxMF = t18 and t18._antMin, t18 and t18._antMax
 		if (t18 and t18._inAntChallenge) or (_aMinMF and _aMaxMF and Position2.X >= _aMinMF.X and Position2.X <= _aMaxMF.X and Position2.Y >= _aMinMF.Y and Position2.Y <= _aMaxMF.Y and Position2.Z >= _aMinMF.Z and Position2.Z <= _aMaxMF.Z) then
 			return true
+		end
+		local savedPos, savedFld, savedRad = _getSavedFarmPos()
+		local useFarmPos = savedPos ~= nil
+			and (not savedFld or savedFld == u65)
+			and not p455.ignorefield and not p455.avoid and not p455.loot and not p455.xflame and not p455.combofield
+		if useFarmPos then
+			p455.origin = savedPos
+			p455.range = savedRad
+			p455._farmPosApplied = true
+		elseif p455._farmPosApplied then
+			p455.origin = nil
+			p455.range = nil
+			p455._farmPosApplied = nil
 		end
 		local v3095, v3096, v3097 = ipairs(t26)
 		local v3098 = geniter(v3095, v3096, v3097)
@@ -41464,14 +42301,23 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 				return true
 			end
 			if v3100.name == u65 then
+				if useFarmPos then
+					local fx = Position2.X - savedPos.X
+					local fz = Position2.Z - savedPos.Z
+					if (fx * fx + fz * fz) > ((savedRad + 3) * (savedRad + 3)) then
+						if not v132(p455, savedPos, u65) then
+							return true
+						end
+					end
+				end
 				return
 			end
 		end
 		if (HumanoidRootPart.Position - t27.GummyBearShop).magnitude < 500 and not u110(p455) then
 			return true
 		end
-		local v3102 = Position
-		if u65 == "Coconut Field" then
+		local v3102 = useFarmPos and savedPos or Position
+		if not useFarmPos and u65 == "Coconut Field" then
 			v3102 += Vector3.new(0, 0, - 10)
 		end
 		if not v132(p455, v3102, u65) then
@@ -41844,28 +42690,29 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 		end
 		local equippedSprinkler = u60(ClientStatCache.Get, nil, "EquippedSprinkler")
 		local t195
+		local spCenter = (p466._farmPosApplied and p466.origin) or Position
 		if p466.onesprinkler then
 			t195 = {p466.origin}
 		elseif equippedSprinkler == "The Supreme Saturator" or equippedSprinkler == "Basic Sprinkler" then
-			t195 = {t12.autofarm.sprinklerpos == "Top" and Position + Vector3.new(0, 0, - vector3.Z / 4) or t12.autofarm.sprinklerpos == "Bottom" and Position + Vector3.new(0, 0, vector3.Z / 4) or Position}
+			t195 = {p466._farmPosApplied and spCenter or (t12.autofarm.sprinklerpos == "Top" and Position + Vector3.new(0, 0, - vector3.Z / 4) or t12.autofarm.sprinklerpos == "Bottom" and Position + Vector3.new(0, 0, vector3.Z / 4) or Position)}
 		elseif equippedSprinkler == "Silver Soakers" then
 			t195 = {
-				Position + Vector3.new( - 12, 0, - 12),
-				Position + Vector3.new(12, 0, 12)
+				spCenter + Vector3.new( - 12, 0, - 12),
+				spCenter + Vector3.new(12, 0, 12)
 			}
 		elseif equippedSprinkler == "Golden Gushers" then
 			local t196 = {
-				Position + Vector3.new(12, 0, - 12),
-				Position + Vector3.new( - 16, 0, - 12),
-				Position + Vector3.new(0, 0, 12)
+				spCenter + Vector3.new(12, 0, - 12),
+				spCenter + Vector3.new( - 16, 0, - 12),
+				spCenter + Vector3.new(0, 0, 12)
 			}
 			t195 = t196
 		elseif equippedSprinkler == "Diamond Drenchers" then
 			t195 = {
-				Position + Vector3.new( - 16, 0, 0),
-				Position + Vector3.new(16, 0, 0),
-				Position + Vector3.new(0, 0, 16),
-				Position + Vector3.new(0, 0, - 16)
+				spCenter + Vector3.new( - 16, 0, 0),
+				spCenter + Vector3.new(16, 0, 0),
+				spCenter + Vector3.new(0, 0, 16),
+				spCenter + Vector3.new(0, 0, - 16)
 			}
 		end
 		if t195 and v3165(p466, equippedSprinkler, t195) then
@@ -42190,13 +43037,22 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 				end
 			end)
 		end
+		local _shPingAt, _shPingLead = 0, 0.04
+		local function getPingLead(nowTs)
+			if (nowTs - _shPingAt) >= 0.5 then
+				_shPingAt = nowTs
+				local ps = (_G._AtlasGetPingSec and _G._AtlasGetPingSec()) or 0.06
+				_shPingLead = math.clamp((tonumber(ps) or 0.06) * 0.5, 0.02, 0.22)
+			end
+			return _shPingLead
+		end
 		local function getRadii(entry)
 			local r = entry and entry.Radius
 			if r and r > 2 then
-				return math.clamp(r + sNum("catchRadiusPad", 0.5), sNum("catchRadiusMin", 4.2), sNum("catchRadiusMax", 10.5)),
-					math.clamp(r + sNum("edgeRadiusPad", -0.4), sNum("edgeRadiusMin", 3.6), sNum("edgeRadiusMax", 9.5))
+				return math.clamp(r + sNum("catchRadiusPad", -0.25), sNum("catchRadiusMin", 3.6), sNum("catchRadiusMax", 10.0)),
+					math.clamp(r + sNum("edgeRadiusPad", -1.1), sNum("edgeRadiusMin", 2.8), sNum("edgeRadiusMax", 8.5))
 			end
-			return sNum("defaultCatchRadius", 5.6), sNum("defaultEdgeRadius", 4.9)
+			return sNum("defaultCatchRadius", 5.0), sNum("defaultEdgeRadius", 3.8)
 		end
 		local function hasPlayerGlider()
 			if t12 and t12.vars and t12.vars.gliderspeed == false then return false end
@@ -42315,14 +43171,15 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 			local minWs = math.max(1, sNum("minWalkSpeed", 16))
 			local d = math.max(0, flatDist(hrpPos, c.pos) - c.catchR)
 			local dt = (hasG and d >= gMinD and gSpd > ws + gMargin) and (gDelay + d / gSpd) or (d / math.max(minWs, ws))
-			local arrive = now + dt
+			local pingLead = getPingLead(now)
+			local arrive = now + dt + pingLead
 			if strictWindow then
 				if (p472 and (c.data.End - arrive > sNum("strictLeadSec", 1.2))) then
 					return false
 				end
-				return arrive <= (c.data.End + sNum("arriveSlack", 0.05))
+				return arrive <= (c.data.End + sNum("arriveSlack", 0.02))
 			end
-			return arrive <= (c.data.End + sNum("looseArriveSlack", 0.08))
+			return arrive <= (c.data.End + sNum("looseArriveSlack", 0.04))
 		end
 		local function planChain(cands, startPos, startTime, ws, prevStar, requireStartGate, strictWindow, maxDepth)
 			-- Optimal time-windowed route planner: accurate glider ETA, generous ring-edge transition,
@@ -42347,7 +43204,8 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 			local gDelay = sNum("gliderStartDelay", 0.15)
 			local gMargin = sNum("gliderSpeedMargin", 4)
 			local minWs = math.max(1, sNum("minWalkSpeed", 16))
-			local arriveSlack = sNum("arriveSlack", 0.05)
+			local arriveSlack = sNum("arriveSlack", 0.02)
+			local planPing = getPingLead(startTime)
 			local depthScore = sNum("depthScore", 100)
 			local weightScore = sNum("weightScore", 10)
 			local distPenalty = sNum("distPenalty", 0.12)
@@ -42361,9 +43219,9 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 			local function legTime(a, b, rad)
 				local d = math.max(0, flatDist(a, b) - rad)
 				if hasGlider and d >= gMinD and gSpd > ws + gMargin then
-					return d, gDelay + d / gSpd
+					return d, gDelay + d / gSpd + planPing
 				end
-				return d, d / math.max(minWs, ws)
+				return d, d / math.max(minWs, ws) + planPing
 			end
 			local function starWeight(c)
 				if c and c.data and c.data.Kind == "beesmas" then return beesmasW end
@@ -42561,7 +43419,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 				end
 				local v3292 = v3265.X - HumanoidRootPart.Position.X
 				local v3293 = v3265.Z - HumanoidRootPart.Position.Z
-				if v3292 * v3292 + v3293 * v3293 < 25 then
+				if v3292 * v3292 + v3293 * v3293 < 16 then
 					exitTo = 2
 					break
 				end
@@ -42580,9 +43438,11 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 			if exitTo ~= 2 then
 				return true
 			end
+			if _G._AtlasBrakeHorizontal then _G._AtlasBrakeHorizontal(0.0) end
 			if p472 then
 				while not p471.cancelled and not p471.cancelled2 and shower[v3265] do
 					Humanoid:Move(Vector3.zero, false)
+					if _G._AtlasBrakeHorizontal then _G._AtlasBrakeHorizontal(0.0) end
 					RunService.PreRender:Wait()
 				end
 			else
@@ -42598,14 +43458,14 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 		local hrp0 = HumanoidRootPart.Position
 		local initDepth = math.max(1, math.floor(sNum("maxDepth", 6)))
 		local holdDepth = math.max(1, math.floor(sNum("holdNextDepth", 4)))
-		local replanInt = math.max(0.01, sNum("replanInterval", 0.08))
-		local holdReplanInt = math.max(0.01, sNum("holdReplanInterval", 0.06))
-		local finalPullRem = sNum("finalPullRemSec", 0.35)
+		local replanInt = math.max(0.01, sNum("replanInterval", 0.06))
+		local holdReplanInt = math.max(0.01, sNum("holdReplanInterval", 0.05))
+		local finalPullRem = sNum("finalPullRemSec", 0.42)
 		local stuckStart = sNum("stuckMoveStart", 0.25)
 		local stuckThresh = sNum("stuckMoveThreshold", 0.1)
 		local stuckLimit = sNum("stuckTimeout", 0.18)
 		local moveMinD = sNum("moveMinDist", 0.05)
-		local holdStopSq = sNum("holdStopDistSq", 0.36)
+		local holdStopSq = sNum("holdStopDistSq", 0.20)
 		local hasAny, allCands, cancelled = collectCands(now0, false)
 		if cancelled then
 			return true
@@ -42656,20 +43516,26 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 			end
 			local curNow = os.clock()
 			local curPos = HumanoidRootPart.Position
+			local pingLead = getPingLead(curNow)
 			local dCenter = flatDist(curPos, star1.pos)
 			if dCenter <= star1.catchR then
 				exitTo = 2
 				break
 			end
+			local curWsNow = math.max(minWs0, Humanoid.WalkSpeed or minWs0)
 			if (curNow - lastReplan) >= replanInt then
 				lastReplan = curNow
+				-- Bail out immediately if star1 became unreachable after speed drop
+				if not t12.detected.fastshower and (dCenter - star1.catchR) / curWsNow + pingLead > (star1.data.End - curNow) + 0.12 then
+					exitTo = 1
+					break
+				end
 				local _, liveCands, cxl = collectCands(curNow, false)
 				if cxl then
 					return true
 				end
 				if liveCands and #liveCands > 0 then
-					local curWs = math.max(minWs0, Humanoid.WalkSpeed or minWs0)
-					local nextBest, _, _, nbSlack = planChain(liveCands, star1.pos, math.max(curNow, star1.data.End), curWs, star1, false, false, holdDepth)
+					local nextBest, _, _, nbSlack = planChain(liveCands, star1.pos, math.max(curNow, star1.data.End), curWsNow, star1, false, false, holdDepth)
 					star2 = nextBest
 					s2Slack = nbSlack
 					standPt = computeStandPoint(star1, star2, fieldCenter)
@@ -42683,7 +43549,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 				end
 			end
 			local rem = star1.data.End - curNow
-			local moveTarget =(rem < finalPullRem and dCenter > star1.catchR) and star1.pos or standPt
+			local moveTarget = (rem <= (finalPullRem + pingLead) and dCenter > (star1.catchR - 0.8)) and star1.pos or standPt
 			local dx = moveTarget.X - curPos.X
 			local dz = moveTarget.Z - curPos.Z
 			local dm = math.sqrt(dx * dx + dz * dz)
@@ -42704,10 +43570,18 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 		if exitTo ~= 2 then
 			return true
 		end
+		if _G._AtlasBrakeHorizontal then
+			local _bp = HumanoidRootPart.Position
+			local _bdx, _bdz = standPt.X - _bp.X, standPt.Z - _bp.Z
+			if (_bdx * _bdx + _bdz * _bdz) <= 6.25 then
+				_G._AtlasBrakeHorizontal(0.08)
+			end
+		end
 		lastReplan = 0
 		while not p471.cancelled and not p471.cancelled2 and shower[star1.key] do
 			local curNow = os.clock()
 			local curPos = HumanoidRootPart.Position
+			local pingLead = getPingLead(curNow)
 			if (curNow - lastReplan) >= holdReplanInt then
 				lastReplan = curNow
 				local _, liveCands, cxl = collectCands(curNow, false)
@@ -42729,14 +43603,29 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 					end
 				end
 			end
-			local dx = standPt.X - curPos.X
-			local dz = standPt.Z - curPos.Z
+			local remH = star1.data.End - curNow
+			local dCenterH = flatDist(curPos, star1.pos)
+			local holdTarget = standPt
+			if remH <= (finalPullRem + pingLead) and dCenterH > math.min(star1.edgeR * 0.78, star1.catchR - 0.9) then
+				holdTarget = star1.pos
+			end
+			local dx = holdTarget.X - curPos.X
+			local dz = holdTarget.Z - curPos.Z
 			local dSq = dx * dx + dz * dz
 			if dSq > holdStopSq then
 				local dm = math.sqrt(dSq)
-				Humanoid:Move(Vector3.new(dx / dm, 0, dz / dm), false)
+				local curV = HumanoidRootPart.AssemblyLinearVelocity
+				local hSpd = math.sqrt(curV.X * curV.X + curV.Z * curV.Z)
+				if dm <= math.max(1.2, hSpd * 0.085) then
+					-- Brake cleanly instead of overshooting back and forth across standPt
+					Humanoid:Move(Vector3.zero, false)
+					if _G._AtlasBrakeHorizontal then _G._AtlasBrakeHorizontal(0.05) end
+				else
+					Humanoid:Move(Vector3.new(dx / dm, 0, dz / dm), false)
+				end
 			else
 				Humanoid:Move(Vector3.zero, false)
+				if _G._AtlasBrakeHorizontal then _G._AtlasBrakeHorizontal(0.0) end
 			end
 			RunService.PreRender:Wait()
 		end
@@ -43654,15 +44543,29 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 					end
 				end
 			end
+			local _cachedHalfRtt, _cachedPingAt = 0.06, 0
+			local function _getHalfRtt(nowT)
+				if (nowT - _cachedPingAt) >= 0.5 then
+					_cachedPingAt = nowT
+					local okP, pSec = pcall(LocalPlayer.GetNetworkPing, LocalPlayer)
+					if okP and type(pSec) == "number" and pSec > 0 then
+						_cachedHalfRtt = math.clamp(pSec * 0.5, 0.02, 0.30)
+					end
+				end
+				return _cachedHalfRtt
+			end
 			_lp.getReachable = function(hp, avoid, fldName, allowAnt, maxRange, origin, nowT, excludeKeys)
 				local out = {}
 				if not hp or not (t18 and t18.predictedLobs) then
 					return out
 				end
 				local ws = (Humanoid and Humanoid.WalkSpeed and Humanoid.WalkSpeed > 8) and Humanoid.WalkSpeed or 28
+				local pingLead = _getHalfRtt(nowT)
+				local turnLead = 0.06
+				local colSet = _G._AtlasCollectedParts
 				local r2 = maxRange and (maxRange * maxRange) or nil
 				for k, info in t18.predictedLobs do
-					local partGone = info and info.Part and (not info.Part.Parent or (info.Part:IsA("BasePart") and info.Part.Transparency >= 0.85))
+					local partGone = info and info.Part and ((colSet and colSet[info.Part]) or not info.Part.Parent or (info.Part:IsA("BasePart") and info.Part.Transparency >= 0.85))
 					if not info or not info.LandPos or (info.ExpireAt and info.ExpireAt <= nowT) or partGone then
 						t18.predictedLobs[k] = nil
 					elseif (not excludeKeys or not excludeKeys[k]) and ((fldName and info.Field == fldName) or (allowAnt and info.Field == "Ant Field")) then
@@ -43671,14 +44574,15 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 						local rem = math.max(0, (info.ExpireAt or (nowT + 2.5)) - nowT)
 						local dx, dz = lp.X - hp.X, lp.Z - hp.Z
 						local dist = math.sqrt(dx * dx + dz * dz)
-						local travel = dist / ws
-						if (info.Bounces or 0) > 0 and info.FinalPos and travel > eta + 0.14 then
+						local travel = (dist / ws) + pingLead + (dist > 3 and turnLead or 0)
+						if (info.Bounces or 0) > 0 and info.FinalPos and travel > eta + 0.12 then
 							local fp = info.FinalPos
 							local fdx, fdz = fp.X - hp.X, fp.Z - hp.Z
 							local fdist = math.sqrt(fdx * fdx + fdz * fdz)
 							local feta = math.max(eta, (info.FinalAt or info.LandAt or nowT) - nowT)
-							if (fdist / ws) <= feta + 0.25 and (not avoid or not v122(fp, avoid)) then
-								lp, dx, dz, dist, eta, travel = fp, fdx, fdz, fdist, feta, fdist / ws
+							local fTravel = (fdist / ws) + pingLead + (fdist > 3 and turnLead or 0)
+							if fTravel <= feta + 0.22 and (not avoid or not v122(fp, avoid)) then
+								lp, dx, dz, dist, eta, travel = fp, fdx, fdz, fdist, feta, fTravel
 							end
 						end
 						local okRange = true
@@ -43687,7 +44591,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 							okRange = (ox * ox + oz * oz) <= r2
 						end
 						if okRange and (not avoid or not v122(lp, avoid)) then
-							if travel <= rem + 0.15 and travel <= eta + 3.2 then
+							if travel <= rem + 0.08 and travel <= eta + 3.0 then
 								out[#out + 1] = {
 									key = k,
 									info = info,
@@ -43782,7 +44686,8 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 					-- Zero-wait touchdown bonus + server-exact FromFX & selected-lob priority (Atlas 1.3)
 					local hitDelta = math.abs(c.eta - c.travel)
 					local syncBonus = (c.eta > 0.12 and hitDelta <= 0.35) and 0.45 or ((c.eta >= c.travel) and 0.20 or 0)
-					local fxBonus = (c.info and c.info.FromFX) and 0.38 or 0
+					local fxBonus = (c.info and c.info.FromFX) and 0.45 or 0
+					local bouncePen = (c.info and not c.info.FromFX and (c.info.ExtraBounces or 0) > 0) and (0.12 * c.info.ExtraBounces) or 0
 					local selBonus = (_G._AtlasLobMatchesSelected and _G._AtlasLobMatchesSelected(c.info)) and 0.55 or 0
 					local sc = c.finishTime
 						- chainHits * 0.58
@@ -43792,6 +44697,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 						- syncBonus
 						- fxBonus
 						- selBonus
+						+ bouncePen
 						+ math.min(minNextDist, 32) * 0.015
 						+ antBonus
 					if sc < bestScore then
@@ -45552,6 +46458,10 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 								break
 							end
 						end
+						if not v3717 and p494._farmPosApplied and p494.origin then
+							v3717 = p494.origin.X + math.random(-4, 4)
+							v3718 = p494.origin.Z + math.random(-4, 4)
+						end
 					else
 						local hrpPos = HumanoidRootPart.Position
 						local checkClusterF = (not p494.avoid) and (not p494.loot) and (t12.autofarm.balloons or t12.autofarm.marks)
@@ -45735,6 +46645,10 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 					_G._AtlasLobPlanner = nil
 					_G._AtlasLobReject = nil
 					_G._AtlasCollectedParts = nil
+					_G._AtlasHideCollectedPart = nil
+					_G._AtlasPuffLootIconMap = nil
+					_G._AtlasPuffStickerNames = nil
+					_G._AtlasPuffStickerIdMap = nil
 					if t18 and type(t18) == "table" then
 						pcall(table.clear, t18)
 					end
@@ -47608,23 +48522,35 @@ do
 			local absSum = (_listL and _listL.AbsoluteContentSize.Y or 0) / uiScale
 			return headerBase + math.max(childSum, absSum) + 12
 		end
+		local function _cancelFolderSizeTween(folder)
+			if folder and folder._sizeTween then
+				pcall(function() folder._sizeTween:Cancel() end)
+				folder._sizeTween = nil
+			end
+		end
+		local function _setFolderHeightNow(folder, newH)
+			if not (folder and folder.Instance and folder.Instance.Parent) then return end
+			_cancelFolderSizeTween(folder)
+			folder.StartSize = newH
+			folder.Instance.Size = UDim2.new(1, 0, 0, newH)
+		end
 		local function _hookFolderAutoSize(folder)
 			if folder._layoutHooked or not folder.Box then return end
 			local layout = folder.Box:FindFirstChildOfClass("UIListLayout") or folder.Box:FindFirstChildOfClass("UIGridLayout")
 			if not layout then return end
 			folder._layoutHooked = true
 			layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-				if folder.Open and not folder.IgnoreTween and folder.Instance and folder.Instance.Parent then
+				if folder.Open and not folder.IgnoreTween and folder.Instance and folder.Instance.Parent and folder.Box and folder.Box.Parent then
 					local newH = _calcFolderHeight(folder)
-					if math.abs((folder.StartSize or 0) - newH) >= 2 then
-						folder.StartSize = newH
-						folder.Instance.Size = UDim2.new(1, 0, 0, newH)
+					local curH = folder.Instance.Size.Y.Offset
+					if math.abs((folder.StartSize or 0) - newH) >= 2 or (folder.Open and curH < newH - 2) then
+						_setFolderHeightNow(folder, newH)
 					end
 				end
 			end)
 		end
 		t5.RefreshFolder = function(p521)
-			if p521.StartSize then
+			if p521.StartSize or p521.Open then
 				for k in p521.Dropdowns do
 					k.Open = false
 					k.Box.Size = UDim2.new(1, 0, 1, - 20)
@@ -47632,12 +48558,28 @@ do
 					k.Instance.Size =(k.Options and k.Options.Full) and UDim2.new(1, - 4, 0, 20) or UDim2.fromOffset(k.Instance.Size.X.Offset, 20)
 					k.Indicator.Rotation = - 90
 				end
+				_cancelFolderSizeTween(p521)
 				local startSize = _calcFolderHeight(p521)
 				p521.StartSize = startSize
 				local closedH = p521._closedHeight or 23
-				TweenService:Create(p521.Instance, tweenInfo, {
+				local tw = TweenService:Create(p521.Instance, tweenInfo, {
 					Size = p521.Open and UDim2.new(1, 0, 0, startSize) or UDim2.new(1, 0, 0, closedH)
-				}):Play()
+				})
+				p521._sizeTween = tw
+				tw.Completed:Connect(function()
+					if p521._sizeTween == tw then p521._sizeTween = nil end
+				end)
+				tw:Play()
+				if p521.Open and not p521.IgnoreTween then
+					task.defer(function()
+						if p521.Open and p521.Box and p521.Box.Parent and p521.Instance and p521.Instance.Parent then
+							local settledH = _calcFolderHeight(p521)
+							if settledH > (p521.StartSize or 0) + 1 or math.abs((p521.StartSize or 0) - settledH) >= 2 then
+								_setFolderHeightNow(p521, settledH)
+							end
+						end
+					end)
+				end
 			end
 		end
 		t5.ToggleFolder = function(p522, p523, p524)
@@ -47646,12 +48588,9 @@ do
 				p522.OnFirstOpen = nil
 				OnFirstOpen[1](OnFirstOpen[2], OnFirstOpen[3], OnFirstOpen[4], OnFirstOpen[5])
 			end
+			_cancelFolderSizeTween(p522)
 			local startSize = p522.StartSize or 37
 			local closedH = p522._closedHeight or 23
-			if not p522.StartSize or p523 and not p522.IgnoreTween then
-				startSize = _calcFolderHeight(p522)
-				p522.StartSize = startSize
-			end
 			p522.Open = p523
 			p522.Frame.Visible = p523
 			if p523 then
@@ -47673,19 +48612,23 @@ do
 			p522.Box.ClipsDescendants = true
 			p522.Box.Parent = p523 and p522.Instance or nil
 			p522.Frame.Parent = p523 and p522.Instance or nil
+			if not p522.StartSize or p523 and not p522.IgnoreTween then
+				startSize = _calcFolderHeight(p522)
+				p522.StartSize = startSize
+			end
 			if p523 then
 				_hookFolderAutoSize(p522)
 			end
 			if p524 then
-				local v3933 = TweenService
-				local Create = TweenService.Create
-				local Instance_ = p522.Instance
-				local v3936 = tweenInfo
 				local uDim2 = p523 and not p522.IgnoreTween and UDim2.new(1, 0, 0, startSize)
-				local t215 = {
+				local tw = TweenService:Create(p522.Instance, tweenInfo, {
 					Size = uDim2 or UDim2.new(1, 0, 0, closedH)
-				}
-				Create(v3933, Instance_, v3936, t215):Play()
+				})
+				p522._sizeTween = tw
+				tw.Completed:Connect(function()
+					if p522._sizeTween == tw then p522._sizeTween = nil end
+				end)
+				tw:Play()
 				TweenService:Create(p522.Indicator, tweenInfo, {
 					Rotation = p523 and 90 or 180
 				}):Play()
@@ -47695,15 +48638,17 @@ do
 			end
 			-- Re-measure after parented layout settles so AutomaticSize / multi-line rows never clip at the bottom
 			if p523 and not p522.IgnoreTween then
-				task.defer(function()
+				local function _resyncHeight()
 					if p522.Open and p522.Box and p522.Box.Parent and p522.Instance and p522.Instance.Parent then
 						local settledH = _calcFolderHeight(p522)
-						if math.abs((p522.StartSize or 0) - settledH) >= 2 then
-							p522.StartSize = settledH
-							p522.Instance.Size = UDim2.new(1, 0, 0, settledH)
+						local curH = p522.Instance.Size.Y.Offset
+						if math.abs((p522.StartSize or 0) - settledH) >= 2 or curH < settledH - 2 then
+							_setFolderHeightNow(p522, settledH)
 						end
 					end
-				end)
+				end
+				task.defer(_resyncHeight)
+				task.delay(0.22, _resyncHeight)
 			end
 		end
 		v3817 = function(p525, p526, p527)
@@ -48247,33 +49192,17 @@ do
 		local function _sliderScale()
 			return (_G._AtlasGetUiScale and _G._AtlasGetUiScale(clone)) or 1
 		end
-		local function _applySliderBar(val, wPx)
+		local function _applySliderBar(val, _wPx)
 			if p572 <= p571 then return end
 			local vf = math.clamp((val - p571) / (p572 - p571), 0, 1)
-			local _sc = _sliderScale()
 			if ZeroCenter then
 				local lf = math.min(zeroFrac, vf)
 				local sf = math.abs(vf - zeroFrac)
-				if Scale then
-					Frame3.Position = UDim2.new(lf, 0, 0, 0)
-					Frame3.Size = UDim2.new(sf, 0, 0, 20)
-				else
-					local w = (wPx and wPx > 0) and wPx or (clone.AbsoluteSize.X / _sc)
-					if w > 0 then
-						Frame3.Position = UDim2.fromOffset(lf * w, 0)
-						Frame3.Size = UDim2.fromOffset(sf * w, 20)
-					end
-				end
+				Frame3.Position = UDim2.new(lf, 0, 0, 0)
+				Frame3.Size = UDim2.new(sf, 0, 0, 20)
 			else
 				Frame3.Position = UDim2.fromOffset(0, 0)
-				if Scale then
-					Frame3.Size = UDim2.new(vf, 0, 0, 20)
-				else
-					local w = (wPx and wPx > 0) and wPx or (clone.AbsoluteSize.X / _sc)
-					if w > 0 then
-						Frame3.Size = UDim2.fromOffset(vf * w, 20)
-					end
-				end
+				Frame3.Size = UDim2.new(vf, 0, 0, 20)
 			end
 		end
 		if ZeroCenter then
@@ -48288,24 +49217,24 @@ do
 			zMark.ZIndex = (Frame3.ZIndex or 1) + 1
 			zMark.Parent = clone
 		end
-		UIDragDetector.DragStart:Connect(function()
-			X = clone.AbsolutePosition.X
-			X2 = clone.AbsoluteSize.X
-		end)
-		UIDragDetector.DragContinue:Connect(function(c)
-			if not X or not X2 or X2 <= 0 then return end
+		local function _applyDragAtX(screenX)
+			local absX = clone.AbsolutePosition.X
+			local absW = clone.AbsoluteSize.X
+			if not absW or absW <= 0 then return end
 			local _sc = _sliderScale()
-			local e = math.clamp(c.X - X, 0, X2)
-			local h
-			local c = t221.Min +(e / X2 *(t221.Max - t221.Min))
-			c = Res and (math.floor(math.floor(c / Res + 0.5) * Res * 1000 + 0.5) / 1000) or (Decimal and math.floor(c * 10) / 10 or math.floor(c))
+			local e = math.clamp(screenX - absX, 0, absW)
+			local frac = math.clamp(e / absW, 0, 1)
+			local rawVal = t221.Min + (frac * (t221.Max - t221.Min))
+			local c = Res and (math.floor(math.floor(rawVal / Res + 0.5) * Res * 1000 + 0.5) / 1000) or (Decimal and math.floor(rawVal * 10 + 0.5) / 10 or math.floor(rawVal + 0.5))
+			c = math.clamp(c, t221.Min, t221.Max)
 			if ZeroCenter then
-				_applySliderBar(c, X2 / _sc)
+				_applySliderBar(rawVal, absW / _sc)
 			else
 				Frame3.Position = UDim2.fromOffset(0, 0)
-				Frame3.Size = Scale and UDim2.new((e / X2), 0, 0, 20) or UDim2.fromOffset(e / _sc, 20)
+				Frame3.Size = UDim2.new(frac, 0, 0, 20)
 			end
-			Value4.Text =(p575 and p575.Format) and p575.Format(c) or c
+			Value4.Text = (p575 and p575.Format) and p575.Format(c) or c
+			local h
 			if p573 then
 				h = p573[p574]
 				p573[p574] = c
@@ -48313,9 +49242,35 @@ do
 			if p570 and h ~= c then
 				p570(c)
 			end
+		end
+		UIDragDetector.DragStart:Connect(function(pos)
+			X = clone.AbsolutePosition.X
+			X2 = clone.AbsoluteSize.X
+			if pos and type(pos.X) == "number" then
+				_applyDragAtX(pos.X)
+			end
+		end)
+		UIDragDetector.DragContinue:Connect(function(c)
+			if not X or not X2 or X2 <= 0 then
+				X = clone.AbsolutePosition.X
+				X2 = clone.AbsoluteSize.X
+			end
+			if c and type(c.X) == "number" then
+				_applyDragAtX(c.X)
+			end
 		end)
 		UIDragDetector.DragEnd:Connect(function()
+			-- Snap indicator smoothly to the final discrete value
+			local curV = p573 and p574 and tonumber(p573[p574])
+			if curV ~= nil and clone and clone.Parent then
+				_applySliderBar(curV, clone.AbsoluteSize.X / _sliderScale())
+			end
 			if _G.AtlasSavePreset then _G.AtlasSavePreset() else writefile("atlas1/" .. u62 .. ".json", HttpService:JSONEncode(t12)) end
+		end)
+		clone.TextButton.MouseButton1Down:Connect(function(mx)
+			if type(mx) == "number" then
+				_applyDragAtX(mx)
+			end
 		end)
 		t221.Options = p575
 		t221.Callback = p570
@@ -48346,20 +49301,19 @@ do
 		local v4043 = math.clamp(p577, p576.Min, p576.Max)
 		local Res = p576.Options and p576.Options.Res
 		local Decimal = p576.Options and p576.Options.Decimal
-		local text = Res and (math.floor(math.floor(v4043 / Res + 0.5) * Res * 1000 + 0.5) / 1000) or Decimal and math.floor(v4043 * 10) / 10 or math.floor(v4043)
-		local _ss = (_G._AtlasGetUiScale and _G._AtlasGetUiScale(p576.Instance)) or 1
-		local barW = (p579 and p576.Instance.AbsoluteSize.X > 0) and (p576.Instance.AbsoluteSize.X / _ss) or (p576.Instance.AbsoluteSize.X > 0 and (p576.Instance.AbsoluteSize.X / _ss) or (v98 and (ImageLabel.AbsoluteSize.X / _ss) * 0.5 - 47 - 30 or (ImageLabel.AbsoluteSize.X / _ss) - 95 - 30))
+		local Scale = p576.Options and p576.Options.Scale
+		local text = Res and (math.floor(math.floor(v4043 / Res + 0.5) * Res * 1000 + 0.5) / 1000) or Decimal and math.floor(v4043 * 10 + 0.5) / 10 or math.floor(v4043 + 0.5)
 		local span = math.max(0.0001, p576.Max - p576.Min)
 		local vf = math.clamp((text - p576.Min) / span, 0, 1)
 		if p576.ZeroCenter then
 			local zf = p576.ZeroFrac or (-p576.Min / span)
 			local lf = math.min(zf, vf)
 			local sf = math.abs(vf - zf)
-			p576.Indicator.Position = UDim2.fromOffset(lf * barW, 0)
-			p576.Indicator.Size = UDim2.fromOffset(sf * barW, 20)
+			p576.Indicator.Position = UDim2.new(lf, 0, 0, 0)
+			p576.Indicator.Size = UDim2.new(sf, 0, 0, 20)
 		else
 			p576.Indicator.Position = UDim2.fromOffset(0, 0)
-			p576.Indicator.Size = UDim2.fromOffset(vf * barW, 20)
+			p576.Indicator.Size = UDim2.new(vf, 0, 0, 20)
 		end
 		p576.Value.Text =(p576.Options and p576.Options.Format) and p576.Options.Format(text) or text
 		local Callback = p576.Callback
@@ -48570,11 +49524,15 @@ do
 	end
 	local t222 = {}
 	local function v4105(p595, p596)
-		p596.TextBox.Changed:Connect(function()
-			if not p596.Parent then
+		local tb = p596 and p596:FindFirstChild("TextBox")
+		if not tb then return end
+		local conn
+		conn = tb.Changed:Connect(function()
+			if not p596.Parent or not tb.Parent then
+				if conn then conn:Disconnect() conn = nil end
 				return
 			end
-			local Text = p596.TextBox.Text
+			local Text = tb.Text
 			for _, v in ipairs(p595) do
 				if Text == "" or string.find(string.lower(v[1]), string.lower(Text), 1, true) then
 					for i_, v2 in ipairs(v) do
@@ -48613,10 +49571,16 @@ do
 		end)
 	end
 	local function v4118(p597, p598)
+		local tb = p598 and p598:FindFirstChild("TextBox")
+		if not tb then return end
 		local preOpen = nil
-		p598.TextBox:GetPropertyChangedSignal("Text"):Connect(function()
-			if not p598.Parent then return end
-			local raw = p598.TextBox.Text or ""
+		local conn
+		conn = tb:GetPropertyChangedSignal("Text"):Connect(function()
+			if not p598.Parent or not tb.Parent then
+				if conn then conn:Disconnect() conn = nil end
+				return
+			end
+			local raw = tb.Text or ""
 			local q = string.lower((raw:match("^%s*(.-)%s*$")) or "")
 			if q == "" then
 				for k, items in p597 do
@@ -49154,15 +50118,20 @@ do
 							ReplicatedStorage:FindFirstChild("Amulets"),
 							ReplicatedStorage:FindFirstChild("EggTypes"),
 							ReplicatedStorage:FindFirstChild("Buffs"),
+							ReplicatedStorage:FindFirstChild("AmuletTypes"),
 						}
+						local candidates = {
+							tierName .. " " .. p626 .. " Icon",
+							tierName .. " " .. p626,
+							(tierName .. p626 .. "Icon"):gsub("%s+", ""),
+							(tierName .. p626):gsub("%s+", ""),
+						}
+						if meta and meta.egg then
+							for _, en in ipairs(meta.egg) do table.insert(candidates, en) end
+						end
 						for _, fld in ipairs(amFolders) do
-							if fld and meta then
-								for _, nm in ipairs({
-									tierName .. " " .. p626 .. " Icon",
-									tierName .. " " .. p626,
-									(tierName .. p626 .. "Icon"):gsub("%s+", ""),
-									table.unpack(meta.egg),
-								}) do
+							if fld then
+								for _, nm in ipairs(candidates) do
 									local d = fld:FindFirstChild(nm)
 									if d and d:IsA("Decal") and type(d.Texture) == "string" and d.Texture:match("%d+") then
 										foundId = "rbxassetid://" .. d.Texture:match("%d+")
@@ -49170,8 +50139,22 @@ do
 									elseif d and d:IsA("ImageLabel") and type(d.Image) == "string" and d.Image:match("%d+") then
 										foundId = "rbxassetid://" .. d.Image:match("%d+")
 										return
+									elseif d and d:IsA("ModuleScript") then
+										local okM, mod = pcall(require, d)
+										if okM and type(mod) == "table" and type(mod.Icon) == "string" and mod.Icon:match("%d+") then
+											foundId = "rbxassetid://" .. mod.Icon:match("%d+")
+											return
+										end
 									end
 								end
+							end
+						end
+						-- Fallback: check t11.EggTypes / t11.Amulets data tables
+						if t11 and type(t11.EggTypes) == "table" then
+							for _, nm in ipairs(candidates) do
+								local e = t11.EggTypes[nm]
+								local id = e and e.Icon and tostring(e.Icon):match("%d+")
+								if id then foundId = "rbxassetid://" .. id; return end
 							end
 						end
 					end)
@@ -49179,7 +50162,7 @@ do
 				end
 				local stepperCard = instanceNew("Frame")
 				stepperCard.Name = "AmuletTierStepper"
-				stepperCard.Size = UDim2.new(1, -4, 0, 74)
+				stepperCard.Size = UDim2.new(1, -4, 0, 78)
 				stepperCard.BackgroundColor3 = Color3.fromRGB(33, 33, 33)
 				stepperCard.BorderSizePixel = 0
 				stepperCard.Parent = p623
@@ -49187,7 +50170,7 @@ do
 				local stcS = instanceNew("UIStroke") stcS.ApplyStrokeMode = Enum.ApplyStrokeMode.Border stcS.Color = Color3.fromRGB(65, 67, 71) stcS.Transparency = 0.35 stcS.Thickness = 1 stcS.Parent = stepperCard
 				local nSteps = #t228
 				local padX = 24
-				local trackY = 44
+				local trackY = 48
 				local trackBg = instanceNew("Frame")
 				trackBg.Position = UDim2.new(0, padX, 0, trackY)
 				trackBg.Size = UDim2.new(1, -padX * 2, 0, 4)
@@ -49246,14 +50229,15 @@ do
 						node.dot.Visible = isSel
 						node.lbl.TextColor3 = isSel and Color3.fromRGB(244, 246, 250) or (isPast and Color3.fromRGB(206, 210, 216) or Color3.fromRGB(142, 146, 154))
 						node.lbl.Font = isSel and Enum.Font.GothamBold or Enum.Font.GothamMedium
-						node.badgeStroke.Transparency = isSel and 0 or 0.45
-						node.badgeStroke.Thickness = isSel and 1.8 or 1
-						node.badge.Size = isSel and UDim2.fromOffset(26, 26) or UDim2.fromOffset(22, 22)
+						node.badgeStroke.Transparency = 1
+						node.badge.BackgroundTransparency = 1
+						node.badge.Size = isSel and UDim2.fromOffset(28, 28) or UDim2.fromOffset(24, 24)
 						if node.badgeImg then
-							node.badgeImg.ImageTransparency = isSel and 0 or (isPast and 0.15 or 0.45)
+							node.badgeImg.ImageTransparency = isSel and 0 or (isPast and 0.12 or 0.45)
 						end
 						if node.badgeStar then
-							node.badgeStar.TextColor3 = isSel and m.star or (isPast and m.star:Lerp(Color3.fromRGB(180, 184, 192), 0.3) or Color3.fromRGB(142, 146, 154))
+							node.badgeStar.TextColor3 = isSel and m.star or (isPast and m.outer or Color3.fromRGB(142, 146, 154))
+							node.badgeStar.TextSize = isSel and 20 or 16
 						end
 					end
 				end
@@ -49266,24 +50250,22 @@ do
 					hit.BackgroundTransparency = 1
 					hit.AnchorPoint = Vector2.new(0.5, 0)
 					hit.Position = UDim2.new(frac, (0.5 - frac) * padX * 2, 0, 2)
-					hit.Size = UDim2.fromOffset(48, 70)
+					hit.Size = UDim2.fromOffset(48, 74)
 					hit.ZIndex = 4
 					hit.Parent = stepperCard
 
-					-- Amulet icon medallion above the circle
+					-- Clean unbordered amulet icon above the track node (no circular medallion or background)
 					local badge = instanceNew("Frame")
 					badge.AnchorPoint = Vector2.new(0.5, 0.5)
-					badge.Position = UDim2.new(0.5, 0, 0, 18)
-					badge.Size = UDim2.fromOffset(24, 24)
-					badge.BackgroundColor3 = m.inner
+					badge.Position = UDim2.new(0.5, 0, 0, 20)
+					badge.Size = UDim2.fromOffset(26, 26)
+					badge.BackgroundTransparency = 1
 					badge.BorderSizePixel = 0
 					badge.ZIndex = 3
 					badge.Parent = hit
-					local bC = instanceNew("UICorner") bC.CornerRadius = UDim.new(1, 0) bC.Parent = badge
 					local bS = instanceNew("UIStroke")
-					bS.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-					bS.Color = m.outer
-					bS.Thickness = 1.2
+					bS.Transparency = 1
+					bS.Thickness = 0
 					bS.Parent = badge
 					local texId = _findAmuletIcon(tierName)
 					local badgeImg, badgeStar
@@ -49292,27 +50274,17 @@ do
 						badgeImg.BackgroundTransparency = 1
 						badgeImg.AnchorPoint = Vector2.new(0.5, 0.5)
 						badgeImg.Position = UDim2.fromScale(0.5, 0.5)
-						badgeImg.Size = UDim2.new(1, -4, 1, -4)
+						badgeImg.Size = UDim2.fromScale(1, 1)
 						badgeImg.ScaleType = Enum.ScaleType.Fit
 						badgeImg.Image = texId
 						badgeImg.ZIndex = 4
 						badgeImg.Parent = badge
 					else
-						local glowRing = instanceNew("Frame")
-						glowRing.AnchorPoint = Vector2.new(0.5, 0.5)
-						glowRing.Position = UDim2.fromScale(0.5, 0.5)
-						glowRing.Size = UDim2.new(1, -6, 1, -6)
-						glowRing.BackgroundColor3 = m.outer
-						glowRing.BackgroundTransparency = 0.65
-						glowRing.BorderSizePixel = 0
-						glowRing.ZIndex = 4
-						glowRing.Parent = badge
-						local grC = instanceNew("UICorner") grC.CornerRadius = UDim.new(1, 0) grC.Parent = glowRing
 						badgeStar = instanceNew("TextLabel")
 						badgeStar.BackgroundTransparency = 1
 						badgeStar.Size = UDim2.fromScale(1, 1)
 						badgeStar.Font = Enum.Font.GothamBold
-						badgeStar.TextSize = 13
+						badgeStar.TextSize = 18
 						badgeStar.TextColor3 = m.star
 						badgeStar.Text = "★"
 						badgeStar.ZIndex = 5
@@ -49712,12 +50684,19 @@ do
 			}
 			local t240 = {"All"}
 			local t241 = {}
+			local _bqDelTb = p639 and p639:FindFirstChild("TextBox")
+			local _bqDelConn
 			local function v4268()
+				if not p639.Parent then
+					if _bqDelConn then _bqDelConn:Disconnect() _bqDelConn = nil end
+					return
+				end
+				local qTxt = (_bqDelTb and _bqDelTb.Parent) and string.lower(_bqDelTb.Text or "") or ""
 				for _, v in ipairs(t241) do
 					if not p639.Parent then
 						return
 					end
-					if (t240[1] == "All" or t240[1] == "Enabled" and v[2][1] or t240[1] == "Disabled" and not v[2][1]) and string.find(string.lower(v[1]), string.lower(p639.TextBox.Text), 1, true) then
+					if (t240[1] == "All" or t240[1] == "Enabled" and v[2][1] or t240[1] == "Disabled" and not v[2][1]) and string.find(string.lower(v[1]), qTxt, 1, true) then
 						for i_, v2 in ipairs(v) do
 							if i_ > 2 then
 								v2.Visible = true
@@ -49745,7 +50724,9 @@ do
 					end
 				end
 			end
-			p639.TextBox.Changed:Connect(v4268)
+			if _bqDelTb then
+				_bqDelConn = _bqDelTb.Changed:Connect(v4268)
+			end
 			v3820("Filter", t239, {
 				"All",
 				"Enabled",
@@ -50217,20 +51198,54 @@ do
 				local items = byPlanter[potName]
 				if items and #items > 0 then
 					local owned, isPlanted = isPotOwned(potName)
-					table.insert(_sortedPlanters, {potName = potName, items = items, owned = owned, isPlanted = isPlanted, origIdx = _oIdx})
+					local isOneTime = (potName == "Sticker Planter" or potName == "Paper Planter" or potName == "Ticket Planter" or potName == "Festive Planter")
+					table.insert(_sortedPlanters, {potName = potName, items = items, owned = owned, isPlanted = isPlanted, isOneTime = isOneTime, origIdx = _oIdx})
 				end
 			end
 			table.sort(_sortedPlanters, function(a, b)
+				if a.isOneTime ~= b.isOneTime then return a.isOneTime and not b.isOneTime end
 				if a.owned ~= b.owned then return a.owned and not b.owned end
 				return a.origIdx < b.origIdx
 			end)
+			local _oneTimeHdrAdded = false
+			local _periodicHdrAdded = false
 			for _sIdx, _sp in ipairs(_sortedPlanters) do
 				local potName = _sp.potName
 				local items = _sp.items
 				local owned, isPlanted = _sp.owned, _sp.isPlanted
+				local isOneTime = _sp.isOneTime
+				if isOneTime and not _oneTimeHdrAdded then
+					_oneTimeHdrAdded = true
+					local otLbl = instanceNew("TextLabel")
+					otLbl.BackgroundTransparency = 1
+					otLbl.Size = UDim2.new(1, -6, 0, 18)
+					otLbl.LayoutOrder = 5
+					otLbl.Font = Enum.Font.GothamBold
+					otLbl.TextSize = 11
+					otLbl.TextXAlignment = Enum.TextXAlignment.Left
+					otLbl.TextColor3 = Color3.fromRGB(255, 212, 92)
+					otLbl.Text = "One-Time Planters"
+					otLbl.Parent = p654
+				elseif not isOneTime and not _periodicHdrAdded then
+					_periodicHdrAdded = true
+					local prLbl = instanceNew("TextLabel")
+					prLbl.BackgroundTransparency = 1
+					prLbl.Size = UDim2.new(1, -6, 0, 18)
+					prLbl.LayoutOrder = 95
+					prLbl.Font = Enum.Font.GothamBold
+					prLbl.TextSize = 11
+					prLbl.TextXAlignment = Enum.TextXAlignment.Left
+					prLbl.TextColor3 = Color3.fromRGB(142, 224, 178)
+					prLbl.Text = "Periodic Planters"
+					prLbl.Parent = p654
+				end
 				local folder = v3816(potName, p654)
 				if folder.Instance then
-					folder.Instance.LayoutOrder = owned and (100 + _sIdx) or (1000 + _sIdx)
+					if isOneTime then
+						folder.Instance.LayoutOrder = owned and (10 + _sIdx) or (50 + _sIdx)
+					else
+						folder.Instance.LayoutOrder = owned and (100 + _sIdx) or (1000 + _sIdx)
+					end
 				end
 				local headerBtn = folder.Instance and folder.Instance:FindFirstChildOfClass("TextButton")
 				if not owned and headerBtn then
@@ -50239,15 +51254,18 @@ do
 							table.remove(t8.uicolor, uiI)
 						end
 					end
-					headerBtn.BackgroundColor3 = Color3.fromRGB(48, 51, 58)
-					headerBtn.TextColor3 = Color3.fromRGB(150, 155, 166)
-					if folder.Frame then folder.Frame.BackgroundColor3 = Color3.fromRGB(38, 40, 46) end
+					headerBtn.BackgroundColor3 = Color3.fromRGB(58, 30, 34)
+					headerBtn.TextColor3 = Color3.fromRGB(204, 134, 142)
+					if folder.Frame then folder.Frame.BackgroundColor3 = Color3.fromRGB(42, 22, 26) end
 					local _fb = folder.Instance and folder.Instance:FindFirstChild("_FolderBorder")
-					if _fb then _fb.Color = Color3.fromRGB(78, 82, 92); _fb.Transparency = 0.55 end
+					if _fb then _fb.Color = Color3.fromRGB(158, 68, 78); _fb.Transparency = 0.25 end
+				elseif isOneTime and headerBtn then
+					local _fb = folder.Instance and folder.Instance:FindFirstChild("_FolderBorder")
+					if _fb then _fb.Color = Color3.fromRGB(238, 192, 68); _fb.Transparency = 0.35 end
 				end
 				local folderEntries = {}
 				searchMap[folder] = folderEntries
-				local miniWidth =(#items * 21) +(owned and 0 or 26)
+				local miniWidth =(#items * 21) +(owned and 0 or 32)
 				local potIcon =(potName == "Sticker Planter" and "rbxassetid://15742519363") or (t212 and t212[potName]) or nil
 				local headerParent = headerBtn or folder.Instance
 				local leftOff = potIcon and 26 or 8
@@ -50259,7 +51277,7 @@ do
 					titleLbl.Size = UDim2.new(1, -(leftOff + miniWidth + 28), 1, 0)
 					titleLbl.Font = headerBtn.Font
 					titleLbl.TextSize = headerBtn.TextSize
-					titleLbl.TextColor3 = owned and headerBtn.TextColor3 or Color3.fromRGB(152, 158, 170)
+					titleLbl.TextColor3 = not owned and Color3.fromRGB(214, 138, 146) or (isOneTime and Color3.fromRGB(255, 226, 134) or headerBtn.TextColor3)
 					titleLbl.TextXAlignment = Enum.TextXAlignment.Left
 					titleLbl.TextYAlignment = Enum.TextYAlignment.Center
 					titleLbl.TextTruncate = Enum.TextTruncate.AtEnd
@@ -50276,8 +51294,8 @@ do
 					pImg.Position = UDim2.fromOffset(5, 3)
 					pImg.Image = potIcon
 					if not owned then
-						pImg.ImageColor3 = Color3.fromRGB(130, 134, 144)
-						pImg.ImageTransparency = 0.35
+						pImg.ImageColor3 = Color3.fromRGB(168, 92, 102)
+						pImg.ImageTransparency = 0.45
 					end
 					pImg.ZIndex = 2
 					pImg.Parent = headerParent
@@ -50300,11 +51318,11 @@ do
 					local missLbl = instanceNew("TextLabel")
 					missLbl.LayoutOrder = 0
 					missLbl.BackgroundTransparency = 1
-					missLbl.Size = UDim2.fromOffset(22, 18)
+					missLbl.Size = UDim2.fromOffset(26, 18)
 					missLbl.Font = Enum.Font.GothamBold
 					missLbl.TextSize = 9.5
 					missLbl.TextXAlignment = Enum.TextXAlignment.Right
-					missLbl.TextColor3 = Color3.fromRGB(148, 152, 164)
+					missLbl.TextColor3 = Color3.fromRGB(244, 118, 128)
 					missLbl.Text = "нет"
 					missLbl.ZIndex = 3
 					missLbl.Parent = iconsBar
@@ -50319,7 +51337,7 @@ do
 					btn.AutoButtonColor = false
 					btn.Text = ""
 					btn.BackgroundColor3 = Color3.fromRGB(24, 28, 36)
-					btn.BackgroundTransparency = owned and 0.12 or 0.42
+					btn.BackgroundTransparency = owned and 0.1 or 0.35
 					btn.ZIndex = 4
 					btn.Parent = iconsBar
 					local bc = instanceNew("UICorner")
@@ -50355,22 +51373,50 @@ do
 				local function refreshHeader()
 					for _, mb in ipairs(miniBadges) do
 						local on = mb.entry.getOn()
-						if on then
-							mb.mark.Text = "✓"
-							mb.mark.TextColor3 = owned and Color3.fromRGB(86, 255, 148) or Color3.fromRGB(255, 186, 120)
-							mb.mark.TextTransparency = 0.42
-							mb.mark.TextStrokeTransparency = 0.65
-							mb.stroke.Color = owned and Color3.fromRGB(86, 236, 152) or Color3.fromRGB(224, 134, 112)
-							mb.btn.BackgroundColor3 = owned and Color3.fromRGB(20, 56, 36) or Color3.fromRGB(64, 34, 38)
-							mb.img.ImageTransparency = owned and 0.05 or 0.30
-						else
+						local eEta, _, eState = mb.entry.getETA()
+						local isClaimed = (not mb.entry.isStickerOnce and (eState == "claimed" or (eState == nil and eEta ~= nil and eEta > 0)))
+						local isMissed = (not mb.entry.isStickerOnce and eState == "missed")
+						if not owned then
+							mb.mark.Text = on and "!" or "×"
+							mb.mark.TextColor3 = Color3.fromRGB(238, 108, 118)
+							mb.stroke.Color = Color3.fromRGB(158, 66, 76)
+							mb.btn.BackgroundColor3 = Color3.fromRGB(58, 28, 34)
+							mb.img.ImageTransparency = 0.55
+						elseif not on then
 							mb.mark.Text = "×"
-							mb.mark.TextColor3 = Color3.fromRGB(255, 86, 86)
-							mb.mark.TextTransparency = 0.42
-							mb.mark.TextStrokeTransparency = 0.65
-							mb.stroke.Color = Color3.fromRGB(168, 70, 76)
-							mb.btn.BackgroundColor3 = Color3.fromRGB(38, 22, 26)
-							mb.img.ImageTransparency = 0.28
+							mb.mark.TextColor3 = Color3.fromRGB(162, 166, 178)
+							mb.mark.TextTransparency = 0.25
+							mb.stroke.Color = Color3.fromRGB(76, 78, 86)
+							mb.btn.BackgroundColor3 = Color3.fromRGB(30, 31, 36)
+							mb.img.ImageTransparency = 0.62
+						elseif mb.entry.isStickerOnce then
+							mb.mark.Text = "1×"
+							mb.mark.TextColor3 = Color3.fromRGB(255, 224, 92)
+							mb.mark.TextTransparency = 0.15
+							mb.stroke.Color = Color3.fromRGB(246, 198, 68)
+							mb.btn.BackgroundColor3 = Color3.fromRGB(64, 48, 16)
+							mb.img.ImageTransparency = 0.05
+						elseif isClaimed then
+							mb.mark.Text = "✓"
+							mb.mark.TextColor3 = Color3.fromRGB(122, 198, 255)
+							mb.mark.TextTransparency = 0.2
+							mb.stroke.Color = Color3.fromRGB(78, 138, 208)
+							mb.btn.BackgroundColor3 = Color3.fromRGB(22, 38, 62)
+							mb.img.ImageTransparency = 0.15
+						elseif isMissed then
+							mb.mark.Text = "?"
+							mb.mark.TextColor3 = Color3.fromRGB(255, 196, 92)
+							mb.mark.TextTransparency = 0.15
+							mb.stroke.Color = Color3.fromRGB(196, 146, 62)
+							mb.btn.BackgroundColor3 = Color3.fromRGB(54, 40, 20)
+							mb.img.ImageTransparency = 0.2
+						else
+							mb.mark.Text = "●"
+							mb.mark.TextColor3 = Color3.fromRGB(92, 255, 152)
+							mb.mark.TextTransparency = 0.15
+							mb.stroke.Color = Color3.fromRGB(82, 236, 148)
+							mb.btn.BackgroundColor3 = Color3.fromRGB(18, 58, 36)
+							mb.img.ImageTransparency = 0
 						end
 					end
 				end
@@ -50389,8 +51435,8 @@ do
 					sep.Size = UDim2.new(1, 0, 0, 6)
 					sep.Parent = folder.Box
 					local rowCard = instanceNew("Frame")
-					rowCard.BackgroundColor3 = Color3.fromRGB(28, 30, 38)
-					rowCard.BackgroundTransparency = owned and 0.15 or 0.45
+					rowCard.BackgroundColor3 = Color3.fromRGB(24, 26, 32)
+					rowCard.BackgroundTransparency = owned and 0.08 or 0.22
 					rowCard.BorderSizePixel = 0
 					rowCard.Size = UDim2.new(1, - 6, 0, entry.isStickerOnce and 72 or 48)
 					rowCard.Parent = folder.Box
@@ -50400,7 +51446,7 @@ do
 					local rcs = instanceNew("UIStroke")
 					rcs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 					rcs.Color = Color3.fromRGB(58, 64, 82)
-					rcs.Transparency = 0.55
+					rcs.Transparency = 0.45
 					rcs.Thickness = 1
 					rcs.Parent = rowCard
 					local rImg = instanceNew("ImageLabel")
@@ -50413,32 +51459,21 @@ do
 					local nameL = instanceNew("TextLabel")
 					nameL.BackgroundTransparency = 1
 					nameL.Position = UDim2.fromOffset(32, 4)
-					nameL.Size = UDim2.new(1, - 138, 0, 16)
+					nameL.Size = UDim2.new(1, - 154, 0, 16)
 					nameL.Font = Enum.Font.GothamBold
 					nameL.TextSize = 11.5
 					nameL.TextXAlignment = Enum.TextXAlignment.Left
 					nameL.TextTruncate = Enum.TextTruncate.AtEnd
-					nameL.TextColor3 = owned and Color3.fromRGB(242, 246, 255) or Color3.fromRGB(168, 174, 190)
+					nameL.TextColor3 = owned and Color3.fromRGB(242, 246, 255) or Color3.fromRGB(204, 134, 142)
 					nameL.Text = entry.displayName ..(entry.isStickerOnce and " (1×)" or "")
 					nameL.Parent = rowCard
 					local etaL = instanceNew("TextLabel")
 					etaL.BackgroundTransparency = 1
-					etaL.Position = UDim2.new(1, - 104, 0, 4)
-					etaL.Size = UDim2.fromOffset(68, 16)
+					etaL.Position = UDim2.new(1, - 122, 0, 4)
+					etaL.Size = UDim2.fromOffset(88, 16)
 					etaL.Font = Enum.Font.GothamBold
 					etaL.TextSize = 9.5
 					etaL.TextXAlignment = Enum.TextXAlignment.Right
-					local etaVal, usedBase = entry.getETA()
-					if entry.isStickerOnce then
-						etaL.Text = isPlanted and "Planted" or (owned and "One-time" or "нет")
-						etaL.TextColor3 = isPlanted and Color3.fromRGB(118, 236, 172) or Color3.fromRGB(255, 220, 96)
-					elseif etaVal ~= nil then
-						etaL.Text = api and api.fmtShortCD and api.fmtShortCD(etaVal) or "—"
-						etaL.TextColor3 = etaVal <= 0 and Color3.fromRGB(108, 236, 168) or Color3.fromRGB(122, 198, 255)
-					else
-						etaL.Text = api and api.fmtBaseCD and api.fmtBaseCD(usedBase or entry.baseSec, entry.baseApprox) or "—"
-						etaL.TextColor3 = Color3.fromRGB(154, 166, 190)
-					end
 					etaL.Parent = rowCard
 					local cb = instanceNew("TextButton")
 					cb.Size = UDim2.fromOffset(22, 22)
@@ -50456,13 +51491,76 @@ do
 					cbs.Parent = cb
 					local function paintToggle()
 						local on = entry.getOn()
+						local etaVal, usedBase, etaState = entry.getETA()
+						local isClaimed = (not entry.isStickerOnce and (etaState == "claimed" or (etaState == nil and etaVal ~= nil and etaVal > 0)))
+						local isMissed = (not entry.isStickerOnce and etaState == "missed")
+						local isReady = (not entry.isStickerOnce and not isClaimed and not isMissed)
 						cb.Text = on and "✓" or ""
 						cb.TextColor3 = Color3.fromRGB(244, 255, 248)
-						cb.BackgroundColor3 = on and (owned and Color3.fromRGB(38, 134, 82) or Color3.fromRGB(98, 52, 62)) or Color3.fromRGB(40, 44, 56)
-						cbs.Color = on and (owned and Color3.fromRGB(98, 236, 162) or Color3.fromRGB(196, 108, 122)) or Color3.fromRGB(72, 80, 102)
-						rcs.Color = on and (entry.isStickerOnce and Color3.fromRGB(255, 214, 72) or Color3.fromRGB(88, 226, 152)) or Color3.fromRGB(58, 64, 82)
-						rcs.Transparency = on and 0.35 or 0.62
-						rowCard.BackgroundColor3 = on and (entry.isStickerOnce and Color3.fromRGB(46, 38, 20) or Color3.fromRGB(22, 42, 34)) or Color3.fromRGB(28, 30, 38)
+						if not owned then
+							rowCard.BackgroundColor3 = Color3.fromRGB(48, 24, 28)
+							rcs.Color = Color3.fromRGB(162, 68, 78)
+							rcs.Transparency = 0.25
+							cb.BackgroundColor3 = on and Color3.fromRGB(118, 48, 58) or Color3.fromRGB(52, 30, 34)
+							cbs.Color = on and Color3.fromRGB(218, 102, 114) or Color3.fromRGB(108, 62, 68)
+							rImg.ImageTransparency = 0.55
+							nameL.TextColor3 = Color3.fromRGB(212, 140, 148)
+							etaL.Text = "Unavailable"
+							etaL.TextColor3 = Color3.fromRGB(242, 120, 130)
+						elseif not on then
+							rowCard.BackgroundColor3 = Color3.fromRGB(24, 25, 29)
+							rcs.Color = Color3.fromRGB(52, 54, 62)
+							rcs.Transparency = 0.55
+							cb.BackgroundColor3 = Color3.fromRGB(36, 38, 44)
+							cbs.Color = Color3.fromRGB(68, 70, 80)
+							rImg.ImageTransparency = 0.62
+							nameL.TextColor3 = Color3.fromRGB(122, 126, 136)
+							etaL.Text = isClaimed and ("OFF • " .. ((api and api.fmtShortCD and api.fmtShortCD(etaVal)) or "")) or "OFF"
+							etaL.TextColor3 = Color3.fromRGB(154, 108, 112)
+						elseif entry.isStickerOnce then
+							rowCard.BackgroundColor3 = Color3.fromRGB(48, 38, 18)
+							rcs.Color = Color3.fromRGB(246, 202, 68)
+							rcs.Transparency = 0.22
+							cb.BackgroundColor3 = Color3.fromRGB(152, 116, 28)
+							cbs.Color = Color3.fromRGB(255, 224, 96)
+							rImg.ImageTransparency = 0
+							nameL.TextColor3 = Color3.fromRGB(255, 238, 178)
+							etaL.Text = isPlanted and "Planted" or "One-time"
+							etaL.TextColor3 = isPlanted and Color3.fromRGB(118, 242, 172) or Color3.fromRGB(255, 220, 96)
+						elseif isClaimed then
+							rowCard.BackgroundColor3 = Color3.fromRGB(22, 34, 52)
+							rcs.Color = Color3.fromRGB(78, 132, 198)
+							rcs.Transparency = 0.28
+							cb.BackgroundColor3 = Color3.fromRGB(42, 86, 138)
+							cbs.Color = Color3.fromRGB(112, 182, 246)
+							rImg.ImageTransparency = 0.12
+							nameL.TextColor3 = Color3.fromRGB(204, 226, 250)
+							etaL.Text = "Claimed • " .. ((api and api.fmtShortCD and api.fmtShortCD(etaVal)) or "—")
+							etaL.TextColor3 = Color3.fromRGB(122, 198, 255)
+						elseif isMissed then
+							rowCard.BackgroundColor3 = Color3.fromRGB(46, 36, 20)
+							rcs.Color = Color3.fromRGB(214, 158, 68)
+							rcs.Transparency = 0.28
+							cb.BackgroundColor3 = Color3.fromRGB(132, 94, 34)
+							cbs.Color = Color3.fromRGB(246, 192, 96)
+							rImg.ImageTransparency = 0.15
+							nameL.TextColor3 = Color3.fromRGB(246, 222, 176)
+							etaL.Text = "No drop • " .. ((api and api.fmtShortCD and api.fmtShortCD(etaVal)) or "—")
+							etaL.TextColor3 = Color3.fromRGB(255, 204, 108)
+						elseif isReady then
+							rowCard.BackgroundColor3 = Color3.fromRGB(18, 48, 34)
+							rcs.Color = Color3.fromRGB(82, 232, 148)
+							rcs.Transparency = 0.18
+							cb.BackgroundColor3 = Color3.fromRGB(36, 142, 84)
+							cbs.Color = Color3.fromRGB(108, 248, 168)
+							rImg.ImageTransparency = 0
+							nameL.TextColor3 = Color3.fromRGB(234, 255, 242)
+							etaL.Text = (etaState == "ready") and "Ready" or "Unclaimed"
+							etaL.TextColor3 = Color3.fromRGB(104, 248, 164)
+						else
+							etaL.Text = api and api.fmtBaseCD and api.fmtBaseCD(usedBase or entry.baseSec, entry.baseApprox) or "—"
+							etaL.TextColor3 = Color3.fromRGB(154, 166, 190)
+						end
 						refreshHeader()
 					end
 					rowPainters[idx] = paintToggle
@@ -51296,60 +52394,114 @@ do
 		local t284 = {
 			Box = p689
 		}
-		local t285 = {"All"}
+		local isStacker = (p691 == "stickers1")
+		local t285 = { isStacker and "Donatable" or "All" }
 		local t286 = {}
 		local _cachedOwnedMap = nil
-		local function _readOwnedStickers()
-			local owned = {}
+		local function _buildIdToName()
 			local idToName = {}
+			if t11 and type(t11.StickerTypes) == "table" then
+				for k, def in t11.StickerTypes do
+					if type(def) == "table" then
+						local nm = type(def.Name) == "string" and def.Name or (type(k) == "string" and k or nil)
+						if def.ID ~= nil and nm then
+							idToName[def.ID] = nm
+						end
+					end
+				end
+			end
+			return idToName
+		end
+		local function _addStickerEntry(target, idToName, entry)
+			local function addNameOrId(nm, id)
+				if type(nm) == "string" and nm ~= "" then
+					target[nm] = true
+				end
+				if id ~= nil and idToName[id] then
+					target[idToName[id]] = true
+				end
+			end
+			if type(entry) == "string" then
+				addNameOrId(entry, nil)
+				return
+			elseif type(entry) == "number" then
+				addNameOrId(nil, entry)
+				return
+			elseif type(entry) ~= "table" then
+				return
+			end
+			if type(entry.GetTypeName) == "function" then
+				local okN, nm = pcall(u60, entry.GetTypeName, entry)
+				if okN and type(nm) == "string" and nm ~= "" then
+					target[nm] = true
+				end
+			end
+			if type(entry.GetTypeDef) == "function" then
+				local okD, def = pcall(u60, entry.GetTypeDef, entry)
+				if okD and type(def) == "table" then
+					addNameOrId(def.Name, def.ID)
+				end
+			end
+			addNameOrId(entry.Name, entry.ID or entry.TypeID)
+			if type(entry.Type) == "string" then
+				target[entry.Type] = true
+			elseif type(entry.Type) == "number" then
+				addNameOrId(nil, entry.Type)
+			end
+		end
+		local function _readDonatableStickers()
+			local donatable = {}
 			pcall(function()
-				if t11 and type(t11.StickerTypes) == "table" then
-					for k, def in t11.StickerTypes do
-						if type(def) == "table" then
-							local nm = type(def.Name) == "string" and def.Name or (type(k) == "string" and k or nil)
-							if def.ID ~= nil and nm then
-								idToName[def.ID] = nm
+				local idToName = _buildIdToName()
+				local st = u60(ClientStatCache.Get)
+				if not st then return end
+				local stackMap = nil
+				if t11 and t11.StickerStack and type(t11.StickerStack.GetStickerStackMap) == "function" then
+					local okM, sm = pcall(u60, t11.StickerStack.GetStickerStackMap, st)
+					if okM and type(sm) == "table" then
+						stackMap = sm
+					end
+				end
+				local gotApi = false
+				if t11 and t11.StickerStack and type(t11.StickerStack.GetDonatableStickerFiles) == "function" then
+					local okF, files = pcall(u60, t11.StickerStack.GetDonatableStickerFiles, st)
+					if okF and type(files) == "table" then
+						gotApi = true
+						for _, entry in ipairs(files) do
+							_addStickerEntry(donatable, idToName, entry)
+						end
+					end
+				end
+				if not gotApi then
+					local stickers = st.Stickers
+					if type(stickers) == "table" then
+						for _, bucket in ipairs({"Book", "Inbox"}) do
+							local list = stickers[bucket]
+							if type(list) == "table" then
+								for _, entry in list do
+									_addStickerEntry(donatable, idToName, entry)
+								end
 							end
 						end
 					end
 				end
-				local function addNameOrId(nm, id)
-					if type(nm) == "string" and nm ~= "" then
-						owned[nm] = true
-					end
-					if id ~= nil and idToName[id] then
-						owned[idToName[id]] = true
-					end
-				end
-				local function addStickerFile(entry)
-					if type(entry) == "string" then
-						addNameOrId(entry, nil)
-						return
-					elseif type(entry) == "number" then
-						addNameOrId(nil, entry)
-						return
-					elseif type(entry) ~= "table" then
-						return
-					end
-					if type(entry.GetTypeName) == "function" then
-						local okN, nm = pcall(u60, entry.GetTypeName, entry)
-						if okN and type(nm) == "string" and nm ~= "" then
-							owned[nm] = true
+				if stackMap then
+					for nm in pairs(donatable) do
+						if stackMap[nm] then
+							donatable[nm] = nil
 						end
 					end
-					if type(entry.GetTypeDef) == "function" then
-						local okD, def = pcall(u60, entry.GetTypeDef, entry)
-						if okD and type(def) == "table" then
-							addNameOrId(def.Name, def.ID)
-						end
-					end
-					addNameOrId(entry.Name, entry.ID or entry.TypeID)
-					if type(entry.Type) == "string" then
-						owned[entry.Type] = true
-					elseif type(entry.Type) == "number" then
-						addNameOrId(nil, entry.Type)
-					end
 				end
+			end)
+			return donatable
+		end
+		local function _readOwnedStickers()
+			if isStacker then
+				return _readDonatableStickers()
+			end
+			local owned = {}
+			pcall(function()
+				local idToName = _buildIdToName()
 				local st = u60(ClientStatCache.Get)
 				if not st then return end
 				local stickers = st.Stickers
@@ -51358,7 +52510,7 @@ do
 						local list = stickers[bucket]
 						if type(list) == "table" then
 							for _, entry in list do
-								addStickerFile(entry)
+								_addStickerEntry(owned, idToName, entry)
 							end
 						end
 					end
@@ -51367,7 +52519,7 @@ do
 						for k, val in stickers do
 							if k ~= "Stack" and k ~= "Book" and k ~= "Inbox" then
 								if type(val) == "string" or type(val) == "table" or type(val) == "number" then
-									addStickerFile(val)
+									_addStickerEntry(owned, idToName, val)
 								elseif type(k) == "string" and (val == true or (type(val) == "number" and val > 0)) then
 									owned[k] = true
 								end
@@ -51375,28 +52527,24 @@ do
 						end
 					end
 				end
-				if t11 and t11.StickerStack and type(t11.StickerStack.GetDonatableStickerFiles) == "function" then
-					local okF, files = pcall(u60, t11.StickerStack.GetDonatableStickerFiles, st)
-					if okF and type(files) == "table" then
-						for _, entry in ipairs(files) do
-							addStickerFile(entry)
-						end
-					end
-				end
 				-- Also include flat StickerInbox if present in older/alt state
 				if type(st.StickerInbox) == "table" then
 					for _, entry in st.StickerInbox do
-						addStickerFile(entry)
+						_addStickerEntry(owned, idToName, entry)
 					end
 				end
 			end)
 			return owned
 		end
+		if isStacker then
+			_cachedOwnedMap = _readDonatableStickers()
+		end
+		local emptyHint = nil
 		local function _isStickerRowVisible(v, mode)
 			if not v[4] then return false end
 			if mode == "All" then
 				return true
-			elseif mode == "Owned" then
+			elseif mode == "Donatable" or mode == "Owned" then
 				return (_cachedOwnedMap and _cachedOwnedMap[v[1]] == true) or false
 			elseif mode == "Enabled" then
 				return v[3] and true or false
@@ -51405,41 +52553,90 @@ do
 			end
 			return true
 		end
-		p689.TextBox.Changed:Connect(function()
-			local mode = t285[1]
-			if mode == "Owned" and not _cachedOwnedMap then
-				_cachedOwnedMap = _readOwnedStickers()
-			end
-			local q = string.lower(p689.TextBox.Text or "")
+		local function _refreshStickerVisibility(mode)
+			local visCount = 0
 			for _, v in ipairs(t286) do
-				if not p689.Parent then
+				local vis = _isStickerRowVisible(v, mode)
+				v[2].Visible = vis
+				if vis then visCount += 1 end
+			end
+			if emptyHint then
+				if visCount == 0 and mode == "Donatable" then
+					emptyHint.Text = "No donatable stickers"
+					emptyHint.Visible = true
+				else
+					emptyHint.Visible = false
+				end
+			end
+		end
+		local _stkTb = p689 and p689:FindFirstChild("TextBox")
+		if _stkTb then
+			local _stkConn
+			_stkConn = _stkTb.Changed:Connect(function()
+				if not p689.Parent or not _stkTb.Parent then
+					if _stkConn then _stkConn:Disconnect() _stkConn = nil end
 					return
 				end
-				local match = (q == "") or (string.find(string.lower(v[1]), q, 1, true) ~= nil)
-				v[4] = match
-				v[2].Visible = _isStickerRowVisible(v, mode)
-			end
-		end)
-		local t287 = {
+				local mode = t285[1]
+				if (mode == "Owned" or mode == "Donatable") and not _cachedOwnedMap then
+					_cachedOwnedMap = _readOwnedStickers()
+				end
+				local q = string.lower(_stkTb.Text or "")
+				local visCount = 0
+				for _, v in ipairs(t286) do
+					if not p689.Parent then
+						return
+					end
+					local match = (q == "") or (string.find(string.lower(v[1]), q, 1, true) ~= nil)
+					v[4] = match
+					local vis = _isStickerRowVisible(v, mode)
+					v[2].Visible = vis
+					if vis then visCount += 1 end
+				end
+				if emptyHint then
+					if visCount == 0 and mode == "Donatable" then
+						emptyHint.Text = "No donatable stickers"
+						emptyHint.Visible = true
+					else
+						emptyHint.Visible = false
+					end
+				end
+			end)
+		end
+		local t287 = isStacker and {
+			"Donatable",
+			"All",
+			"Enabled",
+			"Disabled"
+		} or {
 			"All",
 			"Owned",
 			"Enabled",
 			"Disabled"
 		}
 		local function v4501(p692)
-			if p692 == "Owned" then
+			if p692 == "Owned" or p692 == "Donatable" then
 				_cachedOwnedMap = _readOwnedStickers()
 			end
-			for _, v in ipairs(t286) do
-				v[2].Visible = _isStickerRowVisible(v, p692)
-			end
+			_refreshStickerVisibility(p692)
 		end
 		v3820("Filter", t284, t287, nil, v4501, t285, 1, {
 			Width = 150
-		}).Button.Text = "   Filter: All"
+		}).Button.Text = isStacker and "   Filter: Donatable" or "   Filter: All"
 		local clone = t7.ha:Clone()
 		clone.Size = UDim2.new(1, 0, 0, 4)
 		clone.Parent = p689
+		if isStacker then
+			emptyHint = instanceNew("TextLabel")
+			emptyHint.BackgroundTransparency = 1
+			emptyHint.Size = UDim2.new(1, 0, 0, 26)
+			emptyHint.Font = Enum.Font.Highway
+			emptyHint.TextSize = 15
+			emptyHint.TextColor3 = Color3.fromRGB(180, 180, 190)
+			emptyHint.Text = "No donatable stickers"
+			emptyHint.Visible = false
+			emptyHint.Parent = p689
+		end
 		local Frame3 = instanceNew("Frame")
 		Frame3.AutomaticSize = Enum.AutomaticSize.XY
 		Frame3.BackgroundTransparency = 1
@@ -51492,18 +52689,26 @@ do
 			_mkOvBar(0.64, 0.50, 0.80, -51.3, Color3.fromRGB(72, 250, 138), Color3.fromRGB(6, 30, 14))
 		end
 		for k, stickerType in t11.StickerTypes do
-			if not (stickerType.Test or stickerType.System or stickerType.HiddenFromIndex or not (stickerType.CosmeticType == "Sticker" and not string.find(k, "Star Sign", 1, true))) then
+			local sName = tostring(stickerType.Name or k)
+			local isStarSign = (string.find(tostring(k), "Star Sign", 1, true) ~= nil) or (string.find(sName, "Star Sign", 1, true) ~= nil)
+			local allowSticker = (not stickerType.Test and not stickerType.System and not stickerType.HiddenFromIndex)
+				and (isStacker
+					and (stickerType.CosmeticType == "Sticker" or isStarSign)
+					or (stickerType.CosmeticType == "Sticker" and not isStarSign))
+			if allowSticker then
+				local buffDesc = tostring(stickerType.StackBuffDesc or "")
 				local ImageButton = instanceNew("ImageButton")
 				ImageButton.BackgroundTransparency = 1
-				ImageButton.LayoutOrder = stickerType.SortID
+				ImageButton.LayoutOrder = tonumber(stickerType.SortID) or 0
 				ImageButton.Parent = Frame3
-				local v4513 = v4492[stickerType.Name]
+				local v4513 = v4492[sName]
 				local t288 = {
-					stickerType.Name,
+					sName,
 					ImageButton,
 					v4513 and true or nil,
 					true
 				}
+				ImageButton.Visible = _isStickerRowVisible(t288, t285[1])
 				table.insert(t286, t288)
 				local clone2 = TextLabel4:Clone()
 				clone2.Visible = v4513 and true or false
@@ -51511,12 +52716,12 @@ do
 				local ImageLabel2 = instanceNew("ImageLabel")
 				ImageLabel2.AnchorPoint = Vector2.new(0.5, 0.5)
 				ImageLabel2.BackgroundTransparency = 1
-				ImageLabel2.Image = stickerType.Image
+				ImageLabel2.Image = stickerType.Image or ""
 				ImageLabel2.Position = UDim2.fromScale(0.5, 0.5)
 				ImageLabel2.Size = UDim2.fromScale(1, 1)
 				ImageLabel2.Parent = ImageButton
-				local X = TextService:GetTextSize(stickerType.Name, 20, Enum.Font.Highway, Vector2.new(500, 200)).X
-				local X2 = TextService:GetTextSize(stickerType.StackBuffDesc, 20, Enum.Font.Highway, Vector2.new(500, 200)).X
+				local X = TextService:GetTextSize(sName, 20, Enum.Font.Highway, Vector2.new(500, 200)).X
+				local X2 = TextService:GetTextSize(buffDesc, 20, Enum.Font.Highway, Vector2.new(500, 200)).X
 				local TextLabel5 = instanceNew("TextLabel")
 				TextLabel5.BackgroundColor3 = Color3.fromRGB(1, 1, 1)
 				TextLabel5.BackgroundTransparency = 0.3
@@ -51525,8 +52730,8 @@ do
 				TextLabel5.Font = Enum.Font.Highway
 				TextLabel5.TextSize = 20
 				TextLabel5.TextXAlignment = Enum.TextXAlignment.Center
-				TextLabel5.Text = stickerType.Name .. "\n" .. stickerType.StackBuffDesc
-				TextLabel5.Size = UDim2.fromOffset(math.max(X, X2) + 10, 40)
+				TextLabel5.Text = (buffDesc ~= "") and (sName .. "\n" .. buffDesc) or sName
+				TextLabel5.Size = UDim2.fromOffset(math.max(X, X2) + 10, (buffDesc ~= "") and 40 or 26)
 				TextLabel5.ZIndex = 2
 				local UICorner2 = instanceNew("UICorner")
 				UICorner2.CornerRadius = UDim.new(0, 4)
@@ -51542,21 +52747,22 @@ do
 					TextLabel5.Parent = nil
 				end)
 				ImageButton.MouseButton1Click:Connect(function()
-					if v4492[stickerType.Name] then
+					if v4492[sName] then
 						clone2.Visible = false
 						t288[3] = nil
-						v4492[stickerType.Name] = nil
+						v4492[sName] = nil
 					else
 						clone2.Visible = true
 						t288[3] = true
-						v4492[stickerType.Name] = true
+						v4492[sName] = true
 					end
-					ImageButton.Visible = _isStickerRowVisible(t288, t285[1])
+					_refreshStickerVisibility(t285[1])
 					t3.stacker()
 					if _G.AtlasSavePreset then _G.AtlasSavePreset() else writefile("atlas1/" .. u62 .. ".json", HttpService:JSONEncode(t12)) end
 				end)
 			end
 		end
+		_refreshStickerVisibility(t285[1])
 		TextLabel4:Destroy()
 	end
 -- [AtlasV2 Module] 05_ui/01_tab_home.luau
@@ -52888,20 +54094,20 @@ do
 			local addQueueBtn, addQueueStroke
 			local header = instanceNew("TextButton")
 			header.Name = "GoalItemSelector"
-			header.Size = UDim2.new(1, - 10, 0, 34)
-			header.BackgroundColor3 = Color3.fromRGB(28, 30, 40)
-			header.BackgroundTransparency = 0.08
+			header.Size = UDim2.new(1, - 4, 0, calculator and 34 or 28)
+			header.BackgroundColor3 = calculator and Color3.fromRGB(28, 30, 40) or Color3.fromRGB(28, 30, 34)
+			header.BackgroundTransparency = calculator and 0.08 or 0.05
 			header.BorderSizePixel = 0
 			header.AutoButtonColor = false
 			header.Text = ""
 			header.ClipsDescendants = true
 			header.Parent = folder.Box
 			local hCorner = instanceNew("UICorner")
-			hCorner.CornerRadius = UDim.new(0, 6)
+			hCorner.CornerRadius = UDim.new(0, calculator and 6 or 4)
 			hCorner.Parent = header
 			local headerStroke = instanceNew("UIStroke")
-			headerStroke.Color = _itemAccentColor(default)
-			headerStroke.Transparency = 0.45
+			headerStroke.Color = calculator and _itemAccentColor(default) or Color3.fromRGB(65, 67, 71)
+			headerStroke.Transparency = calculator and 0.45 or 0.55
 			headerStroke.Thickness = 1
 			headerStroke.Parent = header
 			local accentBar = instanceNew("Frame")
@@ -52914,16 +54120,16 @@ do
 			abc.CornerRadius = UDim.new(1, 0)
 			abc.Parent = accentBar
 			local thumb = instanceNew("Frame")
-			thumb.Size = UDim2.fromOffset(24, 24)
-			thumb.Position = UDim2.fromOffset(6, 5)
+			thumb.Size = calculator and UDim2.fromOffset(24, 24) or UDim2.fromOffset(20, 20)
+			thumb.Position = calculator and UDim2.fromOffset(6, 5) or UDim2.fromOffset(5, 4)
 			thumb.BackgroundTransparency = 1
 			thumb.Parent = header
-			local name = label(header, "", 35, 0, 0, 34)
-			name.Size = UDim2.new(1, calculator and - 117 or - 173, 0, 34)
+			local name = label(header, "", calculator and 35 or 30, 0, 0, calculator and 34 or 28)
+			name.Size = UDim2.new(1, calculator and - 117 or - 168, 0, calculator and 34 or 28)
 			name.TextTruncate = Enum.TextTruncate.AtEnd
 			name.Font = Enum.Font.GothamBold
-			name.TextSize = 13
-			name.TextColor3 = Color3.fromRGB(240, 242, 248)
+			name.TextSize = calculator and 13 or 11.5
+			name.TextColor3 = Color3.fromRGB(236, 238, 244)
 			local catTag = label(header, groupNames[default] or "", 0, 0, 0, 34)
 			catTag.Size = UDim2.fromOffset(42, 34)
 			catTag.Position = UDim2.new(1, calculator and - 118 or - 178, 0, 0)
@@ -53493,6 +54699,7 @@ do
 			return {folder = folder, update = update, dirty = function() return dirty end}
 		end
 		local goals = panel("Equipment Goals", "equipment", "Petal Wand", false)
+		t8._equipmentGoalsFolder = goals.folder
 		do
 			local mFolder = v3816("Material Sources", tab)
 			local names, keys = {}, {}
@@ -53559,7 +54766,7 @@ do
 		end
 		local elapsed, busy = 1, false
 		t10:Add("goalsRefresh", RunService.Heartbeat:Connect(function(dt)
-			if busy or not t12 or not (goals.folder and goals.folder.Instance and goals.folder.Instance.Parent and goals.folder.Instance.Parent.Parent and goals.folder.Instance.Parent.Parent.Parent) or not goals.folder.Open then return end
+			if busy or not t12 or (ScreenGui and not ScreenGui.Enabled) or not (goals.folder and goals.folder.Instance and goals.folder.Instance.Parent and goals.folder.Instance.Parent.Parent and goals.folder.Instance.Parent.Parent.Parent) or not goals.folder.Open then return end
 			elapsed += dt
 			if elapsed < 0 then return end
 			if elapsed < 1 and not goals.dirty() then return end
@@ -53614,6 +54821,10 @@ do
 				return ch and ch:FindFirstChild("HumanoidRootPart") or nil
 			end
 			local function getStatsSafe()
+				if _G._AtlasGetStatsCached then
+					local cached = _G._AtlasGetStatsCached(0.4)
+					if type(cached) == "table" then return cached end
+				end
 				if ClientStatCache and ClientStatCache.Get then
 					local ok, stats = pcall(u60, ClientStatCache.Get)
 					if ok and type(stats) == "table" then return stats end
@@ -54184,7 +55395,8 @@ do
 				local amount = 1
 				local function blenderEvent(action, payload)
 					local ok, res = pcall(function()
-						local remote = Events and Events:FindFirstChild("BlenderCommand")
+						local evFolder = Events or ReplicatedStorage:FindFirstChild("Events")
+						local remote = evFolder and evFolder:FindFirstChild("BlenderCommand")
 						if not remote then
 							return false
 						end
@@ -54233,15 +55445,31 @@ do
 				local function moveToPosition(target, maxDist, validFn, ctx, statusMsg)
 					local root = _getRootGoals()
 					if not root then return false end
-					local tol = maxDist or 10
+					local tol = maxDist or 7.5
 					if (root.Position - target).Magnitude <= tol then return true end
 					if statusMsg then note.Text = statusMsg end
 					local moveCtx = ctx or {cancelled = false}
+					local walkGoal = target + Vector3.new(0, 1.5, 0)
 					if v132 then
-						pcall(v132, moveCtx, target, "Goal")
+						pcall(v132, moveCtx, walkGoal, "Goal")
+					elseif v133 then
+						pcall(v133, moveCtx, walkGoal, "Goal")
 					end
 					root = _getRootGoals()
-					return validFn() and root ~= nil and (root.Position - target).Magnitude <=(tol + 2)
+					-- Final short legit step onto the Blender pad so we always satisfy BSS server distance check (<= 9 studs)
+					if root and validFn() and (root.Position - target).Magnitude > tol and (root.Position - target).Magnitude <= 28 then
+						local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+						if hum then
+							pcall(function() hum:MoveTo(walkGoal) end)
+							local wEnd = os.clock() + 2.2
+							while os.clock() < wEnd and validFn() and root.Parent do
+								if (root.Position - target).Magnitude <= tol then break end
+								task.wait(0.1)
+							end
+						end
+					end
+					root = _getRootGoals()
+					return validFn() and root ~= nil and (root.Position - target).Magnitude <= math.max(tol + 1.5, 9.0)
 				end
 				local function travel(row, ctx)
 					local platform = getBlenderPlatform()
@@ -54249,9 +55477,9 @@ do
 					local target = platform.Position
 					local root = _getRootGoals()
 					if not root then return false end
-					if (root.Position - target).Magnitude > 7 then
+					if (root.Position - target).Magnitude > 7.5 then
 						moved = true
-						return moveToPosition(target, 8, function() return ready(row) end, ctx, "Going to Blender...")
+						return moveToPosition(target, 7.5, function() return ready(row) end, ctx, "Going to Blender...")
 					end
 					return ready(row)
 				end
@@ -54479,7 +55707,7 @@ do
 				actionRow.Parent = bf.Box
 				local _addBtn = instanceNew("TextButton")
 				_addBtn.Name = "BlenderAddBtn"
-				_addBtn.Size = UDim2.new(0.5, - 3, 1, 0)
+				_addBtn.Size = UDim2.new(1 / 3, - 3, 1, 0)
 				_addBtn.Position = UDim2.fromOffset(0, 0)
 				_addBtn.BackgroundColor3 = Color3.fromRGB(41, 74, 122)
 				_addBtn.BorderSizePixel = 0
@@ -54497,10 +55725,30 @@ do
 				_abs.Transparency = 0.4
 				_abs.Thickness = 1
 				_abs.Parent = _addBtn
+				local _craftBtn = instanceNew("TextButton")
+				_craftBtn.Name = "BlenderCraftBtn"
+				_craftBtn.Size = UDim2.new(1 / 3, - 2, 1, 0)
+				_craftBtn.Position = UDim2.new(1 / 3, 1, 0, 0)
+				_craftBtn.BackgroundColor3 = Color3.fromRGB(32, 92, 68)
+				_craftBtn.BorderSizePixel = 0
+				_craftBtn.Font = Enum.Font.GothamBold
+				_craftBtn.TextSize = 12
+				_craftBtn.TextColor3 = Color3.fromRGB(232, 252, 240)
+				_craftBtn.Text = "Craft"
+				_craftBtn.AutoButtonColor = true
+				_craftBtn.Parent = actionRow
+				local _crbc = instanceNew("UICorner")
+				_crbc.CornerRadius = UDim.new(0, 4)
+				_crbc.Parent = _craftBtn
+				local _crbs = instanceNew("UIStroke")
+				_crbs.Color = Color3.fromRGB(78, 214, 148)
+				_crbs.Transparency = 0.35
+				_crbs.Thickness = 1
+				_crbs.Parent = _craftBtn
 				local _claimBtn = instanceNew("TextButton")
 				_claimBtn.Name = "BlenderClaimBtn"
-				_claimBtn.Size = UDim2.new(0.5, - 3, 1, 0)
-				_claimBtn.Position = UDim2.new(0.5, 3, 0, 0)
+				_claimBtn.Size = UDim2.new(1 / 3, - 3, 1, 0)
+				_claimBtn.Position = UDim2.new(2 / 3, 3, 0, 0)
 				_claimBtn.BackgroundColor3 = Color3.fromRGB(32, 36, 42)
 				_claimBtn.BorderSizePixel = 0
 				_claimBtn.Font = Enum.Font.GothamBold
@@ -54517,6 +55765,113 @@ do
 				_cbs.Transparency = 0.45
 				_cbs.Thickness = 1
 				_cbs.Parent = _claimBtn
+				local function _craftSelectedNow(selRecipe, selQty)
+					if blenderBusy then
+						note.Text = "Craft busy..."
+						return false, note.Text
+					end
+					selRecipe = selRecipe or recipe
+					selQty = tonumber(selQty or qInput.Instance.Text) or amount
+					if not selQty or selQty % 1 ~= 0 or selQty < 1 or selQty > 2147483647 or not BLENDER_SET_GOALS[selRecipe] then
+						note.Text = "Check recipe and quantity"
+						return false, note.Text
+					end
+					amount = selQty
+					local def = safeBlenderRecipe(selRecipe)
+					if not def or not def.Ingredients then
+						note.Text = "Recipe data missing: " .. tostring(selRecipe)
+						return false, note.Text
+					end
+					local dCheck = getStatsSafe() or {}
+					for _, ing in ipairs(def.Ingredients) do
+						local need = {Type = ing.Type, Category = ing.Category, Amount = ing.Amount * selQty}
+						if not playerHasNeed(need, dCheck) then
+							local have = (dCheck.Eggs and tonumber(dCheck.Eggs[need.Type])) or 0
+							note.Text = string.format("Need %s (%s/%s)", displayGoalName(need.Type), fmtShort(have), fmtShort(need.Amount))
+							return false, note.Text
+						end
+					end
+					blenderBusy = true
+					if t1 and t1.context then
+						t1.context.cancelled = true
+					end
+					task.spawn(function()
+						local okCraft, msgCraft = pcall(function()
+							task.wait(0.15)
+							local rootBefore = _getRootGoals()
+							local retPos = rootBefore and rootBefore.Position or nil
+							local platform = getBlenderPlatform()
+							if not platform or not rootBefore then
+								return "Blender unavailable"
+							end
+							local _, d0 = getStatsUpdateSafe()
+							d0 = d0 or getStatsSafe() or {}
+							local j0 = d0.BlenderState
+							if j0 and j0.Count and j0.Count >= 1 then
+								local done0, left0 = calcBlenderProgress(d0, j0)
+								if (done0 and done0 >= j0.Count) or (left0 and left0 <= 0) then
+									if (rootBefore.Position - platform.Position).Magnitude > 7.5 then
+										moveToPosition(platform.Position, 7.5, function() return true end, {cancelled = false}, "Claiming finished craft...")
+									end
+									blenderEvent("StopOrder")
+									local wClaim = os.clock() + 3.2
+									repeat
+										task.wait(0.35)
+										local _, uC = getStatsUpdateSafe()
+										local lc = (uC or getStatsSafe() or {}).BlenderState
+										if not lc then j0 = nil break end
+									until os.clock() >= wClaim
+								end
+								if j0 then
+									return "Busy: " .. displayGoalName(j0.Recipe) .. " in Blender"
+								end
+							end
+							local rCur = _getRootGoals()
+							if rCur and (rCur.Position - platform.Position).Magnitude > 7.5 then
+								if not moveToPosition(platform.Position, 7.5, function() return true end, {cancelled = false}, "Going to Blender...") then
+									return "Blender out of reach"
+								end
+							end
+							task.wait(0.25)
+							note.Text = "Crafting " .. displayGoalName(selRecipe) .. " ×" .. selQty .. "..."
+							local okPlace, resPlace = blenderEvent("PlaceOrder", {Recipe = selRecipe, Count = selQty})
+							if not okPlace or resPlace == false then
+								if t6 and t6.log then
+									t6.log("Blender PlaceOrder failed: " .. tostring(resPlace))
+								end
+								return "Rejected: " .. tostring(resPlace):sub(1, 24)
+							end
+							local confirmed = (type(resPlace) == "table" and resPlace.Recipe == selRecipe and resPlace.Count == selQty) and resPlace or nil
+							if not confirmed then
+								local deadline = os.clock() + 4.5
+								repeat
+									task.wait(0.35)
+									local _, u2 = getStatsUpdateSafe()
+									local live = (u2 and u2.BlenderState) or (getStatsSafe() or {}).BlenderState
+									if live and live.Recipe == selRecipe and live.Count == selQty then
+										confirmed = live
+										break
+									end
+								until os.clock() >= deadline
+							end
+							local rNow = _getRootGoals()
+							if retPos and rNow and (rNow.Position - retPos).Magnitude > 12 then
+								moveToPosition(retPos, 10, function() return true end, {cancelled = false}, "Returning...")
+							end
+							if confirmed then
+								if ClientStatCache and ClientStatCache.Set then
+									pcall(u60, ClientStatCache.Set, nil, "BlenderState", confirmed)
+								end
+								return "Started " .. displayGoalName(selRecipe) .. " ×" .. selQty
+							end
+							return "Sent " .. displayGoalName(selRecipe) .. " ×" .. selQty .. " (confirming)"
+						end)
+						blenderBusy = false
+						note.Text = okCraft and tostring(msgCraft) or ("Craft err: " .. tostring(msgCraft):sub(1, 26))
+						draw()
+					end)
+					return true, "Crafting..."
+				end
 				_addBtn.Activated:Connect(function()
 					local nowC = os.clock()
 					if nowC - _lastManualAdd < 0.35 then
@@ -54535,21 +55890,32 @@ do
 					commit()
 					nextCheck = 0
 				end)
+				_craftBtn.Activated:Connect(function()
+					local nowC = os.clock()
+					if nowC - _lastManualAdd < 0.35 then
+						return
+					end
+					_lastManualAdd = nowC
+					_craftSelectedNow(recipe, tonumber(qInput.Instance.Text) or amount)
+				end)
 				_claimBtn.Activated:Connect(function()
 					if blenderBusy then
 						note.Text = "Craft busy..."
 						return
 					end
+					blenderBusy = true
+					if t1 and t1.context then
+						t1.context.cancelled = true
+					end
 					task.spawn(function()
-						local rootBefore = _getRootGoals()
-						local retPos = rootBefore and rootBefore.Position or nil
-						local platform = getBlenderPlatform()
-						if not platform or not rootBefore then
-							note.Text = "Blender unavailable"
-							return
-						end
-						blenderBusy = true
 						local okC, msgC = pcall(function()
+							task.wait(0.15)
+							local rootBefore = _getRootGoals()
+							local retPos = rootBefore and rootBefore.Position or nil
+							local platform = getBlenderPlatform()
+							if not platform or not rootBefore then
+								return "Blender unavailable"
+							end
 							local d0 = getStatsSafe() or {}
 							local j0 = d0.BlenderState
 							if not j0 then return "No active craft to claim" end
@@ -54557,8 +55923,8 @@ do
 							if not ((done0 and done0 >= (j0.Count or 1)) or (left0 and left0 <= 0)) then
 								return "Craft not finished yet"
 							end
-							if (rootBefore.Position - platform.Position).Magnitude > 8 then
-								moveToPosition(platform.Position, 8, function() return true end, {cancelled = false}, "Claiming craft...")
+							if (rootBefore.Position - platform.Position).Magnitude > 7.5 then
+								moveToPosition(platform.Position, 7.5, function() return true end, {cancelled = false}, "Claiming craft...")
 							end
 							blenderEvent("StopOrder")
 							task.wait(0.6)
@@ -55155,6 +56521,7 @@ do
 							return false
 						end
 					end
+					task.wait(0.25)
 					row.phase = "placing"
 					commit()
 					note.Text = "Placing " .. displayGoalName(row.name) .. " ×" .. row.count .. "..."
@@ -55162,17 +56529,20 @@ do
 					if not okPlace or result == false then
 						row.phase = nil
 						commit()
-						note.Text = "PlaceOrder rejected"
+						if t6 and t6.log then
+							t6.log("Blender PlaceOrder rejected: " .. tostring(result))
+						end
+						note.Text = "Rejected: " .. tostring(result):sub(1, 24)
 						nextCheck = os.clock() + 8
 						return false
 					end
 					local confirmedJob =(type(result) == "table" and matches(row, result)) and result or nil
 					if not confirmedJob then
-						local deadline = os.clock() + 3
+						local deadline = os.clock() + 4.5
 						repeat
 							task.wait(0.35)
 							local _, u2 = getStatsUpdateSafe()
-							local live = u2 and u2.BlenderState
+							local live = (u2 and u2.BlenderState) or (getStatsSafe() or {}).BlenderState
 							if live and matches(row, live) then
 								confirmedJob = live
 								break
@@ -55402,17 +56772,28 @@ do
 						end
 					end,
 					needsTrip = needsTrip,
+					isBusy = function() return blenderBusy == true or removing == true end,
 					runCycle = runCycle,
 					refresh = draw,
 				}
 				_G.AtlasBlender16 = blenderApi
 				draw()
+				local _lastAutoInt = 0
 				task.spawn(function()
 					while bf.Instance and bf.Instance.Parent do
 						if pendingCancel and not removing and not blenderBusy then
 							local req = pendingCancel
 							pendingCancel = nil
 							remove(req.row, req.job)
+						end
+						if p.blender and not blenderBusy and not removing and not isStopped() and t12.autofarm and t12.autofarm.enabled then
+							local nowI = os.clock()
+							if (nowI - _lastAutoInt) >= 4.0 and needsTrip() then
+								_lastAutoInt = nowI
+								if t1 and t1.context and (not t1.task1 or (t1.task1.name ~= "Ant Challenge" and t1.task1.name ~= "rbc")) then
+									t1.context.cancelled = true
+								end
+							end
 						end
 						pcall(draw)
 						task.wait(1)
@@ -55994,7 +57375,7 @@ do
 					stateAccum = 0
 				end
 				uiElapsed += safeDt
-				if uiElapsed >= 0.5 and session.Parent.Parent and timeFolder.Open then
+				if uiElapsed >= 0.5 and (not ScreenGui or ScreenGui.Enabled) and session.Parent.Parent and timeFolder.Open then
 					uiElapsed = 0
 					local sum = math.max(0.001, timeTotals.farm + timeTotals.fieldIdle + timeTotals.offField + timeTotals.convert)
 					local activeId =(cachedOkS and cachedState) or "offField"
@@ -57187,7 +58568,7 @@ do
 				local _rpRef, _afRef, _afTitleRef, _afInfoRef = nil, nil, nil, nil
 				t10:Add("amuletImpact16", RunService.Heartbeat:Connect(function(dt)
 					_popTick += dt
-					if _popTick >= 0.35 then
+					if _popTick >= (ssaGui.Visible and 0.35 or 0.55) then
 						_popTick = 0
 						if not _isRollingNewStarAmulet() then
 							if _lastRollSig ~= nil or _dismissedSig ~= nil or ssaGui.Visible then
@@ -63625,7 +65006,7 @@ do
 		end
 		local elapsed, reading = 2, false
 		t10:Add("hiveViewer", RunService.Heartbeat:Connect(function(dt)
-			if reading or not t12 or not (viewer.Instance and viewer.Instance.Parent and viewer.Instance.Parent.Parent and viewer.Instance.Parent.Parent.Parent) or not (viewer.Open or list.Open) then return end
+			if reading or not t12 or (ScreenGui and not ScreenGui.Enabled) or not (viewer.Instance and viewer.Instance.Parent and viewer.Instance.Parent.Parent and viewer.Instance.Parent.Parent.Parent) or not (viewer.Open or list.Open) then return end
 			elapsed += dt
 			if elapsed < 2 then return end
 			elapsed, reading = 0, true
@@ -63700,6 +65081,79 @@ do
 				t9:Cancel("autodig")
 			end
 		end, autofarm, "autodig")
+		if autofarm.farmposenabled == nil then autofarm.farmposenabled = false end
+		if autofarm.farmposition == nil then autofarm.farmposition = false end
+		if tonumber(autofarm.farmposradius) == nil then autofarm.farmposradius = 25 end
+		local _farmPosLbl = v3814("Pos: Not set", Farming2)
+		local function _refreshFarmPosLabel()
+			if not (_farmPosLbl and _farmPosLbl.Parent) then return end
+			local fp = autofarm.farmposition
+			if type(fp) == "table" and tonumber(fp.X) and tonumber(fp.Z) then
+				local fName = (type(fp.Field) == "string" and fp.Field ~= "") and fp.Field or "?"
+				_farmPosLbl.Text = string.format("Pos: %s (%.0f, %.0f, %.0f)", fName, fp.X, fp.Y or 0, fp.Z)
+				_farmPosLbl.TextColor3 = autofarm.farmposenabled and Color3.fromRGB(130, 210, 155) or Color3.fromRGB(205, 208, 218)
+			else
+				_farmPosLbl.Text = "Pos: Not set"
+				_farmPosLbl.TextColor3 = Color3.fromRGB(155, 158, 170)
+			end
+		end
+		farming.refreshFarmPosLabel = _refreshFarmPosLabel
+		farming.farmposenabled = v3818("Farm Near Position", Farming2, function(on)
+			_refreshFarmPosLabel()
+			if t1 and t1.task1 and t1.task1.name == "setfield" then
+				t1.context.cancelled = true
+			end
+			if on and not (type(autofarm.farmposition) == "table" and tonumber(autofarm.farmposition.X)) and HumanoidRootPart then
+				local pos = HumanoidRootPart.Position
+				autofarm.farmposition = {
+					X = math.floor(pos.X * 10 + 0.5) / 10,
+					Y = math.floor(pos.Y * 10 + 0.5) / 10,
+					Z = math.floor(pos.Z * 10 + 0.5) / 10,
+					Field = v67(pos) or autofarm.field1,
+				}
+				_refreshFarmPosLabel()
+			end
+			if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) end
+		end, autofarm, "farmposenabled", {
+			Tooltip = "Farms tokens, flowers, and sprinklers within the\nselected radius around your saved position."
+		})
+		farming.farmposradius = v3821("Farm Position Radius", Farming2, nil, 10, 60, autofarm, "farmposradius", {
+			Left = true
+		})
+		local _fpBtnRow = instanceNew("Frame")
+		_fpBtnRow.BackgroundTransparency = 1
+		_fpBtnRow.Size = UDim2.new(1, -4, 0, 22)
+		_fpBtnRow.Parent = Farming2.Box
+		local _fpSetBtn = v3817("Set Position", Farming2, function()
+			if not HumanoidRootPart then return end
+			local pos = HumanoidRootPart.Position
+			autofarm.farmposition = {
+				X = math.floor(pos.X * 10 + 0.5) / 10,
+				Y = math.floor(pos.Y * 10 + 0.5) / 10,
+				Z = math.floor(pos.Z * 10 + 0.5) / 10,
+				Field = v67(pos) or autofarm.field1,
+			}
+			_refreshFarmPosLabel()
+			if t1 and t1.task1 and t1.task1.name == "setfield" then
+				t1.context.cancelled = true
+			end
+			if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) end
+		end)
+		local _fpClrBtn = v3817("Clear Position", Farming2, function()
+			autofarm.farmposition = false
+			if farming.farmposenabled then
+				t5.ToggleSwitch(farming.farmposenabled, false)
+			end
+			_refreshFarmPosLabel()
+			if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) end
+		end)
+		_fpSetBtn.Parent = _fpBtnRow
+		_fpSetBtn.Position = UDim2.fromOffset(0, 0)
+		_fpSetBtn.Size = UDim2.new(0.5, -3, 0, 20)
+		_fpClrBtn.Parent = _fpBtnRow
+		_fpClrBtn.Position = UDim2.new(0.5, 3, 0, 0)
+		_fpClrBtn.Size = UDim2.new(0.5, -3, 0, 20)
+		_refreshFarmPosLabel()
 		autofarm.autorotatefield = false
 		t5.ToggleFolder(Farming2, true)
 	end
@@ -65541,6 +66995,10 @@ do
 			_flameLastTick = nowC
 			local flames = t18 and t18.flame
 			if not flames then return end
+			if not next(flames) and not next(_flameGuis) then
+				if _flameGuiFolder and not af.flameESP then _clearFlameESP() end
+				return
+			end
 			local fmt = step <= 0.01 and "%.2fs" or (step <= 0.015 and "%.3fs" or "%.2fs")
 			if af.flameESP and not _flameGuiFolder then
 				_flameGuiFolder = instanceNew("Folder")
@@ -66062,8 +67520,8 @@ do
 			"Whirligig"
 		}
 		if not Value3 then
-			if convert.instantType then
-				convert.instantType["Honey Wreath"] = nil
+			if type(convert.instants) == "table" then
+				convert.instants["Honey Wreath"] = nil
 			end
 			table.remove(t292, 1)
 		end
@@ -66281,6 +67739,393 @@ do
 		Field = true,
 		Multiple = true
 	})
+	do
+		local _puffLootRows = {
+			{name = "Honey", tier = "Basic", defNear = false, defReq = false},
+			{name = "Treat", tier = "Basic", defNear = true, defReq = false},
+			{name = "Ticket", tier = "Basic", defNear = true, defReq = true},
+			{name = "Strawberry", tier = "Basic", defNear = true, defReq = false},
+			{name = "Blueberry", tier = "Basic", defNear = true, defReq = false},
+			{name = "Sunflower Seed", tier = "Basic", defNear = true, defReq = false},
+			{name = "Pineapple", tier = "Basic", defNear = true, defReq = false},
+			{name = "Coconut", tier = "Basic", defNear = true, defReq = false},
+			{name = "Bitterberry", tier = "Common", defNear = true, defReq = false},
+			{name = "Neonberry", tier = "Common", defNear = true, defReq = false},
+			{name = "Gumdrops", tier = "Common", defNear = true, defReq = false},
+			{name = "Royal Jelly", tier = "Common", defNear = true, defReq = false},
+			{name = "Moon Charm", tier = "Common", defNear = true, defReq = false},
+			{name = "Micro-Converter", tier = "Common", defNear = true, defReq = false},
+			{name = "Field Dice", tier = "Common", defNear = true, defReq = false},
+			{name = "Whirligig", tier = "Common", defNear = true, defReq = false},
+			{name = "Honeysuckle", tier = "Common", defNear = true, defReq = false},
+			{name = "Magic Bean", tier = "Common", defNear = true, defReq = false},
+			{name = "Red Extract", tier = "Common", defNear = true, defReq = false},
+			{name = "Blue Extract", tier = "Common", defNear = true, defReq = false},
+			{name = "Oil", tier = "Common", defNear = true, defReq = false},
+			{name = "Enzymes", tier = "Common", defNear = true, defReq = false},
+			{name = "Soft Wax", tier = "Common", defNear = true, defReq = false},
+			{name = "Glue", tier = "Common", defNear = true, defReq = false},
+			{name = "Glitter", tier = "Common", defNear = true, defReq = true},
+			{name = "Tropical Drink", tier = "Common", defNear = true, defReq = false},
+			{name = "Smooth Dice", tier = "Common", defNear = true, defReq = false},
+			{name = "Loaded Dice", tier = "Rare", defNear = true, defReq = true},
+			{name = "Hard Wax", tier = "Rare", defNear = true, defReq = true},
+			{name = "Swirled Wax", tier = "Rare", defNear = true, defReq = true},
+			{name = "Caustic Wax", tier = "Rare", defNear = true, defReq = true},
+			{name = "Turpentine", tier = "Rare", defNear = true, defReq = true},
+			{name = "Star Jelly", tier = "Rare", defNear = true, defReq = true},
+			{name = "Atomic Treat", tier = "Rare", defNear = true, defReq = true},
+			{name = "Super Smoothie", tier = "Rare", defNear = true, defReq = true},
+			{name = "Purple Potion", tier = "Rare", defNear = true, defReq = false},
+			{name = "Silver Egg", tier = "Rare", defNear = true, defReq = true},
+			{name = "Gold Egg", tier = "Rare", defNear = true, defReq = true},
+			{name = "Diamond Egg", tier = "Rare", defNear = true, defReq = true},
+			{name = "Mythic Egg", tier = "Rare", defNear = true, defReq = true},
+			{name = "Gingerbread Bear", tier = "Rare", defNear = true, defReq = true},
+			{name = "Snowflake", tier = "Rare", defNear = true, defReq = false},
+			{name = "Puffshroom Stickers", tier = "Sticker", defNear = true, defReq = true},
+			{name = "Spore Covered Puffshroom", tier = "Sticker", defNear = true, defReq = true},
+			{name = "White Button Mushroom", tier = "Sticker", defNear = true, defReq = true},
+			{name = "Fly Agaric Mushroom", tier = "Sticker", defNear = true, defReq = true},
+			{name = "Beequips", tier = "Special", defNear = true, defReq = true},
+		}
+		-- Verified asset IDs already present in this script (no placeholder/guessed icons)
+		local _puffKnownIds = {
+			["Honey"] = "1472135114",
+			["Treat"] = "2028574353",
+			["Ticket"] = "1674871631",
+			["Strawberry"] = "1952740625",
+			["Blueberry"] = "2028453802",
+			["Sunflower Seed"] = "1952682401",
+			["Pineapple"] = "1952796032",
+			["Coconut"] = "3012679515",
+			["Bitterberry"] = "4483236276",
+			["Neonberry"] = "4483267595",
+			["Gumdrops"] = "1838129169",
+			["Royal Jelly"] = "1471882621",
+			["Moon Charm"] = "2306224708",
+			["Field Dice"] = "2863468407",
+			["Magic Bean"] = "2529092020",
+			["Red Extract"] = "2495935291",
+			["Blue Extract"] = "2495936060",
+			["Oil"] = "2545746569",
+			["Enzymes"] = "2584584968",
+			["Glue"] = "2504978518",
+			["Glitter"] = "2542899798",
+			["Tropical Drink"] = "3835877932",
+			["Loaded Dice"] = "8055428094",
+			["Swirled Wax"] = "8277783113",
+			["Caustic Wax"] = "8277781666",
+			["Turpentine"] = "8310376128",
+			["Star Jelly"] = "2319943273",
+			["Super Smoothie"] = "5144657109",
+			["Purple Potion"] = "4935580111",
+			["Gold Egg"] = "1471849394",
+			["Diamond Egg"] = "1471850677",
+			["Mythic Egg"] = "4520739302",
+			["Gingerbread Bear"] = "6077173317",
+			["Snowflake"] = "6087969886",
+		}
+		local function _normPuffKey(s)
+			return (string.lower(tostring(s or "")):gsub("[^%w]", ""))
+		end
+		local _eggIconByNorm = {}
+		local _stickerIconByNorm = {}
+		pcall(function()
+			if t11 and type(t11.EggTypes) == "table" then
+				for k, info in t11.EggTypes do
+					if type(info) == "table" then
+						local tx = info.Icon or info.Texture or info.Image
+						if type(tx) == "string" and tx ~= "" then
+							local id = tx:match("%d+")
+							if id and id ~= "0" then
+								_eggIconByNorm[_normPuffKey(k)] = "rbxassetid://" .. id
+								if info.DisplayName then
+									_eggIconByNorm[_normPuffKey(info.DisplayName)] = "rbxassetid://" .. id
+								end
+							end
+						end
+					end
+				end
+			end
+			local eggFolder = ReplicatedStorage:FindFirstChild("EggTypes")
+			if eggFolder then
+				for _, ch in ipairs(eggFolder:GetChildren()) do
+					if ch:IsA("Decal") and ch.Texture and ch.Texture ~= "" then
+						local stem = ch.Name:match("^(.*)Icon$")
+						local id = tostring(ch.Texture):match("%d+")
+						if stem and id and id ~= "0" and not _eggIconByNorm[_normPuffKey(stem)] then
+							_eggIconByNorm[_normPuffKey(stem)] = "rbxassetid://" .. id
+						end
+					end
+				end
+			end
+			if t11 and type(t11.StickerTypes) == "table" then
+				for k, info in t11.StickerTypes do
+					if type(info) == "table" then
+						local tx = info.Icon or info.Texture or info.Image or info.Decal
+						if type(tx) == "string" and tx ~= "" then
+							local id = tx:match("%d+")
+							if id and id ~= "0" then
+								_stickerIconByNorm[_normPuffKey(k)] = "rbxassetid://" .. id
+								if info.Name then
+									_stickerIconByNorm[_normPuffKey(info.Name)] = "rbxassetid://" .. id
+								end
+								if info.DisplayName then
+									_stickerIconByNorm[_normPuffKey(info.DisplayName)] = "rbxassetid://" .. id
+								end
+							end
+						end
+					end
+				end
+			end
+		end)
+		local function _resolvePuffIcon(itemName)
+			local kid = _puffKnownIds[itemName]
+			if kid and kid ~= "" then return "rbxassetid://" .. kid, kid end
+			local nk = _normPuffKey(itemName)
+			if _eggIconByNorm[nk] then
+				return _eggIconByNorm[nk], _eggIconByNorm[nk]:match("%d+")
+			end
+			if _stickerIconByNorm[nk] then
+				return _stickerIconByNorm[nk], _stickerIconByNorm[nk]:match("%d+")
+			end
+			if itemName == "Puffshroom Stickers" then
+				local sp = _stickerIconByNorm[_normPuffKey("Spore Covered Puffshroom")]
+				if sp then return sp, sp:match("%d+") end
+			end
+			return nil, nil
+		end
+		-- Publish reverse icon-ID map for the Puffshroom loot sweeper
+		local _iconMap = {
+			["1472108387"] = "Honey",
+			["1472135114"] = "Honey",
+			["1674686518"] = "Ticket",
+			["1674871631"] = "Ticket",
+			["1952679735"] = "Strawberry",
+			["1952681305"] = "Pineapple",
+			["1952680613"] = "Blueberry",
+			["1952681863"] = "Coconut",
+			["6087992633"] = "Neonberry",
+		}
+		local _stickerIdMap = {}
+		for _, rowDef in ipairs(_puffLootRows) do
+			local tex, aid = _resolvePuffIcon(rowDef.name)
+			if aid and aid ~= "" then
+				_iconMap[aid] = rowDef.name
+				if rowDef.tier == "Sticker" then
+					_stickerIdMap[aid] = rowDef.name
+				end
+			end
+		end
+		_G._AtlasPuffLootIconMap = _iconMap
+		_G._AtlasPuffStickerNames = {
+			["sporecoveredpuffshroom"] = "Spore Covered Puffshroom",
+			["whitebuttonmushroom"] = "White Button Mushroom",
+			["flyagaricmushroom"] = "Fly Agaric Mushroom",
+		}
+		_G._AtlasPuffStickerIdMap = _stickerIdMap
+
+		if type(puffshrooms.lootTable) ~= "table" then
+			puffshrooms.lootTable = {}
+		end
+		for _, rowDef in ipairs(_puffLootRows) do
+			local cur = puffshrooms.lootTable[rowDef.name]
+			if type(cur) ~= "table" then
+				puffshrooms.lootTable[rowDef.name] = {near = rowDef.defNear, req = rowDef.defReq}
+			else
+				if cur.near == nil then cur.near = rowDef.defNear end
+				if cur.req == nil then cur.req = rowDef.defReq end
+			end
+		end
+
+		local _tblWrap = instanceNew("Frame")
+		_tblWrap.Name = "PuffLootTableWrap"
+		_tblWrap.Size = UDim2.new(1, -2, 0, 294)
+		_tblWrap.BackgroundColor3 = Color3.fromRGB(20, 22, 26)
+		_tblWrap.BorderSizePixel = 0
+		_tblWrap.Parent = Puffshrooms.Box
+		local _twC = instanceNew("UICorner") _twC.CornerRadius = UDim.new(0, 6) _twC.Parent = _tblWrap
+		local _twS = instanceNew("UIStroke") _twS.Color = Color3.fromRGB(58, 62, 70) _twS.Thickness = 1 _twS.Transparency = 0.25 _twS.Parent = _tblWrap
+
+		local _tblHdr = instanceNew("Frame")
+		_tblHdr.Name = "Header"
+		_tblHdr.Size = UDim2.new(1, 0, 0, 24)
+		_tblHdr.BackgroundColor3 = Color3.fromRGB(28, 30, 36)
+		_tblHdr.BorderSizePixel = 0
+		_tblHdr.Parent = _tblWrap
+		local _thC = instanceNew("UICorner") _thC.CornerRadius = UDim.new(0, 6) _thC.Parent = _tblHdr
+
+		local function _mkHdrLbl(txt, pos, sz, align, col)
+			local l = instanceNew("TextLabel")
+			l.BackgroundTransparency = 1
+			l.Position = pos
+			l.Size = sz
+			l.Text = txt
+			l.TextColor3 = col or Color3.fromRGB(200, 206, 218)
+			l.Font = Enum.Font.GothamBold
+			l.TextSize = 10
+			l.TextXAlignment = align
+			l.Parent = _tblHdr
+			return l
+		end
+		_mkHdrLbl("Item", UDim2.new(0, 8, 0, 0), UDim2.new(1, -116, 1, 0), Enum.TextXAlignment.Left)
+		_mkHdrLbl("≤15m", UDim2.new(1, -104, 0, 0), UDim2.new(0, 48, 1, 0), Enum.TextXAlignment.Center, Color3.fromRGB(110, 231, 165))
+		_mkHdrLbl("Req", UDim2.new(1, -52, 0, 0), UDim2.new(0, 48, 1, 0), Enum.TextXAlignment.Center, Color3.fromRGB(251, 191, 36))
+
+		local _tblScroll = instanceNew("ScrollingFrame")
+		_tblScroll.Name = "Rows"
+		_tblScroll.Position = UDim2.new(0, 2, 0, 26)
+		_tblScroll.Size = UDim2.new(1, -4, 1, -28)
+		_tblScroll.BackgroundTransparency = 1
+		_tblScroll.BorderSizePixel = 0
+		_tblScroll.ScrollBarThickness = 3
+		_tblScroll.ScrollBarImageColor3 = Color3.fromRGB(96, 102, 114)
+		_tblScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+		_tblScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+		_tblScroll.Parent = _tblWrap
+
+		local _tblList = instanceNew("UIListLayout")
+		_tblList.SortOrder = Enum.SortOrder.LayoutOrder
+		_tblList.Padding = UDim.new(0, 2)
+		_tblList.Parent = _tblScroll
+
+		local _cellUpdaters = {}
+		local function _paintCheck(btn, on, isReq)
+			if on then
+				btn.Text = "✓"
+				btn.TextColor3 = isReq and Color3.fromRGB(251, 191, 36) or Color3.fromRGB(110, 231, 165)
+				btn.BackgroundColor3 = isReq and Color3.fromRGB(54, 42, 18) or Color3.fromRGB(20, 48, 34)
+			else
+				btn.Text = "×"
+				btn.TextColor3 = Color3.fromRGB(122, 128, 140)
+				btn.BackgroundColor3 = Color3.fromRGB(26, 28, 33)
+			end
+		end
+
+		local _lastTier = nil
+		local _lo = 0
+		local _tierLabels = {
+			Basic = "Guaranteed / Basic",
+			Common = "Common / Materials",
+			Rare = "Rare / High-Tier",
+			Sticker = "Puffshroom Stickers",
+			Special = "Special Drops",
+		}
+		for _, rowDef in ipairs(_puffLootRows) do
+			if rowDef.tier ~= _lastTier then
+				_lastTier = rowDef.tier
+				_lo += 1
+				local _sec = instanceNew("TextLabel")
+				_sec.Size = UDim2.new(1, -6, 0, 16)
+				_sec.BackgroundTransparency = 1
+				_sec.LayoutOrder = _lo
+				_sec.Text = "  " .. (_tierLabels[rowDef.tier] or rowDef.tier)
+				_sec.TextColor3 = Color3.fromRGB(142, 150, 164)
+				_sec.Font = Enum.Font.GothamBold
+				_sec.TextSize = 9
+				_sec.TextXAlignment = Enum.TextXAlignment.Left
+				_sec.Parent = _tblScroll
+			end
+			_lo += 1
+			local row = instanceNew("Frame")
+			row.Size = UDim2.new(1, -6, 0, 24)
+			row.BackgroundColor3 = (_lo % 2 == 0) and Color3.fromRGB(24, 26, 31) or Color3.fromRGB(28, 30, 36)
+			row.BorderSizePixel = 0
+			row.LayoutOrder = _lo
+			row.Parent = _tblScroll
+			local rc = instanceNew("UICorner") rc.CornerRadius = UDim.new(0, 4) rc.Parent = row
+
+			local iconTex = _resolvePuffIcon(rowDef.name)
+			if iconTex then
+				local ic = instanceNew("ImageLabel")
+				ic.BackgroundTransparency = 1
+				ic.Position = UDim2.new(0, 8, 0.5, -9)
+				ic.Size = UDim2.new(0, 18, 0, 18)
+				ic.Image = iconTex
+				ic.ScaleType = Enum.ScaleType.Fit
+				ic.Parent = row
+				if rowDef.name == "Puffshroom Stickers" then
+					local nmLbl = instanceNew("TextLabel")
+					nmLbl.BackgroundTransparency = 1
+					nmLbl.Position = UDim2.new(0, 30, 0, 0)
+					nmLbl.Size = UDim2.new(1, -138, 1, 0)
+					nmLbl.Text = rowDef.name
+					nmLbl.TextColor3 = Color3.fromRGB(224, 228, 236)
+					nmLbl.Font = Enum.Font.GothamMedium
+					nmLbl.TextSize = 10
+					nmLbl.TextXAlignment = Enum.TextXAlignment.Left
+					nmLbl.TextTruncate = Enum.TextTruncate.AtEnd
+					nmLbl.Parent = row
+				end
+			else
+				local nmLbl = instanceNew("TextLabel")
+				nmLbl.BackgroundTransparency = 1
+				nmLbl.Position = UDim2.new(0, 8, 0, 0)
+				nmLbl.Size = UDim2.new(1, -114, 1, 0)
+				nmLbl.Text = rowDef.name
+				nmLbl.TextColor3 = Color3.fromRGB(224, 228, 236)
+				nmLbl.Font = Enum.Font.GothamMedium
+				nmLbl.TextSize = 10
+				nmLbl.TextXAlignment = Enum.TextXAlignment.Left
+				nmLbl.TextTruncate = Enum.TextTruncate.AtEnd
+				nmLbl.Parent = row
+			end
+
+			local _nearBtn = instanceNew("TextButton")
+			_nearBtn.AutoButtonColor = false
+			_nearBtn.Position = UDim2.new(1, -100, 0.5, -9)
+			_nearBtn.Size = UDim2.new(0, 42, 0, 18)
+			_nearBtn.BorderSizePixel = 0
+			_nearBtn.Font = Enum.Font.GothamBold
+			_nearBtn.TextSize = 12
+			_nearBtn.Parent = row
+			local _nc = instanceNew("UICorner") _nc.CornerRadius = UDim.new(0, 4) _nc.Parent = _nearBtn
+
+			local _reqBtn = instanceNew("TextButton")
+			_reqBtn.AutoButtonColor = false
+			_reqBtn.Position = UDim2.new(1, -48, 0.5, -9)
+			_reqBtn.Size = UDim2.new(0, 42, 0, 18)
+			_reqBtn.BorderSizePixel = 0
+			_reqBtn.Font = Enum.Font.GothamBold
+			_reqBtn.TextSize = 12
+			_reqBtn.Parent = row
+			local _qc = instanceNew("UICorner") _qc.CornerRadius = UDim.new(0, 4) _qc.Parent = _reqBtn
+
+			local function _syncRow()
+				if type(puffshrooms.lootTable) ~= "table" then puffshrooms.lootTable = {} end
+				local entry = puffshrooms.lootTable[rowDef.name]
+				if type(entry) ~= "table" then
+					entry = {near = rowDef.defNear, req = rowDef.defReq}
+					puffshrooms.lootTable[rowDef.name] = entry
+				end
+				_paintCheck(_nearBtn, entry.near == true, false)
+				_paintCheck(_reqBtn, entry.req == true, true)
+			end
+			_nearBtn.MouseButton1Click:Connect(function()
+				if type(puffshrooms.lootTable) ~= "table" then puffshrooms.lootTable = {} end
+				local entry = puffshrooms.lootTable[rowDef.name]
+				if type(entry) ~= "table" then entry = {near = rowDef.defNear, req = rowDef.defReq}; puffshrooms.lootTable[rowDef.name] = entry end
+				entry.near = not (entry.near == true)
+				_syncRow()
+			end)
+			_reqBtn.MouseButton1Click:Connect(function()
+				if type(puffshrooms.lootTable) ~= "table" then puffshrooms.lootTable = {} end
+				local entry = puffshrooms.lootTable[rowDef.name]
+				if type(entry) ~= "table" then entry = {near = rowDef.defNear, req = rowDef.defReq}; puffshrooms.lootTable[rowDef.name] = entry end
+				entry.req = not (entry.req == true)
+				_syncRow()
+			end)
+			_syncRow()
+			table.insert(_cellUpdaters, _syncRow)
+		end
+
+		farming.syncPuffLoot = function()
+			for _, fn in ipairs(_cellUpdaters) do
+				pcall(fn)
+			end
+		end
+	end
 	local Badges = v3816("Badges", Farming, v4527)
 	farming.badges = v3818("Farm Badges", Badges, t3.badges, autofarm, "badges")
 	farming.badgesbl = v3820("Allowed Badges", Badges, t13, true, t3.badges, autofarm, "badgesbl", {
@@ -67826,9 +69671,13 @@ do
 					if ch:IsA("BasePart") then
 						local dp = ch.Position - pos
 						if (dp.X * dp.X + dp.Z * dp.Z) <= 25 and math.abs(dp.Y) <= 7 then
-							_G._AtlasCollectedParts = _G._AtlasCollectedParts or setmetatable({}, {__mode = "k"})
-							_G._AtlasCollectedParts[ch] = true
-							pcall(ch.Destroy, ch)
+							if _G._AtlasHideCollectedPart then
+								_G._AtlasHideCollectedPart(ch)
+							else
+								_G._AtlasCollectedParts = _G._AtlasCollectedParts or setmetatable({}, {__mode = "k"})
+								_G._AtlasCollectedParts[ch] = true
+								pcall(function() ch.Transparency = 1; ch.LocalTransparencyModifier = 1 end)
+							end
 						end
 					end
 				end
@@ -68108,7 +69957,11 @@ do
 						collected[sp] = true
 						local rec = _tokLife[sp]
 						if rec then rec.expired = true end
-						pcall(sp.Destroy, sp)
+						if _G._AtlasHideCollectedPart then
+							_G._AtlasHideCollectedPart(sp)
+						else
+							pcall(function() sp.Transparency = 1; sp.LocalTransparencyModifier = 1 end)
+						end
 						removed += 1
 						if hitSrv then break end
 					end
@@ -68216,7 +70069,12 @@ do
 							end
 							collected[part] = true
 							if _tokLife[part] then _tokLife[part].expired = true end
-							local okD = pcall(part.Destroy, part)
+							local okD = false
+							if _G._AtlasHideCollectedPart then
+								okD = _G._AtlasHideCollectedPart(part)
+							else
+								okD = pcall(function() part.Transparency = 1; part.LocalTransparencyModifier = 1 end)
+							end
 							if okD then renderRemoved += 1 end
 						end
 					end
@@ -68253,7 +70111,13 @@ do
 				if tid ~= nil or nearPt == true then
 					local cSet = _getClaimedTreasuresSet(nowM)
 					if (tid ~= nil and (cSet[tid] == true or cSet[tostring(tid)] == true)) or _isTreasurePosCollected(pPos) then
-						pcall(part.Destroy, part)
+						if _G._AtlasHideCollectedPart then
+							_G._AtlasHideCollectedPart(part)
+						else
+							_G._AtlasCollectedParts = _G._AtlasCollectedParts or setmetatable({}, {__mode = "k"})
+							_G._AtlasCollectedParts[part] = true
+							pcall(function() part.Transparency = 1; part.LocalTransparencyModifier = 1 end)
+						end
 						return nil
 					end
 					return nil
@@ -68674,7 +70538,8 @@ do
 				if not _prioBusy and tespCfg.priorityOverride and Humanoid and Humanoid.Health > 0 then
 					local _inAntPrio = (t18 and t18._inAntChallenge == true)
 					if not _inAntPrio and not (t1.task1 and t1.task1.name == "priorityloot") then
-						local okAll, hits = pcall(_scanByTier, 1, false)
+						local _scanMinTier = (u27 and ((t12.autofarm and t12.autofarm.enabled) or (t12.snowflakes and t12.snowflakes.enabled))) and 1 or 3
+						local okAll, hits = pcall(_scanByTier, _scanMinTier, false)
 						if okAll and hits and #hits > 0 then
 							local topHit = hits[1]
 							local _absLobActive = (t12.autofarm and (t12.autofarm.lobsAbsolute == true or t12.autofarm.lobsMode == "absolute")) and (t1.task2 and t1.task2.name == "lobs")
@@ -68761,6 +70626,25 @@ do
 		combat.starsaw2 = v3820("Star Saw Whitelist", Combat2, t293, nil, nil, combat2, "starsaw2", {
 			Multiple = true
 		})
+		combat.mobsAfterFarm = v3818("Farm Mobs After Farm Cycle", Combat2, nil, combat2, "mobsAfterFarm")
+		combat.coconutShieldRisk = v3818("Emergency Coconut Shield Risk", Combat2, nil, combat2, "coconutShieldRisk", {
+			Tooltip = "Allows close-range risk when Coconut Shield is active\nfor Mondo Chick, Coconut Crab, Stump Snail & Stick Bug.\nOn Coconut Crab, when at full HP and shield is off cooldown, walks up to the enemy until damage/shield proc is detected, then resumes dodging.\nNever enabled for Tunnel Bear (one-shot)."
+		})
+		if combat2.showMobDodgeCyl == nil then combat2.showMobDodgeCyl = false end
+		combat.showMobDodgeCyl = v3818("Show Dodge Distance (Mobs)", Combat2, function(on)
+			if not on and t18 and t18._clearMobDodgeCyls then pcall(t18._clearMobDodgeCyls) end
+		end, combat2, "showMobDodgeCyl", {
+			Tooltip = "Shows tall red keep-out cylinders around active mobs.\nIf inside a cylinder, the character tries to run OUT; if outside, avoids entering."
+		})
+		combat.craboil = v3818("Auto Oil (Coconut Crab)", Combat2, nil, combat2, "craboil", {
+			BoostIcon = _G.AtlasBoostIcons["Oil"],
+			Tooltip = "Smartly uses Oil during Coconut Crab fight if not already active."
+		})
+		if t12.stickbug and t12.stickbug.oil == nil then t12.stickbug.oil = false end
+		combat.sb_oil = v3818("Auto Oil (Stick Bug)", Combat2, nil, t12.stickbug, "oil", {
+			BoostIcon = _G.AtlasBoostIcons and _G.AtlasBoostIcons["Oil"],
+			Tooltip = "Uses Oil during Stick Bug if neither Oil nor Super Smoothie is already active."
+		})
 		t5.ToggleFolder(Combat2, true)
 		combat2.mobESP = false
 		-- Smart Dodge tab removed: dodging is built-in & automatic per boss/mob profile
@@ -68792,12 +70676,7 @@ do
 		combat.safecbextend = nil
 		combat.safecbwarnsec = nil
 		combat.safecbshow = nil
-		local combatExtrasFolder = v3816("Combat Behavior", Combat, v4569)
-		combat.mobsAfterFarm = v3818("Farm Mobs After Farm Cycle", combatExtrasFolder, nil, combat2, "mobsAfterFarm")
-		combat.coconutShieldRisk = v3818("Emergency Coconut Shield Risk", combatExtrasFolder, nil, combat2, "coconutShieldRisk", {
-			Tooltip = "Allows close-range risk when Coconut Shield is active\nfor Mondo Chick, Coconut Crab, Stump Snail & Stick Bug.\nOn Coconut Crab, when at full HP and shield is off cooldown, walks up to the enemy until damage/shield proc is detected, then resumes dodging.\nNever enabled for Tunnel Bear (one-shot)."
-		})
-		-- All Mob / Avoid Zones ESP visuals & UI removed; internal dodge accuracy remains active.
+		-- All other Mob / Avoid Zones ESP visuals & UI remain disabled; cylinder ESP is controlled by showMobDodgeCyl.
 		combat2.mobESP = false
 		combat2.showattackboxes = false
 		combat2.showmobpredict = false
@@ -68818,6 +70697,7 @@ do
 		local v4578 = v3814("Tunnel Bear: 0?", bossTimers)
 		local v4579 = v3814("King Beetle: 0?", bossTimers)
 		local v4580 = v3814("Stump Snail: 0?", bossTimers)
+		local v4580w = v3814("Werewolf: 0?", bossTimers)
 		local function v4581(p722, p723)
 			local v4582 = u60(ClientMonsterTools.GetSpawnerCooldown, p722)
 			if not v4582 then
@@ -68847,6 +70727,7 @@ do
 				v4578.Text = "Tunnel Bear: " ..(v4581("TunnelBear", now2) or "✅")
 				v4579.Text = "King Beetle: " ..(v4581("King Beetle Cave", now2) or "✅")
 				v4580.Text = "Stump Snail: " ..(v4581("StumpSnail", now2) or "✅")
+				v4580w.Text = "Werewolf: " ..(v4581("WerewolfCave", now2) or "✅")
 				wait(5)
 			end
 		end)
@@ -68858,6 +70739,7 @@ do
 				{name = "Tunnel Bear",    key = "TunnelBear",     icon = "rbxassetid://1472425802", color = Color3.fromRGB(218, 174, 122)},
 				{name = "King Beetle",    key = "King Beetle Cave", icon = "rbxassetid://2036277795", color = Color3.fromRGB(142, 224, 168)},
 				{name = "Stump Snail",    key = "StumpSnail",     icon = "rbxassetid://2569349995", color = Color3.fromRGB(196, 152, 255)},
+				{name = "Werewolf",       key = "WerewolfCave",   icon = "rbxassetid://2314214749", color = Color3.fromRGB(168, 182, 212)},
 			}
 			local out = {}
 			if t18 then
@@ -69066,9 +70948,6 @@ do
 		})
 		local coconutCrab = v3816("Coconut Crab", Combat)
 		combat.crab = v3818("Auto Kill Coconut Crab", coconutCrab, t3.crab, combat2, "crab")
-		combat.craboil = v3818("Auto Oil", coconutCrab, nil, combat2, "craboil", {
-			BoostIcon = _G.AtlasBoostIcons["Oil"]
-		})
 		if combat2.crabFocusPrep == nil then combat2.crabFocusPrep = (combat2.crabBuffPrep == true) end
 		if combat2.crabRagePrecisePrep == nil then combat2.crabRagePrecisePrep = (combat2.crabBuffPrep == true) end
 		local crabPrepLbl = v3814("Prep: P 0/10 | F 0/10 | R 0/4 | M 0/3", coconutCrab)
@@ -69192,10 +71071,6 @@ do
 		if stickbugCfg.oil == nil then stickbugCfg.oil = false end
 		if stickbugCfg.smartTotemSkip == nil then stickbugCfg.smartTotemSkip = true end
 		if stickbugCfg.useWhirligig == nil then stickbugCfg.useWhirligig = true end
-		combat.sb_oil = v3818("Auto Oil", stickBug, nil, stickbugCfg, "oil", {
-			BoostIcon = _G.AtlasBoostIcons and _G.AtlasBoostIcons["Oil"],
-			Tooltip = "Uses Oil during Stick Bug if neither Oil nor Super Smoothie is already active."
-		})
 		combat.sb_totem = v3818("Destroy Totems", stickBug, nil, stickbugCfg, "totem")
 		combat.sb_smartTotemSkip = v3818("Skip Taken Totems", stickBug, nil, stickbugCfg, "smartTotemSkip", {
 			Tooltip = "Skips a totem if another player is already on its field or heading straight toward it."
@@ -70208,26 +72083,25 @@ do
 									remHarvest = math.max(0, targetSec - pct * maxG)
 								end
 								local tText, barCol
-								if pct >= 1 then
-									tText = string.format("%s: Ready 100%% (%s)", pName, fName)
+								if pct >= 0.999 then
+									tText = "Ready 100%"
 									barCol = Color3.fromRGB(94, 224, 168)
 								elseif remHarvest ~= nil and remHarvest <= 0 then
-									local fullStr = remFull and (" • " .. _fmtCompactSec(remFull) .. " full") or ""
-									tText = string.format("%s: Harvest ready • %d%%%s (%s)", pName, pctInt, fullStr, fName)
+									local fullStr = remFull and (" • " .. _fmtCompactSec(remFull) .. " left") or ""
+									tText = string.format("%d%% • Timer due%s", pctInt, fullStr)
 									barCol = Color3.fromRGB(255, 206, 94)
 								elseif remHarvest ~= nil then
-									tText = string.format("%s: %d%% • Harvest %s (%s)", pName, pctInt, _fmtCompactSec(remHarvest), fName)
+									tText = string.format("%d%% • %s left", pctInt, _fmtCompactSec(remHarvest))
 									barCol = pct >= 0.7 and Color3.fromRGB(255, 206, 94) or Color3.fromRGB(99, 181, 255)
 								elseif remFull ~= nil then
-									tText = string.format("%s: %d%% • %s left (%s)", pName, pctInt, _fmtCompactSec(remFull), fName)
+									tText = string.format("%d%% • %s left", pctInt, _fmtCompactSec(remFull))
 									barCol = pct >= 0.7 and Color3.fromRGB(255, 206, 94) or Color3.fromRGB(99, 181, 255)
 								else
-									local okTm, tRes = pcall(t20.timer, v, true)
-									tText = (okTm and tRes and not string.find(tRes, ": 0s left", 1, true)) and tRes or string.format("%s: %d%% (%s)", pName, pctInt, fName)
+									tText = string.format("%d%%", pctInt)
 									barCol = pct >= 0.7 and Color3.fromRGB(255, 206, 94) or Color3.fromRGB(99, 181, 255)
 								end
 								if card.lbl.Text ~= tText then card.lbl.Text = tText end
-								card.lbl.TextColor3 = pct >= 1 and Color3.fromRGB(130, 238, 174) or (remHarvest == 0 and Color3.fromRGB(255, 220, 130)) or Color3.fromRGB(232, 238, 248)
+								card.lbl.TextColor3 = pct >= 0.999 and Color3.fromRGB(130, 238, 174) or (remHarvest ~= nil and remHarvest <= 0 and Color3.fromRGB(255, 220, 130)) or Color3.fromRGB(232, 238, 248)
 								card.fill.Size = UDim2.new(pct, 0, 1, 0)
 								card.fill.BackgroundColor3 = barCol
 								local pImg = _planterIcon(pName) or _planterIcon(v.Type)
@@ -70484,33 +72358,83 @@ do
 	end, nectar2, "questNectarHighPrio", {
 		Tooltip = "When an active quest needs a specific Nectar, prioritizes planting/harvesting that nectar above normal nectar order and Main Field maxing."
 	})
-	if planters2.rewards then
-		nectar.rewardHighPrio = v3818("High Priority: Planter Rewards", Nectar, function()
-			if t3.planters then t3.planters() end
-			if _G.AtlasSavePreset then _G.AtlasSavePreset() end
-		end, planters2.rewards, "rewardHighPrio", {
-			Tooltip = "Prioritizes ready/urgent planter rewards (Swirled/Caustic/Smoothie/Sticker/Periodic) ahead of regular nectar planting."
-		})
+	if type(nectar2.limitedPlanters) ~= "table" then nectar2.limitedPlanters = {} end
+	do
+		-- Auto-detect owned permanent planters; show 4 icon+checkbox toggles for limited-use planters
+		local _limList = {"Paper Planter", "Ticket Planter", "Sticker Planter", "Festive Planter"}
+		local _limRow = instanceNew("Frame")
+		_limRow.Name = "LimitedPlantersRow"
+		_limRow.Size = UDim2.new(1, -2, 0, 32)
+		_limRow.BackgroundTransparency = 1
+		_limRow.Parent = Nectar.Box
+		local _limLayout = instanceNew("UIListLayout")
+		_limLayout.FillDirection = Enum.FillDirection.Horizontal
+		_limLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+		_limLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+		_limLayout.Padding = UDim.new(0, 4)
+		_limLayout.Parent = _limRow
+		local _limBtns = {}
+		local function _syncLimitedPlanters()
+			for _, pName in ipairs(_limList) do
+				local ref = _limBtns[pName]
+				if ref then
+					local on = nectar2.limitedPlanters[pName] == true
+					ref.box.Text = on and "✓" or ""
+					ref.box.BackgroundColor3 = on and Color3.fromRGB(38, 138, 84) or Color3.fromRGB(28, 30, 36)
+					ref.boxStroke.Color = on and Color3.fromRGB(98, 238, 162) or Color3.fromRGB(72, 76, 86)
+					ref.btn.BackgroundColor3 = on and Color3.fromRGB(26, 44, 34) or Color3.fromRGB(22, 24, 30)
+					ref.stroke.Color = on and Color3.fromRGB(82, 224, 148) or Color3.fromRGB(54, 58, 68)
+					ref.icon.ImageTransparency = on and 0 or 0.55
+				end
+			end
+		end
+		for _, pName in ipairs(_limList) do
+			local btn = instanceNew("TextButton")
+			btn.Size = UDim2.new(0.25, -3, 1, 0)
+			btn.BackgroundColor3 = Color3.fromRGB(22, 24, 30)
+			btn.BorderSizePixel = 0
+			btn.AutoButtonColor = false
+			btn.Text = ""
+			btn.Parent = _limRow
+			local bc = instanceNew("UICorner") bc.CornerRadius = UDim.new(0, 5) bc.Parent = btn
+			local bs = instanceNew("UIStroke") bs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border bs.Thickness = 1 bs.Color = Color3.fromRGB(54, 58, 68) bs.Parent = btn
+			local ico = instanceNew("ImageLabel")
+			ico.BackgroundTransparency = 1
+			ico.ScaleType = Enum.ScaleType.Fit
+			ico.Size = UDim2.fromOffset(22, 22)
+			ico.Position = UDim2.new(0, 6, 0.5, -11)
+			ico.Image = _planterIcon(pName) or ""
+			ico.Parent = btn
+			local cb = instanceNew("TextLabel")
+			cb.Size = UDim2.fromOffset(16, 16)
+			cb.Position = UDim2.new(1, -22, 0.5, -8)
+			cb.BackgroundColor3 = Color3.fromRGB(28, 30, 36)
+			cb.BorderSizePixel = 0
+			cb.Font = Enum.Font.GothamBold
+			cb.TextSize = 11
+			cb.TextColor3 = Color3.fromRGB(244, 255, 248)
+			cb.Text = ""
+			cb.Parent = btn
+			local cbc = instanceNew("UICorner") cbc.CornerRadius = UDim.new(0, 4) cbc.Parent = cb
+			local cbs = instanceNew("UIStroke") cbs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border cbs.Thickness = 1 cbs.Color = Color3.fromRGB(72, 76, 86) cbs.Parent = cb
+			_limBtns[pName] = {btn = btn, stroke = bs, icon = ico, box = cb, boxStroke = cbs}
+			btn.MouseButton1Click:Connect(function()
+				nectar2.limitedPlanters[pName] = not (nectar2.limitedPlanters[pName] == true)
+				_syncLimitedPlanters()
+				if t3.planters then t3.planters() end
+				if _G.AtlasSavePreset then _G.AtlasSavePreset() end
+			end)
+		end
+		_syncLimitedPlanters()
+		nectar.syncLimitedPlanters = _syncLimitedPlanters
 	end
-	nectar.allowedplanters = v3820("Allowed Planters", Nectar, t295, nil, t3.planters, nectar2, "allowedplanters", {Planter = true, Multiple = true, Width = 250})
 	nectar.blacklistedfields = v3820("Allowed Fields", Nectar, t13, true, t3.planters, nectar2, "blacklistedfields", {Field = true, Multiple = true, Blacklist = true, Width = 250})
 	nectar.harvestatpercentage = v3818("Harvest At Percentage", Nectar, t3.planters, nectar2, "harvestatpercentage")
 	nectar.harvestat = v3821("Harvest At", Nectar, t3.planters, 1, 100, nectar2, "harvestat", {Left = true})
 	nectar.harvestaftertime = v3818("Harvest After Time", Nectar, t3.planters, nectar2, "harvestaftertime")
 	nectar.timetoharvest = v3821("Time To Harvest", Nectar, t3.planters, 0.25, 6, nectar2, "timetoharvest", {Left = true, Res = 0.25, Format = _fmt15m})
 	do
-		local _presetsMap = {
-			Blue = {"comforting", "motivating", "satisfying", "refreshing", "invigorating"},
-			Red = {"invigorating", "refreshing", "motivating", "satisfying", "comforting"},
-			White = {"satisfying", "motivating", "refreshing", "comforting", "invigorating"},
-		}
-		local _presetBtns, _nRows = {}, {}
-		local _presetBar = instanceNew("Frame")
-		_presetBar.Size, _presetBar.BackgroundTransparency = UDim2.new(1, - 2, 0, 24), 1
-		_presetBar.Parent = Nectar.Box
-		local _pbLayout = instanceNew("UIListLayout")
-		_pbLayout.FillDirection, _pbLayout.Padding = Enum.FillDirection.Horizontal, UDim.new(0, 4)
-		_pbLayout.Parent = _presetBar
+		local _nRows = {}
 		local _listFrame = instanceNew("Frame")
 		_listFrame.Size, _listFrame.BackgroundTransparency = UDim2.new(1, - 2, 0, 5 * 30), 1
 		_listFrame.Parent = Nectar.Box
@@ -70528,11 +72452,6 @@ do
 			return ord
 		end
 		local function _syncNectarVisual()
-			for pName, btn in _presetBtns do
-				local act =(nectar2.preset == pName)
-				btn.BackgroundColor3 = act and Color3.fromRGB(64, 96, 178) or Color3.fromRGB(28, 34, 48)
-				btn.TextColor3 = act and Color3.new(1, 1, 1) or Color3.fromRGB(185, 198, 220)
-			end
 			local ord = _getOrder()
 			for rank, k in ipairs(ord) do
 				nectar2[k .. "p"] = rank
@@ -70540,18 +72459,30 @@ do
 				if rw then
 					local en = nectar2[k] ~= false
 					rw.frame.LayoutOrder = rank
-					rw.frame.BackgroundTransparency = en and 0.1 or 0.48
-					rw.rank.Text = tostring(rank)
-					rw.icon.ImageColor3 = en and rw.color or Color3.fromRGB(108, 116, 130)
-					rw.icon.ImageTransparency = en and 0 or 0.45
-					if rw.up then
-						rw.up.TextColor3 = rank > 1 and Color3.fromRGB(215, 226, 245) or Color3.fromRGB(92, 102, 120)
-						rw.up.BackgroundTransparency = rank > 1 and 0 or 0.5
+					rw.frame.BackgroundColor3 = en and Color3.fromRGB(24, 30, 42) or Color3.fromRGB(16, 17, 20)
+					rw.frame.BackgroundTransparency = en and 0.05 or 0.35
+					if rw.stroke then
+						rw.stroke.Color = en and rw.color or Color3.fromRGB(56, 40, 42)
+						rw.stroke.Transparency = en and 0.55 or 0.45
+					end
+					rw.rank.Text = en and tostring(rank) or "×"
+					rw.rank.BackgroundColor3 = en and Color3.fromRGB(40, 52, 74) or Color3.fromRGB(46, 26, 28)
+					rw.rank.TextColor3 = en and Color3.new(1, 1, 1) or Color3.fromRGB(168, 92, 98)
+					rw.icon.ImageColor3 = en and rw.color or Color3.fromRGB(82, 86, 94)
+					rw.icon.ImageTransparency = en and 0 or 0.68
+					if rw.slider and rw.slider.Indicator then
+						rw.slider.Indicator.BackgroundTransparency = en and 0 or 0.72
+					end
+					if rw.slider and rw.slider.Text then
+						rw.slider.Text.TextColor3 = en and Color3.fromRGB(236, 240, 248) or Color3.fromRGB(112, 114, 122)
+					end
+					if rw.slider and rw.slider.Value then
+						rw.slider.Value.TextColor3 = en and Color3.fromRGB(236, 240, 248) or Color3.fromRGB(112, 114, 122)
 					end
 					local val = math.clamp(tonumber(nectar2[k .. "min"]) or 15, 0.25, 24)
 					local disp = math.floor(math.floor(val / 0.25 + 0.5) * 0.25 * 100) / 100
 					rw.slider.Indicator.Size = UDim2.new((val - 0.25) / 23.75, 0, 0, 20)
-					rw.slider.Value.Text = _fmt15m(disp)
+					rw.slider.Value.Text = en and _fmt15m(disp) or "OFF"
 				end
 			end
 		end
@@ -70568,45 +72499,22 @@ do
 			_syncNectarVisual()
 			t3.planters()
 		end
-		for _, pName in ipairs({"Blue", "Red", "White", "Custom"}) do
-			local b = instanceNew("TextButton")
-			b.Size, b.BorderSizePixel = UDim2.new(0.25, - 3, 1, 0), 0
-			b.Font, b.TextSize, b.Text = Enum.Font.GothamBold, 11, pName
-			b.Parent = _presetBar
-			local bc = instanceNew("UICorner")
-			bc.CornerRadius = UDim.new(0, 5)
-			bc.Parent = b
-			_presetBtns[pName] = b
-			b.MouseButton1Click:Connect(function()
-				nectar2.preset = pName
-				local seq = _presetsMap[pName]
-				if seq then
-					for i_, k in ipairs(seq) do
-						nectar2[k] = true
-						nectar2[k .. "p"] = i_
-						nectar2[k .. "min"] = i_ < 4 and 18 or i_ == 4 and 15 or 10
-					end
-				end
-				_syncNectarVisual()
-				t3.planters()
-			end)
-		end
 		for _, nm in ipairs(_nectarMeta) do
 			local k = nm.key
 			local rf = instanceNew("Frame")
-			rf.Size, rf.BackgroundColor3, rf.BorderSizePixel = UDim2.new(1, 0, 0, 27), Color3.fromRGB(22, 27, 37), 0
+			rf.Size, rf.BackgroundColor3, rf.BorderSizePixel = UDim2.new(1, 0, 0, 27), Color3.fromRGB(24, 30, 42), 0
 			rf.Parent = _listFrame
 			local rc = instanceNew("UICorner")
 			rc.CornerRadius = UDim.new(0, 5)
 			rc.Parent = rf
-			local up = instanceNew("TextButton")
-			up.Size, up.Position, up.Text, up.TextSize = UDim2.fromOffset(18, 20), UDim2.new(0, 4, 0.5, - 10), "▲", 9
-			up.BackgroundColor3, up.TextColor3, up.BorderSizePixel, up.Font = Color3.fromRGB(34, 42, 58), Color3.fromRGB(205, 218, 238), 0, Enum.Font.GothamBold
-			up.Parent = rf
-			local upc = instanceNew("UICorner") upc.CornerRadius = UDim.new(0, 4) upc.Parent = up
-			up.MouseButton1Click:Connect(function() _moveRank(k, (tonumber(nectar2[k .. "p"]) or 1)- 1) end)
+			local rs = instanceNew("UIStroke")
+			rs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+			rs.Thickness = 1
+			rs.Transparency = 0.55
+			rs.Color = nm.color
+			rs.Parent = rf
 			local ic = instanceNew("ImageButton")
-			ic.Size, ic.Position, ic.Image = UDim2.fromOffset(18, 18), UDim2.new(0, 25, 0.5, - 9), nm.icon
+			ic.Size, ic.Position, ic.Image = UDim2.fromOffset(18, 18), UDim2.new(0, 6, 0.5, - 9), nm.icon
 			ic.BackgroundTransparency, ic.ScaleType, ic.AutoButtonColor, ic.BorderSizePixel = 1, Enum.ScaleType.Fit, false, 0
 			ic.Parent = rf
 			ic.MouseButton1Click:Connect(function()
@@ -70620,7 +72528,7 @@ do
 				_syncNectarVisual()
 				t3.planters()
 			end, 0.25, 24, nectar2, k .. "min", {Left = true, Scale = true, Res = 0.25, Format = _fmt15m})
-			sl.Instance.Position, sl.Instance.Size = UDim2.new(0, 47, 0.5, - 10), UDim2.new(1, - 75, 0, 20)
+			sl.Instance.Position, sl.Instance.Size = UDim2.new(0, 29, 0.5, - 10), UDim2.new(1, - 57, 0, 20)
 			nectar[nm.name .. "min"] = sl
 			local rk = instanceNew("TextBox")
 			rk.Size, rk.Position = UDim2.fromOffset(20, 20), UDim2.new(1, - 24, 0.5, - 10)
@@ -70632,10 +72540,10 @@ do
 				local n = tonumber(rk.Text)
 				if n and n >= 1 and n <= 5 then _moveRank(k, n) else _syncNectarVisual() end
 			end)
-			_nRows[k] = {frame = rf, up = up, icon = ic, slider = sl, rank = rk, color = nm.color}
+			_nRows[k] = {frame = rf, stroke = rs, icon = ic, slider = sl, rank = rk, color = nm.color}
 		end
 		_syncNectarVisual()
-		v3814("▲: move up  •  icon: on/off  •  1-5: priority  •  slider: min", Nectar)
+		v3814("icon: on/off  •  1-5: priority  •  slider: min", Nectar)
 	end
 	if v98 then
 		t5.ToggleFolder(Nectar, true)
@@ -71044,9 +72952,6 @@ do
 			if changed then _savePlanterTimers16() end
 		end
 		local pf = monthlyRewards
-		local pStatus = v3814("Status: Ready", pf)
-		local pSummary = v3814("Active: 0 • Ready: 0", pf)
-		pSummary.TextColor3 = Color3.fromRGB(168, 224, 198)
 		local planterBusy = false
 		local function _resolveRewardIcon(itemKey)
 			if not itemKey then return nil end
@@ -71142,10 +73047,13 @@ do
 					if eta == nil and row and row.last and usedBase then
 						eta = math.max(0, row.last + usedBase - os.time())
 					end
-					if eta == nil and row and row.lastMiss and (os.time() - row.lastMiss) < 86400 then
-						return math.max(0, row.lastMiss + 86400 - os.time()), usedBase
+					if eta ~= nil then
+						return eta, usedBase, (eta <= 0) and "ready" or "claimed"
 					end
-					return eta, usedBase
+					if row and row.lastMiss and (os.time() - row.lastMiss) < 86400 then
+						return math.max(0, row.lastMiss + 86400 - os.time()), usedBase, "missed"
+					end
+					return nil, usedBase, "unclaimed"
 				end,
 				getVerifyTag = function()
 					local row = _planterTimers.observed and _planterTimers.observed[key]
@@ -71182,12 +73090,13 @@ do
 					local row = _planterTimers.observed and _planterTimers.observed[obsKey]
 					if row and row.last then
 						local iv = row.interval or extra.sec
-						return math.max(0, row.last + iv - os.time()), iv
+						local rem = math.max(0, row.last + iv - os.time())
+						return rem, iv, (rem <= 0) and "ready" or "claimed"
 					end
 					if row and row.lastMiss and (os.time() - row.lastMiss) < 86400 then
-						return math.max(0, row.lastMiss + 86400 - os.time()), extra.sec
+						return math.max(0, row.lastMiss + 86400 - os.time()), extra.sec, "missed"
 					end
-					return nil, extra.sec
+					return nil, extra.sec, "unclaimed"
 				end,
 				getVerifyTag = function()
 					local obsKey = extra.key .. ":" .. extra.pot
@@ -71229,13 +73138,14 @@ do
 					getETA = function()
 						local stamp =(_planterTimers[kindSpec.kind] or {})[pot]
 						if stamp then
-							return math.max(0, stamp + def.cooldown - os.time()), def.cooldown
+							local rem = math.max(0, stamp + def.cooldown - os.time())
+							return rem, def.cooldown, (rem <= 0) and "ready" or "claimed"
 						end
 						local meta = _planterTimers.waxMeta and _planterTimers.waxMeta[kindSpec.kind .. ":" .. pot]
 						if meta and meta.lastMiss and (os.time() - meta.lastMiss) < 86400 then
-							return math.max(0, meta.lastMiss + 86400 - os.time()), def.cooldown
+							return math.max(0, meta.lastMiss + 86400 - os.time()), def.cooldown, "missed"
 						end
-						return nil, def.cooldown
+						return nil, def.cooldown, "unclaimed"
 					end,
 					getVerifyTag = function()
 						local meta = _planterTimers.waxMeta and _planterTimers.waxMeta[kindSpec.kind .. ":" .. pot]
@@ -71277,53 +73187,7 @@ do
 			table.insert(rowCards, {entry = entry, order = idx})
 		end
 		local renderList = function()
-			local eggs = _getEggs16()
-			local _, liveCount, activePots = _getLivePlanters16()
-			local activeCount, readyCount, ownedCount = 0, 0, 0
-			for _, rec in ipairs(rowCards) do
-				local e = rec.entry
-				if e.getOn() then activeCount += 1 end
-				local eta = e.getETA()
-				if eta ~= nil and eta <= 0 then readyCount += 1 end
-				if _hasPlanter16(e.planter, eggs, activePots) then ownedCount += 1 end
-			end
-			local stkTag = rewards2.stickerOnce and (" • Sticker: 1× (" .. tostring(rewards2.stickerField or "Any") .. ")") or ""
-			pSummary.Text = string.format("On: %d • Ready: %d • Owned: %d/%d • Pots: %d/3%s", activeCount, readyCount, ownedCount, #rowCards, liveCount, stkTag)
-			if planterBusy then
-				local _actP = t18 and t18._activePlanterTask
-				if _actP and _actP.kind == "periodic" and _actP.detail then
-					pStatus.Text = "Status: Periodic — " .. tostring(_actP.detail)
-				else
-					pStatus.Text = "Status: Periodic (Working...)"
-				end
-				pStatus.TextColor3 = Color3.fromRGB(255, 206, 94)
-			elseif not rewards2.enabled then
-				pStatus.Text = "Status: Disabled"
-				pStatus.TextColor3 = Color3.fromRGB(150, 162, 180)
-			elseif activeCount == 0 then
-				pStatus.Text = "Status: No rewards selected"
-				pStatus.TextColor3 = Color3.fromRGB(150, 162, 180)
-			elseif readyCount > 0 then
-				local _dueName = nil
-				for _, rec in ipairs(rowCards) do
-					local e = rec.entry
-					if e.getOn() then
-						local eta = e.getETA()
-						if eta ~= nil and eta <= 0 then
-							_dueName = e.displayName .. " (" .. e.planter .. ")"
-							break
-						end
-					end
-				end
-				pStatus.Text = _dueName and ("Status: Periodic Ready — " .. _dueName) or string.format("Status: Periodic Ready (%d due)", readyCount)
-				pStatus.TextColor3 = Color3.fromRGB(130, 238, 174)
-			elseif liveCount >= 3 then
-				pStatus.Text = string.format("Status: Pots full (%d/3)", liveCount)
-				pStatus.TextColor3 = Color3.fromRGB(130, 195, 255)
-			else
-				pStatus.Text = "Status: Waiting cooldowns"
-				pStatus.TextColor3 = Color3.fromRGB(184, 196, 214)
-			end
+			-- Status & On header summary text removed per user request; individual rows carry clear color states.
 		end
 		t8._monthlyApi = {
 			entries = _entries,
@@ -71626,6 +73490,54 @@ do
 							end
 						end
 					end
+					if rem == nil and rec.key == "Sticker Stack" and stats then
+						-- Live Sticker Stack buff duration is the real cooldown (scales with stacked stickers)
+						if t11 and t11.StatModifiers and t11.StatModifiers.GetModsBySource then
+							local okM, mods = pcall(u60, t11.StatModifiers.GetModsBySource, stats, "Sticker Stack")
+							if okM and type(mods) == "table" and mods[1] then
+								local m = mods[1]
+								local dur = tonumber(m.Dur) or 0
+								local stT = tonumber(m.Start) or 0
+								if dur > 0 and stT > 0 then
+									rem = math.max(0, dur - (nowSec - stT))
+								end
+							end
+						end
+						if rem == nil and t11 and t11.StickerStackMachine and t11.StickerStackMachine.IsAnimating then
+							local okA, isAnim = pcall(u60, t11.StickerStackMachine.IsAnimating)
+							if okA and isAnim then
+								rem = 15
+							end
+						end
+						if rem == nil and BuffTile and BuffTile.GetBuffTile then
+							local okBt, bt = pcall(u60, BuffTile.GetBuffTile, "Sticker Stack")
+							if okBt and bt and bt.Obj and bt.Obj.Parent then
+								local bg = bt.Obj:FindFirstChild("BG")
+								local bar = bg and bg:FindFirstChild("Bar")
+								if bar and bar.Size and bar.Size.Y.Scale > 0.005 then
+									rem = math.max(1, math.floor(bar.Size.Y.Scale * effCd))
+								end
+							end
+						end
+						if rem == nil then
+							local lastS = (stats.SystemTimes and tonumber(stats.SystemTimes.StickerStack))
+								or (stats.ToyTimes and (tonumber(stats.ToyTimes["Sticker Stack"]) or tonumber(stats.ToyTimes.StickerStack)))
+							if lastS and lastS > 0 then
+								rem = math.max(0, effCd - (nowSec - lastS))
+							else
+								rem = 0
+							end
+						end
+					elseif rem == nil and rec.key == "Sticker Printer" and stats then
+						local lastP = (stats.SystemTimes and (tonumber(stats.SystemTimes.StickerPrinter) or tonumber(stats.SystemTimes["Sticker Printer"])))
+							or (stats.ToyTimes and (tonumber(stats.ToyTimes["Sticker Printer"]) or tonumber(stats.ToyTimes.StickerPrinter)))
+						local pCd = (effCd and effCd > 0) and effCd or 3600
+						if lastP and lastP > 0 then
+							rem = math.max(0, pCd - (nowSec - lastP))
+						else
+							rem = 0
+						end
+					end
 					if rem == nil and stats then
 						if playCdSec and playCdSec > 0 then
 							local lastP = stats.ToyPlaytimes and tonumber(stats.ToyPlaytimes[rec.key])
@@ -71664,10 +73576,10 @@ do
 						pill.TextColor3 = Color3.fromRGB(150, 160, 180)
 					elseif rem <= 0 then
 						pill.Text = gbcAvail and ("✅ x" .. tostring(gbcAvail)) or "✅"
-						pill.TextColor3 = Color3.fromRGB(200, 200, 200)
+						pill.TextColor3 = Color3.fromRGB(130, 225, 155)
 					else
 						pill.Text = _fmtToyCd(rem)
-						pill.TextColor3 = Color3.fromRGB(200, 200, 200)
+						pill.TextColor3 = Color3.fromRGB(235, 200, 120)
 					end
 				end
 			end
@@ -73498,22 +75410,25 @@ do
 
 		local function _refreshHsLabel()
 			if not _hsStatLbl or not _hsStatLbl.Parent then return end
-			local cnt, sk = 0, 0
+			local cnt, sk, ign = 0, 0, 0
 			if _G._AtlasGatherHiddenStickers then
-				local list, skip = _G._AtlasGatherHiddenStickers(false)
+				local list, skip, ignored = _G._AtlasGatherHiddenStickers(true)
 				cnt = type(list) == "table" and #list or 0
 				sk = tonumber(skip) or 0
+				ign = tonumber(ignored) or 0
 			end
+			local parts = {}
+			if sk > 0 then table.insert(parts, string.format("%d Seeker", sk)) end
+			if ign > 0 then table.insert(parts, string.format("%d ignored", ign)) end
+			local extra = (#parts > 0) and (" • " .. table.concat(parts, " • ")) or ""
 			local hsSt = _G._AtlasHiddenStickerState
 			if hsSt and hsSt.running then
-				_hsStatLbl.Text = string.format("Hidden Stickers: collecting (%d left)", cnt)
+				_hsStatLbl.Text = string.format("Hidden Stickers: collecting (%d left)%s", cnt, extra)
 				_hsStatLbl.TextColor3 = Color3.fromRGB(245, 208, 120)
 			elseif cnt > 0 then
-				local extra = (sk > 0) and string.format(" • %d Seeker", sk) or ""
 				_hsStatLbl.Text = string.format("Hidden Stickers: %d ready%s", cnt, extra)
 				_hsStatLbl.TextColor3 = toys2.hiddenstickers and Color3.fromRGB(130, 210, 155) or Color3.fromRGB(215, 212, 224)
 			else
-				local extra = (sk > 0) and string.format(" (%d need Seeker)", sk) or ""
 				_hsStatLbl.Text = "Hidden Stickers: 0 ready" .. extra
 				_hsStatLbl.TextColor3 = Color3.fromRGB(155, 155, 170)
 			end
@@ -73984,17 +75899,30 @@ do
 		missLbl.Parent = reqRow
 		toys.itemcosts = reqLbl
 		toys.itemmissing = missLbl
+		local function _onProgLblChanged()
+			if Progression and Progression.Open and t5.RefreshFolder then
+				task.defer(function()
+					if Progression and Progression.Open and t5.RefreshFolder then
+						pcall(t5.RefreshFolder, Progression)
+					end
+				end)
+			end
+		end
+		reqLbl:GetPropertyChangedSignal("AbsoluteSize"):Connect(_onProgLblChanged)
+		missLbl:GetPropertyChangedSignal("AbsoluteSize"):Connect(_onProgLblChanged)
 	end
 	toys.progfolder = Progression
-	-- Move Blender directly underneath Progression in Toys left column
+	-- Move Blender and Equipment Goals directly underneath Progression in Toys left column
 	task.defer(function()
 		local bf = t8 and t8._blenderFolder
-		if not (bf and bf.Instance and Progression and Progression.Instance and Progression.Instance.Parent) then return end
+		local eq = t8 and t8._equipmentGoalsFolder
+		if not (Progression and Progression.Instance and Progression.Instance.Parent) then return end
 		local parentCol = Progression.Instance.Parent
-		bf.Instance.Parent = parentCol
+		if bf and bf.Instance then bf.Instance.Parent = parentCol end
+		if eq and eq.Instance then eq.Instance.Parent = parentCol end
 		local ordered = {}
 		for _, ch in ipairs(parentCol:GetChildren()) do
-			if ch:IsA("GuiObject") and ch ~= bf.Instance then
+			if ch:IsA("GuiObject") and ch ~= (bf and bf.Instance) and ch ~= (eq and eq.Instance) then
 				table.insert(ordered, ch)
 			end
 		end
@@ -74010,8 +75938,15 @@ do
 			end
 			seq += 10
 		end
-		bf.Instance.LayoutOrder = progOrder + 1
-		if t5.RefreshFolder then pcall(t5.RefreshFolder, bf) end
+		if bf and bf.Instance then
+			bf.Instance.LayoutOrder = progOrder + 1
+			if t5.RefreshFolder then pcall(t5.RefreshFolder, bf) end
+		end
+		if eq and eq.Instance then
+			eq.Instance.LayoutOrder = progOrder + 2
+			if t5.RefreshFolder then pcall(t5.RefreshFolder, eq) end
+		end
+		if t5.RefreshFolder then pcall(t5.RefreshFolder, Progression) end
 	end)
 end
 do
@@ -74384,9 +76319,41 @@ do
 			opts = opts or {}
 			local baseZ = body.ZIndex
 			local widthInset = tonumber(opts.widthInset) or 4
-			local ctx, rows = _readContext()
+			local ctx, rows, nextUpd = _readContext()
 			local totalH = 0
 			local padGap = 4
+
+			if ctx.gateOpen and nextUpd and nextUpd > 0 then
+				local hdr = instanceNew("Frame")
+				hdr.Name = "DapperRerollBar"
+				hdr.Size = UDim2.new(1, -widthInset, 0, 20)
+				hdr.BackgroundColor3 = Color3.fromRGB(28, 30, 34)
+				hdr.BorderSizePixel = 0
+				hdr.LayoutOrder = 0
+				hdr.ZIndex = baseZ + 1
+				hdr.Parent = body
+				local hc = instanceNew("UICorner") hc.CornerRadius = UDim.new(0, 4) hc.Parent = hdr
+				local hs = instanceNew("UIStroke")
+				hs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+				hs.Color = Color3.fromRGB(65, 67, 71)
+				hs.Transparency = 0.5
+				hs.Thickness = 1
+				hs.Parent = hdr
+				local rLbl = instanceNew("TextLabel")
+				rLbl.Name = "DapperRerollLbl"
+				rLbl.BackgroundTransparency = 1
+				rLbl.Size = UDim2.new(1, -12, 1, 0)
+				rLbl.Position = UDim2.fromOffset(6, 0)
+				rLbl.Font = Enum.Font.GothamMedium
+				rLbl.TextSize = 11
+				rLbl.TextXAlignment = Enum.TextXAlignment.Left
+				local rem = math.max(0, math.floor(nextUpd - os.time()))
+				rLbl.TextColor3 = rem <= 300 and Color3.fromRGB(245, 208, 120) or Color3.fromRGB(190, 202, 222)
+				rLbl.Text = rem > 0 and ("Reroll in: " .. _fmtClock(rem)) or "Reroll: due now"
+				rLbl.ZIndex = hdr.ZIndex + 1
+				rLbl.Parent = hdr
+				totalH += 20 + padGap
+			end
 
 			if not ctx.gateOpen then
 				local lk = instanceNew("TextLabel")
@@ -74655,6 +76622,8 @@ do
 		liveLay.Padding = UDim.new(0, 4)
 		liveLay.Parent = liveWrap
 		local lastInlineH = 0
+		local lastSig = nil
+		local cachedNextUpd = nil
 		local function _hasOpenDropdown()
 			if type(dapperBearShop.Dropdowns) ~= "table" then return false end
 			for dd in dapperBearShop.Dropdowns do
@@ -74662,15 +76631,47 @@ do
 			end
 			return false
 		end
-		local function _refreshInline()
+		local function _buildDapperSig(ctx, rows, nextUpd)
+			local parts = {
+				tostring(ctx.gateOpen),
+				tostring(nextUpd or 0),
+				tostring(ctx.allowedSlots or 0),
+				tostring(ctx.dbQuests or -1),
+			}
+			for _, r in ipairs(rows) do
+				parts[#parts + 1] = string.format("%s:%s:%s:%s:%s:%.2f",
+					tostring(r.slot), tostring(r.name), tostring(r.bought), tostring(r.canBuy), tostring(r.tagTxt or ""), tonumber(r.pot) or 0)
+			end
+			return table.concat(parts, "|")
+		end
+		local function _updateRerollLblOnly()
+			local bar = liveWrap:FindFirstChild("DapperRerollBar")
+			local rLbl = bar and bar:FindFirstChild("DapperRerollLbl")
+			if rLbl and cachedNextUpd and cachedNextUpd > 0 then
+				local rem = math.max(0, math.floor(cachedNextUpd - os.time()))
+				rLbl.TextColor3 = rem <= 300 and Color3.fromRGB(245, 208, 120) or Color3.fromRGB(190, 202, 222)
+				rLbl.Text = rem > 0 and ("Reroll in: " .. _fmtClock(rem)) or "Reroll: due now"
+				return true
+			end
+			return false
+		end
+		local function _refreshInline(force)
 			if not liveWrap.Parent then return end
+			local ctx, rows, nextUpd = _readContext()
+			cachedNextUpd = nextUpd
+			local sig = _buildDapperSig(ctx, rows, nextUpd)
+			if not force and sig == lastSig then
+				_updateRerollLblOnly()
+				return
+			end
+			lastSig = sig
 			for _, ch in ipairs(liveWrap:GetChildren()) do
 				if not ch:IsA("UIListLayout") then ch:Destroy() end
 			end
 			local newH = _renderShop(liveWrap, {
 				widthInset = 0,
 				showAutoBuy = false,
-				onCheck = function() task.delay(0.25, _refreshInline) end,
+				onCheck = function() task.delay(0.25, function() _refreshInline(true) end) end,
 			})
 			liveWrap.Size = UDim2.new(1, -10, 0, newH)
 			local hChanged = math.abs(newH - lastInlineH) >= 2
@@ -74680,9 +76681,10 @@ do
 			end
 		end
 		t5._dapper.refreshInline = _refreshInline
-		_refreshInline()
+		_refreshInline(true)
 		local wasOpen = dapperBearShop.Open == true
 		local accT = 0
+		local cdAccT = 0
 		t10:Add("dapperInlineRefresh", RunService.Heartbeat:Connect(function(dt)
 			if not _AtlasCore.Active or not (liveWrap.Parent and ScreenGui and ScreenGui.Parent) then
 				t10:Cancel("dapperInlineRefresh")
@@ -74692,15 +76694,21 @@ do
 			if isOpen and not wasOpen then
 				wasOpen = true
 				accT = 0
-				pcall(_refreshInline)
+				cdAccT = 0
+				pcall(_refreshInline, false)
 				return
 			end
 			wasOpen = isOpen
 			if not isOpen then return end
+			cdAccT += dt
+			if cdAccT >= 1.0 then
+				cdAccT = 0
+				_updateRerollLblOnly()
+			end
 			accT += dt
-			if accT >= 1.5 then
+			if accT >= 3.0 then
 				accT = 0
-				pcall(_refreshInline)
+				pcall(_refreshInline, false)
 			end
 		end))
 	end
@@ -75163,10 +77171,11 @@ do
 		_G.AtlasSSAUpgrade.registerBeesmasToggle(toys.ssabeesmas)
 	end
 	amulet.requireIC_RW = false
-	toys.ssaRefreshBalloon = v3818("Refresh Balloon Blessing (<=10m)", autoStarAmulet, function()
+	toys.ssaRefreshBalloon = v3818("Refresh Balloon Blessing (<=10m)", autoStarAmulet, function(on)
+		amulet.stickerRefreshBalloon = (on == true)
 		if _G.AtlasSavePreset then _G.AtlasSavePreset() end
 	end, amulet, "ssaRefreshBalloon", {
-		Tooltip = "Matches Stump Snail behavior: pauses SSA rolling to refresh\nBalloon Blessing when <=10m remain and Buoyant Bee is in hive."
+		Tooltip = "Matches Stump Snail behavior: pauses SSA / Star Sticker rolling to refresh\nBalloon Blessing when <=10m remain and Buoyant Bee is in hive."
 	})
 	v3823("Configure Amulet", "Star Amulet", autoStarAmulet, amulet, "star")
 	toys.availablerolls = _shcRolls
@@ -75431,6 +77440,7 @@ do
 		end
 
 		local _updateStickerUI
+		local _syncBudgetSlider
 		_roller.shouldYield = function()
 			if not (amulet.stickerYieldTasks == true) then
 				return nil
@@ -75537,7 +77547,7 @@ do
 			end
 			if overrideBudgetLabel and _budgetMap[overrideBudgetLabel] then
 				amulet.stickerBudget = overrideBudgetLabel
-				if toys.starstickerbudget then pcall(t5.SetDropdown, toys.starstickerbudget, overrideBudgetLabel) end
+				if _syncBudgetSlider then pcall(_syncBudgetSlider, overrideBudgetLabel) end
 				if _G.AtlasSavePreset then _G.AtlasSavePreset() end
 			end
 			local bLbl = amulet.stickerBudget or "10T"
@@ -75704,27 +77714,46 @@ do
 		end
 		_rebuildStickerTable()
 
-		-- Compact same-row: Spend Budget dropdown + Start/Stop button (Atlas 1.3 style)
-		local _budgetRow = instanceNew("Frame")
-		_budgetRow.Size = UDim2.new(1, -4, 0, 24)
-		_budgetRow.BackgroundTransparency = 1
-		_budgetRow.Parent = autoStarAmulet.Box
-		local _budgetWrap = {Box = _budgetRow, Open = false}
-		toys.starstickerbudget = v3820("Spend Budget", _budgetWrap, _budgetOrder, nil, function(val)
-			local bLbl = val or amulet.stickerBudget or "10T"
+		-- Smooth full-width Spend Budget slider + Start/Stop button row underneath
+		local _budgetIdxState = { idx = 7 }
+		local function _budgetLabelToIdx(lbl)
+			for i_, nm in ipairs(_budgetOrder) do
+				if nm == lbl then return i_ end
+			end
+			return 7
+		end
+		_budgetIdxState.idx = _budgetLabelToIdx(amulet.stickerBudget or "10T")
+		toys.starstickerbudget = v3821("Spend Budget", autoStarAmulet, function(val)
+			local i_ = math.clamp(math.floor((tonumber(val) or 1) + 0.5), 1, #_budgetOrder)
+			local bLbl = _budgetOrder[i_] or "10T"
+			amulet.stickerBudget = bLbl
 			_roller.budgetLabel = bLbl
 			_roller.budget = _budgetMap[bLbl] or 1e13
 			if _updateStickerUI then pcall(_updateStickerUI) end
-			if _G.AtlasSavePreset then _G.AtlasSavePreset() end
-		end, amulet, "stickerBudget")
-		if toys.starstickerbudget and toys.starstickerbudget.Instance then
-			toys.starstickerbudget.Instance.Position = UDim2.fromOffset(0, 0)
-			toys.starstickerbudget.Instance.Size = UDim2.new(0.56, -3, 1, 0)
+		end, 1, #_budgetOrder, _budgetIdxState, "idx", {
+			Left = true,
+			Scale = true,
+			Res = 1,
+			Format = function(v)
+				local i_ = math.clamp(math.floor((tonumber(v) or 1) + 0.5), 1, #_budgetOrder)
+				return _budgetOrder[i_] or "10T"
+			end
+		})
+		_syncBudgetSlider = function(lbl)
+			local i_ = _budgetLabelToIdx(lbl or amulet.stickerBudget or "10T")
+			_budgetIdxState.idx = i_
+			if toys.starstickerbudget then
+				pcall(t5.SetSlider, toys.starstickerbudget, i_, true)
+			end
 		end
+		local _spendBtnRow = instanceNew("Frame")
+		_spendBtnRow.Size = UDim2.new(1, -4, 0, 26)
+		_spendBtnRow.BackgroundTransparency = 1
+		_spendBtnRow.Parent = autoStarAmulet.Box
 		local _spendBtnInst = instanceNew("TextButton")
 		_spendBtnInst.Name = "AtlasStickerStartBtn"
-		_spendBtnInst.Position = UDim2.new(0.56, 3, 0, 0)
-		_spendBtnInst.Size = UDim2.new(0.44, -3, 1, 0)
+		_spendBtnInst.Position = UDim2.fromOffset(0, 0)
+		_spendBtnInst.Size = UDim2.new(1, 0, 1, 0)
 		_spendBtnInst.BackgroundColor3 = Color3.fromRGB(41, 74, 122)
 		_spendBtnInst.BorderSizePixel = 0
 		_spendBtnInst.Font = Enum.Font.GothamBold
@@ -75732,7 +77761,7 @@ do
 		_spendBtnInst.TextColor3 = Color3.fromRGB(237, 237, 237)
 		_spendBtnInst.Text = "Start"
 		_spendBtnInst.AutoButtonColor = true
-		_spendBtnInst.Parent = _budgetRow
+		_spendBtnInst.Parent = _spendBtnRow
 		local _sbc = instanceNew("UICorner") _sbc.CornerRadius = UDim.new(0, 4) _sbc.Parent = _spendBtnInst
 		local _sbs = instanceNew("UIStroke") _sbs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border _sbs.Color = Color3.fromRGB(65, 67, 71) _sbs.Transparency = 0.25 _sbs.Thickness = 1 _sbs.Parent = _spendBtnInst
 		_spendBtnInst.MouseButton1Click:Connect(function()
@@ -75764,11 +77793,6 @@ do
 		})
 		t5.ToggleSwitch(toys.starstickerabove, amulet.stickerAboveFarm ~= false, true)
 
-		toys.starstickerRefreshBalloon = v3818("Refresh Balloon Blessing (<=10m)", autoStarAmulet, function()
-			if _G.AtlasSavePreset then _G.AtlasSavePreset() end
-		end, amulet, "stickerRefreshBalloon", {
-			Tooltip = "Matches Stump Snail behavior: pauses Star Sticker rolling to refresh\nBalloon Blessing when <=10m remain and Buoyant Bee is in hive."
-		})
 		toys.starstickeryield = v3818("Yield to Bosses / Meteor", autoStarAmulet, function()
 			if _G.AtlasSavePreset then _G.AtlasSavePreset() end
 		end, amulet, "stickerYieldTasks", {
@@ -75810,7 +77834,7 @@ do
 		end
 		_roller.syncUI = _updateStickerUI
 		_G.AtlasSyncStarStickerUI = function()
-			if toys.starstickerbudget then pcall(t5.SetDropdown, toys.starstickerbudget, amulet.stickerBudget or "10T") end
+			if _syncBudgetSlider then pcall(_syncBudgetSlider, amulet.stickerBudget or "10T") end
 			if toys.starstickerabove then pcall(t5.ToggleSwitch, toys.starstickerabove, amulet.stickerAboveFarm ~= false, true) end
 			if toys.starstickeryield then pcall(t5.ToggleSwitch, toys.starstickeryield, amulet.stickerYieldTasks == true, true) end
 			if _G.AtlasApplyStarStickerPriority then pcall(_G.AtlasApplyStarStickerPriority) end
@@ -76856,6 +78880,16 @@ do
 	end
 	config.gliderspeed = v3818("Use Glider For Speed", Movement, nil, vars, "gliderspeed", {
 		Tooltip = "Deploys Glider as a speed supplement on long\nor downhill walking segments (if Glider is equipped)\nand closes it cleanly before turning/arriving."
+	})
+	if vars.antislip == nil then
+		vars.antislip = true
+	end
+	config.antislip = v3818("Anti-Slide (Bear Morph Feel)", Movement, function(on)
+		if _G._AtlasSyncAntiSlip then
+			_G._AtlasSyncAntiSlip(on == true)
+		end
+	end, vars, "antislip", {
+		Tooltip = "Removes ground sliding and lateral drift on stops\nand sharp turns for crisp Bear Morph-like control.\nLeaves jumping, gliding, cannons, and knockback untouched."
 	})
 	if vars.gliderCancelEnabled == nil then vars.gliderCancelEnabled = true end
 	if vars.gliderCancelMode == nil then vars.gliderCancelMode = "Seconds" end
@@ -78060,7 +80094,7 @@ do
 		if meta.liveRefreshSec and meta.liveRefreshSec > 0 and _refreshFn then
 			local acc = 0
 			table.insert(entry.conns, RunService.Heartbeat:Connect(function(dt)
-				if not (panel and panel.Parent) then return end
+				if not (panel and panel.Parent and panel.Visible) then return end
 				acc += dt
 				if acc >= meta.liveRefreshSec then
 					acc = 0
@@ -81366,6 +83400,9 @@ if built ~= 1 then
 		t5.ToggleSwitch(farming.autofarm, autofarm.enabled)
 		t5.ToggleSwitch(farming.sprinklers, autofarm.sprinklers)
 		t5.ToggleSwitch(farming.autodig, autofarm.autodig)
+		if farming.farmposenabled then t5.ToggleSwitch(farming.farmposenabled, autofarm.farmposenabled == true) end
+		if farming.farmposradius then t5.SetSlider(farming.farmposradius, tonumber(autofarm.farmposradius) or 25) end
+		if farming.refreshFarmPosLabel then pcall(farming.refreshFarmPosLabel) end
 		t5.ToggleSwitch(farming.scorching, autofarm.scorching)
 		t5.SetSlider(farming.scorchingscore, autofarm.scorchingscore)
 		t5.ToggleSwitch(farming.xflame, autofarm.xflame)
@@ -81520,6 +83557,7 @@ if built ~= 1 then
 		t5.SetDropdown(farming.rarity, puffshrooms.rarity)
 		t5.SetDropdown(farming.fieldsbl, puffshrooms.fieldsbl)
 		t5.SetDropdown(farming.priorityfields, puffshrooms.priorityfields)
+		if farming.syncPuffLoot then farming.syncPuffLoot() end
 		t5.SetDropdown(farming.follow, misc2.follow)
 		t5.SetDropdown(farming.followfieldsbl, misc2.followfieldsbl)
 		t5.ToggleSwitch(farming.sprinkleronly, misc2.sprinkleronly)
@@ -81605,6 +83643,7 @@ if built ~= 1 then
 		end
 		t5.SetSlider(combat.windydonateamt, tonumber(combat2.windydonateamt) or 1)
 		t5.ToggleSwitch(combat.crab, combat2.crab)
+		if combat.showMobDodgeCyl then t5.ToggleSwitch(combat.showMobDodgeCyl, combat2.showMobDodgeCyl == true) end
 		t5.ToggleSwitch(combat.craboil, combat2.craboil)
 		t5.ToggleSwitch(combat.mondo, combat2.mondo)
 		t5.ToggleSwitch(combat.lootmondo, combat2.lootmondo)
@@ -81779,9 +83818,8 @@ if built ~= 1 then
 		if nectar.maxmainfield then t5.ToggleSwitch(nectar.maxmainfield, nectar2.maxmainfield == true) end
 		if nectar.maxmainfieldtarget then t5.SetSlider(nectar.maxmainfieldtarget, tonumber(nectar2.maxmainfieldtarget) or 23.5) end
 		if nectar.questNectarHighPrio then t5.ToggleSwitch(nectar.questNectarHighPrio, nectar2.questNectarHighPrio == true) end
-		if nectar.rewardHighPrio and planters2.rewards then t5.ToggleSwitch(nectar.rewardHighPrio, planters2.rewards.rewardHighPrio == true) end
 		if nectar.preset then t5.SetDropdown(nectar.preset, nectar2.preset, true) end
-		t5.SetDropdown(nectar.allowedplanters, nectar2.allowedplanters)
+		if nectar.syncLimitedPlanters then pcall(nectar.syncLimitedPlanters) end
 		t5.SetDropdown(nectar.blacklistedfields, nectar2.blacklistedfields)
 		t5.ToggleSwitch(nectar.harvestatpercentage, nectar2.harvestatpercentage)
 		t5.SetSlider(nectar.harvestat, nectar2.harvestat)
@@ -81880,6 +83918,7 @@ if built ~= 1 then
 		if toys3.shiverfarm then t5.ToggleSwitch(toys3.shiverfarm, toys4.shiverfarm == true) end
 		t5.ToggleSwitch(toys3.materials, toys4.materials)
 		t5.ToggleSwitch(toys3.stacker, toys4.stacker)
+		if toys3.hiddenstickers then t5.ToggleSwitch(toys3.hiddenstickers, toys4.hiddenstickers == true) end
 		t5.ToggleSwitch(toys3.tickets, toys4.tickets)
 		t5.ToggleSwitch(toys3.discard, toys4.discard)
 		t5.ToggleSwitch(toys3.printer, toys4.printer)
@@ -82024,6 +84063,7 @@ if built ~= 1 then
 		t5.ToggleSwitch(config.cannon, vars.cannon)
 		t5.ToggleSwitch(config.jumpshortcuts, vars.jumpshortcuts)
 		t5.ToggleSwitch(config.gliderspeed, vars.gliderspeed ~= false)
+		if config.antislip then t5.ToggleSwitch(config.antislip, vars.antislip ~= false) end
 		if config.gliderCancelEnabled then t5.ToggleSwitch(config.gliderCancelEnabled, vars.gliderCancelEnabled ~= false) end
 		if config.gliderCancelMode then t5.SetDropdown(config.gliderCancelMode, tostring(vars.gliderCancelMode or "Seconds")) end
 		if config.gliderCancelStuds then t5.SetSlider(config.gliderCancelStuds, tonumber(vars.gliderCancelStuds) or 2, nil, true) end
@@ -82177,14 +84217,14 @@ if built ~= 1 then
 			_moveFolder("Hive", "Select for Mutations", sR, "Session Info", 10)
 			_moveFolder("Hive", "Hive | Level All", sR, "Session Info", 20)
 			_moveFolder("Session Info", "Time Breakdown", sR, "Session Info", 40)
-			_moveFolder("Goals", "Craft", sR, "Session Info", 50)
+			-- Blender & Equipment Goals live directly under Progression in Toys
 			_moveFolder("Goals", "Material Sources", sR, "Session Info", 55)
 			-- Move any remaining dynamic Goals folders (calculators etc.) to bottom-right
 			local gOrder = 60
 			local goalsRem = {}
 			for fKey, fObj in t5._folders do
 				local tn, ft = tostring(fKey):match("^(.-)::(.*)$")
-				if tn == "Goals" and ft and fObj and fObj.Instance then
+				if tn == "Goals" and ft and ft ~= "Blender" and ft ~= "Equipment Goals" and ft ~= "Craft" and fObj and fObj.Instance then
 					table.insert(goalsRem, {key = fKey, title = ft, obj = fObj})
 				end
 			end
@@ -82196,10 +84236,35 @@ if built ~= 1 then
 				t5._folders["Session Info::" .. rec.title] = rec.obj
 				t5._folders[rec.key] = nil
 			end
-			-- Style Session Info blocks (including Select for Mutations & merged Level All) as compact collapsible icon blocks
+			-- Plain text line headers (no bulky icon card block) for Blender & Equipment Goals
+			local function _applyPlainTextHeader(fKey, labelText)
+				local fObj = t5._folders[fKey]
+				if not (fObj and fObj.Instance) then return end
+				local hdr = fObj.Instance:FindFirstChildOfClass("TextButton")
+				if not hdr then return end
+				hdr:SetAttribute("_PlainTextStyled", true)
+				fObj._closedHeight = 22
+				fObj._compactBoxTop = false
+				hdr.Size = UDim2.new(1, 0, 0, 22)
+				hdr.BackgroundTransparency = 1
+				hdr.BorderSizePixel = 0
+				hdr.TextXAlignment = Enum.TextXAlignment.Left
+				hdr.Font = Enum.Font.GothamBold
+				hdr.TextSize = 12
+				hdr.TextColor3 = Color3.fromRGB(224, 230, 240)
+				hdr.Text = "  " .. labelText
+				local _fa = hdr:FindFirstChild("_FolderAccent")
+				if _fa then _fa.Visible = false end
+				local _fb = fObj.Instance:FindFirstChild("_FolderBorder")
+				if _fb then _fb.Transparency = 0.85 end
+				if fObj.Indicator then
+					fObj.Indicator.Position = UDim2.new(1, -18, 0.5, -7)
+				end
+				pcall(t5.ToggleFolder, fObj, false, false)
+			end
+			-- Style remaining Session Info blocks as compact collapsible icon blocks
 			local _compactSessionMeta = {
 				["Select for Mutations"] = {title = "Select for Mutations", sub = "Until Mutation feeder", icon = "rbxassetid://4483236276", accent = Color3.fromRGB(168, 224, 132)},
-				["Craft"] = {title = "Blender", sub = "Auto-craft & queue", icon = "rbxassetid://5144657109", accent = Color3.fromRGB(41, 74, 122)},
 				["Items received"] = {title = "Items Received", sub = "Drops & gains log", icon = "rbxassetid://1472135114", accent = Color3.fromRGB(240, 198, 92)},
 				["Time Breakdown"] = {title = "Time Breakdown", sub = "Session activity stats", icon = "rbxassetid://247421299", accent = Color3.fromRGB(122, 186, 248)},
 				["Hive | Level All"] = {title = "Level All & Slots", sub = "Leveling & auto bee slots", icon = "rbxassetid://2028574353", accent = Color3.fromRGB(124, 224, 154)},
@@ -82265,16 +84330,21 @@ if built ~= 1 then
 				if _fa then _fa.Visible = false end
 				pcall(t5.ToggleFolder, fObj, false, false)
 			end
+			_applyPlainTextHeader("Session Info::Craft", "Blender")
+			_applyPlainTextHeader("Session Info::Blender", "Blender")
+			_applyPlainTextHeader("Session Info::Equipment Goals", "Equipment Goals")
 			for sTitle, meta in _compactSessionMeta do
 				_applyCompactSessionCard("Session Info::" .. sTitle, meta)
 			end
 			for _, rec in ipairs(goalsRem) do
-				_applyCompactSessionCard("Session Info::" .. rec.title, {
-					title = rec.title,
-					sub = "Click to expand",
-					icon = "rbxassetid://15742519363",
-					accent = Color3.fromRGB(156, 142, 212),
-				})
+				if rec.title ~= "Blender" and rec.title ~= "Equipment Goals" and rec.title ~= "Craft" then
+					_applyCompactSessionCard("Session Info::" .. rec.title, {
+						title = rec.title,
+						sub = "Click to expand",
+						icon = "rbxassetid://15742519363",
+						accent = Color3.fromRGB(156, 142, 212),
+					})
+				end
 			end
 			if goalsTab and goalsTab.button then goalsTab.button.Visible = false end
 			if hiveTab and hiveTab.button then hiveTab.button.Visible = false end

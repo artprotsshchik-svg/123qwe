@@ -874,7 +874,7 @@
 						local ipairs_ = ipairs
 						local purchase = type_(p391.purchase) == "table" and p391.purchase or {p391.purchase}
 						local exitTo3
-						local v2618, t165, t166, nextItem
+						local v2618, t165, t166, t166Miss, nextItem
 						for _, v in ipairs_(purchase) do
 							local v2624
 							local s10
@@ -950,7 +950,7 @@
 											local Value4 = LocalPlayer.CoreStats.Honey.Value
 											local v2651 = true
 											t166 = {}
-											local t166Miss = {}
+											t166Miss = {}
 											local v2652, v2653, v2654 = ipairs(not v2649[1] and {v2649} or v2649)
 											for _, v2 in v2652, v2653, v2654 do
 												if v2.Category == "Honey" then
@@ -1019,11 +1019,16 @@
 						elseif exitTo3 == 3 then
 							if t8.toys.nextitem.Text == "Next item: ?" then
 								t8.toys.nextitem.Text = "Next item: " .. nextItem
-								t8.toys.itemcosts.Text = "Requirements:\n" .. table.concat(t166, "\n")
+								t8.toys.itemcosts.Text = "Requirements:\n" .. table.concat(t166 or {}, "\n")
 								if t8.toys.itemmissing then
-									t8.toys.itemmissing.Text = "Missing:\n" .. table.concat(t166Miss, "\n")
+									t8.toys.itemmissing.Text = "Missing:\n" .. table.concat(t166Miss or {}, "\n")
 								end
 								t5.RefreshFolder(t8.toys.progfolder)
+								task.delay(0.08, function()
+									if t8 and t8.toys and t8.toys.progfolder and t8.toys.progfolder.Open and t5.RefreshFolder then
+										pcall(t5.RefreshFolder, t8.toys.progfolder)
+									end
+								end)
 							end
 							if p391.blocking then
 								return true
@@ -1181,38 +1186,91 @@
 				end, nil, "progression", {"passive"})
 			end
 			local _hsFailUntil = setmetatable({}, {__mode = "k"})
+			local _hsFailCount = setmetatable({}, {__mode = "k"})
+			local _hsUnreachable = setmetatable({}, {__mode = "k"})
+			local _hsUnreachablePos = {}
 			local _hsNextScanClk = 0
 			local _hsSessionCollected = 0
-			local _hsState = { running = false, current = nil, lastCollected = 0 }
+			local _hsState = { running = false, current = nil, lastCollected = 0, ignored = 0 }
 			_G._AtlasHiddenStickerState = _hsState
 			_G._AtlasResetHsBackoff = function()
 				table.clear(_hsFailUntil)
+				table.clear(_hsFailCount)
+				table.clear(_hsUnreachable)
+				table.clear(_hsUnreachablePos)
+				_hsState.ignored = 0
 				_hsNextScanClk = 0
 			end
+			local function _hsPosKey(pos)
+				if not pos then return nil end
+				return string.format("%d_%d_%d", math.floor(pos.X / 3 + 0.5), math.floor(pos.Y / 3 + 0.5), math.floor(pos.Z / 3 + 0.5))
+			end
+			local function _isHsIgnored(part, nowClk)
+				if not part then return false end
+				if _hsUnreachable[part] then return true end
+				local pk = _hsPosKey(part.Position)
+				if pk and _hsUnreachablePos[pk] then return true end
+				if _hsFailUntil[part] and nowClk < _hsFailUntil[part] then return true end
+				return false
+			end
+			local function _markHsFailed(part, hardUnreachable)
+				if not part then return end
+				local cnt = (_hsFailCount[part] or 0) + 1
+				_hsFailCount[part] = cnt
+				if hardUnreachable or cnt >= 2 then
+					_hsUnreachable[part] = true
+					local pk = _hsPosKey(part.Position)
+					if pk then _hsUnreachablePos[pk] = true end
+					_hsFailUntil[part] = math.huge
+					if t6 and t6.log then
+						t6.log(string.format("Hidden Sticker: ignoring unreachable %s", tostring(part:GetAttribute("Type") or part.Name or "sticker")))
+					end
+				else
+					_hsFailUntil[part] = os.clock() + 90
+				end
+			end
 			local function _resolveHsEntry(obj)
-				if typeof(obj) ~= "Instance" or not obj.Parent then return nil, nil end
+				if typeof(obj) ~= "Instance" or not obj.Parent then return nil, nil, nil end
 				local part = obj:IsA("BasePart") and obj or (obj:IsA("Model") and (obj.PrimaryPart or obj:FindFirstChildWhichIsA("BasePart", true))) or nil
-				if not (part and part.Parent) then return nil, nil end
+				if not (part and part.Parent) then return nil, nil, nil end
 				local cd = part:FindFirstChildWhichIsA("ClickDetector", true)
 				if not cd and obj ~= part then
 					cd = obj:FindFirstChildWhichIsA("ClickDetector", true)
 				end
-				if not cd then return nil, nil end
-				return part, cd
+				if not cd and obj.Parent and obj.Parent:IsA("Model") and obj.Parent ~= workspace then
+					cd = obj.Parent:FindFirstChildWhichIsA("ClickDetector", true)
+				end
+				local pp = part:FindFirstChildWhichIsA("ProximityPrompt", true)
+				if not pp and obj ~= part then
+					pp = obj:FindFirstChildWhichIsA("ProximityPrompt", true)
+				end
+				if not cd and not pp then return nil, nil, nil end
+				if cd and (cd.MaxActivationDistance or 0) <= 0 then
+					if not pp or not pp.Enabled then return nil, nil, nil end
+				end
+				return part, cd, pp
+			end
+			local function _getSeekerTool()
+				if Character and Character:FindFirstChild("Seeker Sticker") then
+					return Character:FindFirstChild("Seeker Sticker"), true
+				end
+				local bp = LocalPlayer and LocalPlayer:FindFirstChild("Backpack")
+				local tool = bp and bp:FindFirstChild("Seeker Sticker") or nil
+				if tool then return tool, false end
+				return nil, false
 			end
 			local function _hasSeekerTool()
-				if Character and Character:FindFirstChild("Seeker Sticker") then return true end
-				local bp = LocalPlayer and LocalPlayer:FindFirstChild("Backpack")
-				if bp and bp:FindFirstChild("Seeker Sticker") then return true end
-				return false
+				local t = _getSeekerTool()
+				return t ~= nil
 			end
 			local function _gatherLiveHiddenStickers(skipFailed)
 				local list, seen = {}, {}
 				local seekerSkip = 0
+				local ignoredSkip = 0
 				local hasSeeker = _hasSeekerTool()
 				local nowClk = os.clock()
 				local function _push(rawObj, sType)
-					local part, cd = _resolveHsEntry(rawObj)
+					local part, cd, pp = _resolveHsEntry(rawObj)
 					if not part or seen[part] then return end
 					seen[part] = true
 					local tp = sType or (rawObj and rawObj.GetAttribute and rawObj:GetAttribute("Type")) or part:GetAttribute("Type") or "Hidden"
@@ -1220,29 +1278,69 @@
 						seekerSkip += 1
 						return
 					end
-					if skipFailed and _hsFailUntil[part] and nowClk < _hsFailUntil[part] then
-						return
+					if _isHsIgnored(part, nowClk) then
+						ignoredSkip += 1
+						if skipFailed then
+							return
+						end
 					end
-					table.insert(list, { part = part, cd = cd, sType = tp })
+					table.insert(list, { part = part, cd = cd, pp = pp, sType = tp })
 				end
 				if t11 and type(t11.HiddenStickers) == "table" then
-					for _, hs in ipairs(t11.HiddenStickers) do
-						if type(hs) == "table" and hs.Part then
-							_push(hs.Part, hs.Type)
+					for _, hs in pairs(t11.HiddenStickers) do
+						if typeof(hs) == "Instance" then
+							_push(hs, nil)
+						elseif type(hs) == "table" then
+							local inst = hs.Part or hs.Instance or hs.Object or hs.StickerPart
+							if typeof(inst) == "Instance" then
+								_push(inst, hs.Type)
+							end
 						end
 					end
 				end
 				local wsHs = workspace:FindFirstChild("HiddenStickers")
 				if wsHs then
-					for _, ch in ipairs(wsHs:GetChildren()) do
+					local wsChildren = wsHs:GetChildren()
+					for _, ch in ipairs(wsChildren) do
 						if ch:IsA("BasePart") or ch:IsA("Model") then
 							_push(ch, nil)
 						end
 					end
+					local _hsNow = os.clock()
+					if not _hsState._descCache or _hsState._descWsRef ~= wsHs or _hsState._descCount ~= #wsChildren or (_hsNow - (_hsState._descAt or 0)) >= 6 then
+						local _dc = {}
+						for _, desc in ipairs(wsHs:GetDescendants()) do
+							if (desc:IsA("ClickDetector") or desc:IsA("ProximityPrompt")) and desc.Parent then
+								_dc[#_dc + 1] = desc.Parent
+							end
+						end
+						_hsState._descCache = _dc
+						_hsState._descWsRef = wsHs
+						_hsState._descCount = #wsChildren
+						_hsState._descAt = _hsNow
+					end
+					local _dc = _hsState._descCache
+					for i = 1, #_dc do
+						local p = _dc[i]
+						if p and p.Parent then
+							_push(p, nil)
+						end
+					end
 				end
-				return list, seekerSkip
+				_hsState.ignored = ignoredSkip
+				return list, seekerSkip, ignoredSkip
 			end
 			_G._AtlasGatherHiddenStickers = _gatherLiveHiddenStickers
+			local function _isHsCollected(targetPart, cd, pp)
+				if not targetPart or not targetPart.Parent then return true end
+				if cd and (not cd.Parent or (cd.MaxActivationDistance or 0) <= 0) then
+					if not pp or not pp.Parent or not pp.Enabled then return true end
+				end
+				if pp and not cd and (not pp.Parent or not pp.Enabled) then
+					return true
+				end
+				return false
+			end
 			local function _collectHiddenStickersLegit(ctx)
 				ctx = ctx or {cancelled = false}
 				local collectedCount = 0
@@ -1270,20 +1368,50 @@
 						if not best then break end
 						local targetPart = best.part
 						local cd = best.cd
+						local pp = best.pp
 						seenRun[targetPart] = true
 						_hsState.current = tostring(best.sType or "Hidden")
 						t6.status(nil, "Hidden Sticker:", _hsState.current)
-						-- Walk with strict 18s timeout and cancellation mirroring so it never hangs
+						-- Equip Seeker Sticker tool naturally when collecting a Seeker sticker
+						local prevTool = nil
+						if best.sType == "Seeker" and Character and Humanoid then
+							local sTool, alreadyEq = _getSeekerTool()
+							if sTool and not alreadyEq then
+								prevTool = Character:FindFirstChildOfClass("Tool")
+								pcall(function() Humanoid:EquipTool(sTool) end)
+								task.wait(0.12 + math.random() * 0.14)
+							end
+						end
+						-- Distance-scaled walk timeout with stuck-progress detection so cross-map walks never cut off early
+						local startDist = math.sqrt(bestDistSq)
+						local maxWalkTime = math.clamp(startDist / 20 + 14, 18, 65)
 						local walkDone = false
 						local subCtx = { cancelled = false }
 						local walkStart = os.clock()
+						local lastProgAt = walkStart
+						local minDistSeen = startDist
+						local walkTimedOut = false
 						task.spawn(function()
 							while not walkDone do
-								if ctx.cancelled or not (t12.toys and t12.toys.enabled and t12.toys.hiddenstickers) or not targetPart.Parent or (os.clock() - walkStart) > 18 then
+								if ctx.cancelled or not (t12.toys and t12.toys.enabled and t12.toys.hiddenstickers) or _isHsCollected(targetPart, cd, pp) then
 									subCtx.cancelled = true
 									break
 								end
-								task.wait(0.15)
+								local nowC = os.clock()
+								local curHrp = HumanoidRootPart
+								if curHrp and targetPart.Parent then
+									local d = (curHrp.Position - targetPart.Position).Magnitude
+									if d < minDistSeen - 2.0 then
+										minDistSeen = d
+										lastProgAt = nowC
+									end
+								end
+								if (nowC - walkStart) > maxWalkTime or (nowC - lastProgAt) > 7.5 then
+									walkTimedOut = true
+									subCtx.cancelled = true
+									break
+								end
+								task.wait(0.2)
 							end
 						end)
 						local arrived = false
@@ -1293,31 +1421,62 @@
 						walkDone = true
 						if ctx.cancelled or not (t12.toys and t12.toys.enabled and t12.toys.hiddenstickers) then break end
 						local gotThis = false
-						if targetPart.Parent and HumanoidRootPart then
-							if not (cd and cd.Parent) then
-								_, cd = _resolveHsEntry(targetPart)
+						local failedCloseClick = false
+						if _isHsCollected(targetPart, cd, pp) then
+							gotThis = true
+						elseif targetPart.Parent and HumanoidRootPart then
+							if not (cd and cd.Parent) and not (pp and pp.Parent) then
+								_, cd, pp = _resolveHsEntry(targetPart)
 							end
 							local dist = (HumanoidRootPart.Position - targetPart.Position).Magnitude
-							local maxAct = (cd and cd.MaxActivationDistance and cd.MaxActivationDistance > 0) and (cd.MaxActivationDistance + 2) or 28
-							if cd and (arrived or dist <= maxAct) and dist <= math.max(maxAct, 16) then
-								for attempt = 1, 2 do
-									if ctx.cancelled or not targetPart.Parent then break end
-									pcall(u60, fireclickdetector, cd, 0)
+							local cdMax = (cd and cd.MaxActivationDistance and cd.MaxActivationDistance > 0) and cd.MaxActivationDistance or 32
+							local ppMax = (pp and pp.MaxActivationDistance and pp.MaxActivationDistance > 0) and pp.MaxActivationDistance or 16
+							local maxAct = cd and cdMax or ppMax
+							if (arrived or dist <= maxAct + 2) and dist <= math.max(maxAct + 2, 18) then
+								-- Brief human-like reaction pause and XZ turn toward sticker before clicking
+								task.wait(0.18 + math.random() * 0.2)
+								pcall(function()
+									local p0 = HumanoidRootPart.Position
+									local look = Vector3.new(targetPart.Position.X, p0.Y, targetPart.Position.Z)
+									if (look - p0).Magnitude > 0.5 then
+										HumanoidRootPart.CFrame = CFrame.lookAt(p0, look)
+									end
+								end)
+								for attempt = 1, 3 do
+									if ctx.cancelled or _isHsCollected(targetPart, cd, pp) then break end
+									local curDist = (HumanoidRootPart.Position - targetPart.Position).Magnitude
+									-- Call executor click/prompt directly at full thread identity (never via identity-dropping u60)
+									if cd and cd.Parent and type(fireclickdetector) == "function" then
+										local clickDist = math.clamp(curDist, 0.5, math.max(cdMax - 0.5, 0.5))
+										local okClick = pcall(fireclickdetector, cd, clickDist)
+										if not okClick then
+											pcall(fireclickdetector, cd)
+										end
+									elseif pp and pp.Parent and type(fireproximityprompt) == "function" then
+										pcall(fireproximityprompt, pp)
+									end
 									local wait0 = os.clock()
-									while not ctx.cancelled and targetPart.Parent and (os.clock() - wait0) < 0.75 do
+									local waitDur = 0.55 + math.random() * 0.35
+									while not ctx.cancelled and not _isHsCollected(targetPart, cd, pp) and (os.clock() - wait0) < waitDur do
 										RunService.Heartbeat:Wait()
 									end
 								end
-								if not targetPart.Parent then
-									gotThis = true
-									collectedCount += 1
-									_hsSessionCollected += 1
-									_hsState.lastCollected = collectedCount
-								end
+								gotThis = _isHsCollected(targetPart, cd, pp)
+								failedCloseClick = not gotThis
 							end
 						end
-						if not gotThis and targetPart.Parent then
-							_hsFailUntil[targetPart] = os.clock() + 45
+						if prevTool and prevTool.Parent and Humanoid then
+							pcall(function() Humanoid:EquipTool(prevTool) end)
+						end
+						if gotThis then
+							collectedCount += 1
+							_hsSessionCollected += 1
+							_hsState.lastCollected = collectedCount
+							task.wait(0.35 + math.random() * 0.5)
+						elseif targetPart.Parent then
+							local finalDist = HumanoidRootPart and (HumanoidRootPart.Position - targetPart.Position).Magnitude or 999
+							local hardFail = (walkTimedOut and finalDist > 22) or (not arrived and finalDist > 28) or (failedCloseClick and (_hsFailCount[targetPart] or 0) >= 1)
+							_markHsFailed(targetPart, hardFail)
 						end
 					end
 				end)
@@ -2401,16 +2560,15 @@
 							local pfF = antState.cachedParticles
 							if pfF then
 								for _, ch in ipairs(pfF:GetChildren()) do
-									local nmRaw = ch.Name
-									local isFireNm = (string.find(nmRaw, "Fire", 1, true) or string.find(nmRaw, "fire", 1, true)
-										or string.find(nmRaw, "Flame", 1, true) or string.find(nmRaw, "flame", 1, true)
-										or string.find(nmRaw, "Ember", 1, true) or string.find(nmRaw, "ember", 1, true)) ~= nil
-									if isFireNm then
-										local fpPart = ch:IsA("BasePart") and ch or (ch:IsA("Model") and (ch.PrimaryPart or ch:FindFirstChildWhichIsA("BasePart", true))) or nil
-										if fpPart and fpPart.Parent then
-											local fpp = fpPart.Position
-											if fpp.X >= aMinX - 8 and fpp.X <= aMaxX + 8 and fpp.Z >= aMinZ - 8 and fpp.Z <= aMaxZ + 8 and math.abs(fpp.Y - hrpPos.Y) < 10 then
-												antState.fxFires[#antState.fxFires + 1] = {part = fpPart, r = fRadBase}
+									if ch:IsA("BasePart") or ch:IsA("Model") then
+										local nmLow = string.lower(ch.Name)
+										if string.find(nmLow, "fire", 1, true) or string.find(nmLow, "flame", 1, true) or string.find(nmLow, "ember", 1, true) then
+											local fpPart = ch:IsA("BasePart") and ch or (ch.PrimaryPart or ch:FindFirstChildWhichIsA("BasePart", true)) or nil
+											if fpPart and fpPart.Parent then
+												local fpp = fpPart.Position
+												if fpp.X >= aMinX - 8 and fpp.X <= aMaxX + 8 and fpp.Z >= aMinZ - 8 and fpp.Z <= aMaxZ + 8 and math.abs(fpp.Y - hrpPos.Y) < 10 then
+													antState.fxFires[#antState.fxFires + 1] = {part = fpPart, r = fRadBase}
+												end
 											end
 										end
 									end
@@ -2444,6 +2602,14 @@
 						end
 						local obsFolder = antState.cachedObs
 						if obsFolder then
+							local _mwPingAt = antState._mwPingAt or 0
+							local _mwPingLead = antState._mwPingLead or 0.04
+							if (nowA - _mwPingAt) >= 0.5 then
+								antState._mwPingAt = nowA
+								local _ps = (_G._AtlasGetPingSec and _G._AtlasGetPingSec()) or 0.06
+								_mwPingLead = math.clamp((tonumber(_ps) or 0.06) * 0.5, 0.015, 0.22)
+								antState._mwPingLead = _mwPingLead
+							end
 							for _, obs in ipairs(obsFolder:GetChildren()) do
 								local oPart = obs:IsA("BasePart") and obs or (obs:IsA("Model") and (obs.PrimaryPart or obs:FindFirstChildWhichIsA("BasePart", true))) or nil
 								if oPart and oPart.Parent then
@@ -2478,7 +2644,7 @@
 									avoid[Vector3.new(op.X, hrpPos.Y, op.Z)] = mwAvoidR
 									if mSpd > 2.0 then
 										for stepM = 1, 3 do
-											local pxM = math.clamp(op.X + mDir * (mSpd * 0.42 * stepM), aMinX - 4, aMaxX + 4)
+											local pxM = math.clamp(op.X + mDir * (mSpd * (_mwPingLead + 0.42 * stepM)), aMinX - 4, aMaxX + 4)
 											avoid[Vector3.new(pxM, hrpPos.Y, op.Z)] = mwAvoidR
 										end
 									end
@@ -5263,12 +5429,10 @@
 								local v2921 = u60(t11.StickerStack.GetDonatableStickerFiles, v2917)
 								for _, v in ipairs(v2921) do
 									local v2924 = u60(v.GetTypeName, v)
-									if v2924 and not string.find(v2924, "Star Sign", 1, true) then
-										if not (string.find(v2924, "Cub Skin", 1, true) or string.find(v2924, "Hive Skin", 1, true) or not t12.toys.stickers1[v2924]) then
-											v2920 = v2924
-											v2919 = v
-											break
-										end
+									if v2924 and not (string.find(v2924, "Cub Skin", 1, true) or string.find(v2924, "Hive Skin", 1, true) or not t12.toys.stickers1[v2924]) then
+										v2920 = v2924
+										v2919 = v
+										break
 									end
 								end
 							end

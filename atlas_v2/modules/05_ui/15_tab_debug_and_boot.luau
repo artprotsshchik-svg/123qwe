@@ -793,6 +793,9 @@ if built ~= 1 then
 		t5.ToggleSwitch(farming.autofarm, autofarm.enabled)
 		t5.ToggleSwitch(farming.sprinklers, autofarm.sprinklers)
 		t5.ToggleSwitch(farming.autodig, autofarm.autodig)
+		if farming.farmposenabled then t5.ToggleSwitch(farming.farmposenabled, autofarm.farmposenabled == true) end
+		if farming.farmposradius then t5.SetSlider(farming.farmposradius, tonumber(autofarm.farmposradius) or 25) end
+		if farming.refreshFarmPosLabel then pcall(farming.refreshFarmPosLabel) end
 		t5.ToggleSwitch(farming.scorching, autofarm.scorching)
 		t5.SetSlider(farming.scorchingscore, autofarm.scorchingscore)
 		t5.ToggleSwitch(farming.xflame, autofarm.xflame)
@@ -947,6 +950,7 @@ if built ~= 1 then
 		t5.SetDropdown(farming.rarity, puffshrooms.rarity)
 		t5.SetDropdown(farming.fieldsbl, puffshrooms.fieldsbl)
 		t5.SetDropdown(farming.priorityfields, puffshrooms.priorityfields)
+		if farming.syncPuffLoot then farming.syncPuffLoot() end
 		t5.SetDropdown(farming.follow, misc2.follow)
 		t5.SetDropdown(farming.followfieldsbl, misc2.followfieldsbl)
 		t5.ToggleSwitch(farming.sprinkleronly, misc2.sprinkleronly)
@@ -1032,6 +1036,7 @@ if built ~= 1 then
 		end
 		t5.SetSlider(combat.windydonateamt, tonumber(combat2.windydonateamt) or 1)
 		t5.ToggleSwitch(combat.crab, combat2.crab)
+		if combat.showMobDodgeCyl then t5.ToggleSwitch(combat.showMobDodgeCyl, combat2.showMobDodgeCyl == true) end
 		t5.ToggleSwitch(combat.craboil, combat2.craboil)
 		t5.ToggleSwitch(combat.mondo, combat2.mondo)
 		t5.ToggleSwitch(combat.lootmondo, combat2.lootmondo)
@@ -1206,9 +1211,8 @@ if built ~= 1 then
 		if nectar.maxmainfield then t5.ToggleSwitch(nectar.maxmainfield, nectar2.maxmainfield == true) end
 		if nectar.maxmainfieldtarget then t5.SetSlider(nectar.maxmainfieldtarget, tonumber(nectar2.maxmainfieldtarget) or 23.5) end
 		if nectar.questNectarHighPrio then t5.ToggleSwitch(nectar.questNectarHighPrio, nectar2.questNectarHighPrio == true) end
-		if nectar.rewardHighPrio and planters2.rewards then t5.ToggleSwitch(nectar.rewardHighPrio, planters2.rewards.rewardHighPrio == true) end
 		if nectar.preset then t5.SetDropdown(nectar.preset, nectar2.preset, true) end
-		t5.SetDropdown(nectar.allowedplanters, nectar2.allowedplanters)
+		if nectar.syncLimitedPlanters then pcall(nectar.syncLimitedPlanters) end
 		t5.SetDropdown(nectar.blacklistedfields, nectar2.blacklistedfields)
 		t5.ToggleSwitch(nectar.harvestatpercentage, nectar2.harvestatpercentage)
 		t5.SetSlider(nectar.harvestat, nectar2.harvestat)
@@ -1307,6 +1311,7 @@ if built ~= 1 then
 		if toys3.shiverfarm then t5.ToggleSwitch(toys3.shiverfarm, toys4.shiverfarm == true) end
 		t5.ToggleSwitch(toys3.materials, toys4.materials)
 		t5.ToggleSwitch(toys3.stacker, toys4.stacker)
+		if toys3.hiddenstickers then t5.ToggleSwitch(toys3.hiddenstickers, toys4.hiddenstickers == true) end
 		t5.ToggleSwitch(toys3.tickets, toys4.tickets)
 		t5.ToggleSwitch(toys3.discard, toys4.discard)
 		t5.ToggleSwitch(toys3.printer, toys4.printer)
@@ -1451,6 +1456,7 @@ if built ~= 1 then
 		t5.ToggleSwitch(config.cannon, vars.cannon)
 		t5.ToggleSwitch(config.jumpshortcuts, vars.jumpshortcuts)
 		t5.ToggleSwitch(config.gliderspeed, vars.gliderspeed ~= false)
+		if config.antislip then t5.ToggleSwitch(config.antislip, vars.antislip ~= false) end
 		if config.gliderCancelEnabled then t5.ToggleSwitch(config.gliderCancelEnabled, vars.gliderCancelEnabled ~= false) end
 		if config.gliderCancelMode then t5.SetDropdown(config.gliderCancelMode, tostring(vars.gliderCancelMode or "Seconds")) end
 		if config.gliderCancelStuds then t5.SetSlider(config.gliderCancelStuds, tonumber(vars.gliderCancelStuds) or 2, nil, true) end
@@ -1604,14 +1610,14 @@ if built ~= 1 then
 			_moveFolder("Hive", "Select for Mutations", sR, "Session Info", 10)
 			_moveFolder("Hive", "Hive | Level All", sR, "Session Info", 20)
 			_moveFolder("Session Info", "Time Breakdown", sR, "Session Info", 40)
-			_moveFolder("Goals", "Craft", sR, "Session Info", 50)
+			-- Blender & Equipment Goals live directly under Progression in Toys
 			_moveFolder("Goals", "Material Sources", sR, "Session Info", 55)
 			-- Move any remaining dynamic Goals folders (calculators etc.) to bottom-right
 			local gOrder = 60
 			local goalsRem = {}
 			for fKey, fObj in t5._folders do
 				local tn, ft = tostring(fKey):match("^(.-)::(.*)$")
-				if tn == "Goals" and ft and fObj and fObj.Instance then
+				if tn == "Goals" and ft and ft ~= "Blender" and ft ~= "Equipment Goals" and ft ~= "Craft" and fObj and fObj.Instance then
 					table.insert(goalsRem, {key = fKey, title = ft, obj = fObj})
 				end
 			end
@@ -1623,10 +1629,35 @@ if built ~= 1 then
 				t5._folders["Session Info::" .. rec.title] = rec.obj
 				t5._folders[rec.key] = nil
 			end
-			-- Style Session Info blocks (including Select for Mutations & merged Level All) as compact collapsible icon blocks
+			-- Plain text line headers (no bulky icon card block) for Blender & Equipment Goals
+			local function _applyPlainTextHeader(fKey, labelText)
+				local fObj = t5._folders[fKey]
+				if not (fObj and fObj.Instance) then return end
+				local hdr = fObj.Instance:FindFirstChildOfClass("TextButton")
+				if not hdr then return end
+				hdr:SetAttribute("_PlainTextStyled", true)
+				fObj._closedHeight = 22
+				fObj._compactBoxTop = false
+				hdr.Size = UDim2.new(1, 0, 0, 22)
+				hdr.BackgroundTransparency = 1
+				hdr.BorderSizePixel = 0
+				hdr.TextXAlignment = Enum.TextXAlignment.Left
+				hdr.Font = Enum.Font.GothamBold
+				hdr.TextSize = 12
+				hdr.TextColor3 = Color3.fromRGB(224, 230, 240)
+				hdr.Text = "  " .. labelText
+				local _fa = hdr:FindFirstChild("_FolderAccent")
+				if _fa then _fa.Visible = false end
+				local _fb = fObj.Instance:FindFirstChild("_FolderBorder")
+				if _fb then _fb.Transparency = 0.85 end
+				if fObj.Indicator then
+					fObj.Indicator.Position = UDim2.new(1, -18, 0.5, -7)
+				end
+				pcall(t5.ToggleFolder, fObj, false, false)
+			end
+			-- Style remaining Session Info blocks as compact collapsible icon blocks
 			local _compactSessionMeta = {
 				["Select for Mutations"] = {title = "Select for Mutations", sub = "Until Mutation feeder", icon = "rbxassetid://4483236276", accent = Color3.fromRGB(168, 224, 132)},
-				["Craft"] = {title = "Blender", sub = "Auto-craft & queue", icon = "rbxassetid://5144657109", accent = Color3.fromRGB(41, 74, 122)},
 				["Items received"] = {title = "Items Received", sub = "Drops & gains log", icon = "rbxassetid://1472135114", accent = Color3.fromRGB(240, 198, 92)},
 				["Time Breakdown"] = {title = "Time Breakdown", sub = "Session activity stats", icon = "rbxassetid://247421299", accent = Color3.fromRGB(122, 186, 248)},
 				["Hive | Level All"] = {title = "Level All & Slots", sub = "Leveling & auto bee slots", icon = "rbxassetid://2028574353", accent = Color3.fromRGB(124, 224, 154)},
@@ -1692,16 +1723,21 @@ if built ~= 1 then
 				if _fa then _fa.Visible = false end
 				pcall(t5.ToggleFolder, fObj, false, false)
 			end
+			_applyPlainTextHeader("Session Info::Craft", "Blender")
+			_applyPlainTextHeader("Session Info::Blender", "Blender")
+			_applyPlainTextHeader("Session Info::Equipment Goals", "Equipment Goals")
 			for sTitle, meta in _compactSessionMeta do
 				_applyCompactSessionCard("Session Info::" .. sTitle, meta)
 			end
 			for _, rec in ipairs(goalsRem) do
-				_applyCompactSessionCard("Session Info::" .. rec.title, {
-					title = rec.title,
-					sub = "Click to expand",
-					icon = "rbxassetid://15742519363",
-					accent = Color3.fromRGB(156, 142, 212),
-				})
+				if rec.title ~= "Blender" and rec.title ~= "Equipment Goals" and rec.title ~= "Craft" then
+					_applyCompactSessionCard("Session Info::" .. rec.title, {
+						title = rec.title,
+						sub = "Click to expand",
+						icon = "rbxassetid://15742519363",
+						accent = Color3.fromRGB(156, 142, 212),
+					})
+				end
 			end
 			if goalsTab and goalsTab.button then goalsTab.button.Visible = false end
 			if hiveTab and hiveTab.button then hiveTab.button.Visible = false end

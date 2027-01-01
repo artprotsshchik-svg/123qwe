@@ -6007,7 +6007,7 @@
 		end
 		local elapsed, reading = 2, false
 		t10:Add("hiveViewer", RunService.Heartbeat:Connect(function(dt)
-			if reading or not t12 or not (viewer.Instance and viewer.Instance.Parent and viewer.Instance.Parent.Parent and viewer.Instance.Parent.Parent.Parent) or not (viewer.Open or list.Open) then return end
+			if reading or not t12 or (ScreenGui and not ScreenGui.Enabled) or not (viewer.Instance and viewer.Instance.Parent and viewer.Instance.Parent.Parent and viewer.Instance.Parent.Parent.Parent) or not (viewer.Open or list.Open) then return end
 			elapsed += dt
 			if elapsed < 2 then return end
 			elapsed, reading = 0, true

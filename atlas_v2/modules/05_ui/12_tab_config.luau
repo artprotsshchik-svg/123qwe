@@ -55,6 +55,16 @@ do
 	config.gliderspeed = v3818("Use Glider For Speed", Movement, nil, vars, "gliderspeed", {
 		Tooltip = "Deploys Glider as a speed supplement on long\nor downhill walking segments (if Glider is equipped)\nand closes it cleanly before turning/arriving."
 	})
+	if vars.antislip == nil then
+		vars.antislip = true
+	end
+	config.antislip = v3818("Anti-Slide (Bear Morph Feel)", Movement, function(on)
+		if _G._AtlasSyncAntiSlip then
+			_G._AtlasSyncAntiSlip(on == true)
+		end
+	end, vars, "antislip", {
+		Tooltip = "Removes ground sliding and lateral drift on stops\nand sharp turns for crisp Bear Morph-like control.\nLeaves jumping, gliding, cannons, and knockback untouched."
+	})
 	if vars.gliderCancelEnabled == nil then vars.gliderCancelEnabled = true end
 	if vars.gliderCancelMode == nil then vars.gliderCancelMode = "Seconds" end
 	if vars.gliderCancelStuds == nil then vars.gliderCancelStuds = 2 end
@@ -1258,7 +1268,7 @@ do
 		if meta.liveRefreshSec and meta.liveRefreshSec > 0 and _refreshFn then
 			local acc = 0
 			table.insert(entry.conns, RunService.Heartbeat:Connect(function(dt)
-				if not (panel and panel.Parent) then return end
+				if not (panel and panel.Parent and panel.Visible) then return end
 				acc += dt
 				if acc >= meta.liveRefreshSec then
 					acc = 0

@@ -1801,23 +1801,35 @@ do
 			local absSum = (_listL and _listL.AbsoluteContentSize.Y or 0) / uiScale
 			return headerBase + math.max(childSum, absSum) + 12
 		end
+		local function _cancelFolderSizeTween(folder)
+			if folder and folder._sizeTween then
+				pcall(function() folder._sizeTween:Cancel() end)
+				folder._sizeTween = nil
+			end
+		end
+		local function _setFolderHeightNow(folder, newH)
+			if not (folder and folder.Instance and folder.Instance.Parent) then return end
+			_cancelFolderSizeTween(folder)
+			folder.StartSize = newH
+			folder.Instance.Size = UDim2.new(1, 0, 0, newH)
+		end
 		local function _hookFolderAutoSize(folder)
 			if folder._layoutHooked or not folder.Box then return end
 			local layout = folder.Box:FindFirstChildOfClass("UIListLayout") or folder.Box:FindFirstChildOfClass("UIGridLayout")
 			if not layout then return end
 			folder._layoutHooked = true
 			layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-				if folder.Open and not folder.IgnoreTween and folder.Instance and folder.Instance.Parent then
+				if folder.Open and not folder.IgnoreTween and folder.Instance and folder.Instance.Parent and folder.Box and folder.Box.Parent then
 					local newH = _calcFolderHeight(folder)
-					if math.abs((folder.StartSize or 0) - newH) >= 2 then
-						folder.StartSize = newH
-						folder.Instance.Size = UDim2.new(1, 0, 0, newH)
+					local curH = folder.Instance.Size.Y.Offset
+					if math.abs((folder.StartSize or 0) - newH) >= 2 or (folder.Open and curH < newH - 2) then
+						_setFolderHeightNow(folder, newH)
 					end
 				end
 			end)
 		end
 		t5.RefreshFolder = function(p521)
-			if p521.StartSize then
+			if p521.StartSize or p521.Open then
 				for k in p521.Dropdowns do
 					k.Open = false
 					k.Box.Size = UDim2.new(1, 0, 1, - 20)
@@ -1825,12 +1837,28 @@ do
 					k.Instance.Size =(k.Options and k.Options.Full) and UDim2.new(1, - 4, 0, 20) or UDim2.fromOffset(k.Instance.Size.X.Offset, 20)
 					k.Indicator.Rotation = - 90
 				end
+				_cancelFolderSizeTween(p521)
 				local startSize = _calcFolderHeight(p521)
 				p521.StartSize = startSize
 				local closedH = p521._closedHeight or 23
-				TweenService:Create(p521.Instance, tweenInfo, {
+				local tw = TweenService:Create(p521.Instance, tweenInfo, {
 					Size = p521.Open and UDim2.new(1, 0, 0, startSize) or UDim2.new(1, 0, 0, closedH)
-				}):Play()
+				})
+				p521._sizeTween = tw
+				tw.Completed:Connect(function()
+					if p521._sizeTween == tw then p521._sizeTween = nil end
+				end)
+				tw:Play()
+				if p521.Open and not p521.IgnoreTween then
+					task.defer(function()
+						if p521.Open and p521.Box and p521.Box.Parent and p521.Instance and p521.Instance.Parent then
+							local settledH = _calcFolderHeight(p521)
+							if settledH > (p521.StartSize or 0) + 1 or math.abs((p521.StartSize or 0) - settledH) >= 2 then
+								_setFolderHeightNow(p521, settledH)
+							end
+						end
+					end)
+				end
 			end
 		end
 		t5.ToggleFolder = function(p522, p523, p524)
@@ -1839,12 +1867,9 @@ do
 				p522.OnFirstOpen = nil
 				OnFirstOpen[1](OnFirstOpen[2], OnFirstOpen[3], OnFirstOpen[4], OnFirstOpen[5])
 			end
+			_cancelFolderSizeTween(p522)
 			local startSize = p522.StartSize or 37
 			local closedH = p522._closedHeight or 23
-			if not p522.StartSize or p523 and not p522.IgnoreTween then
-				startSize = _calcFolderHeight(p522)
-				p522.StartSize = startSize
-			end
 			p522.Open = p523
 			p522.Frame.Visible = p523
 			if p523 then
@@ -1866,19 +1891,23 @@ do
 			p522.Box.ClipsDescendants = true
 			p522.Box.Parent = p523 and p522.Instance or nil
 			p522.Frame.Parent = p523 and p522.Instance or nil
+			if not p522.StartSize or p523 and not p522.IgnoreTween then
+				startSize = _calcFolderHeight(p522)
+				p522.StartSize = startSize
+			end
 			if p523 then
 				_hookFolderAutoSize(p522)
 			end
 			if p524 then
-				local v3933 = TweenService
-				local Create = TweenService.Create
-				local Instance_ = p522.Instance
-				local v3936 = tweenInfo
 				local uDim2 = p523 and not p522.IgnoreTween and UDim2.new(1, 0, 0, startSize)
-				local t215 = {
+				local tw = TweenService:Create(p522.Instance, tweenInfo, {
 					Size = uDim2 or UDim2.new(1, 0, 0, closedH)
-				}
-				Create(v3933, Instance_, v3936, t215):Play()
+				})
+				p522._sizeTween = tw
+				tw.Completed:Connect(function()
+					if p522._sizeTween == tw then p522._sizeTween = nil end
+				end)
+				tw:Play()
 				TweenService:Create(p522.Indicator, tweenInfo, {
 					Rotation = p523 and 90 or 180
 				}):Play()
@@ -1888,15 +1917,17 @@ do
 			end
 			-- Re-measure after parented layout settles so AutomaticSize / multi-line rows never clip at the bottom
 			if p523 and not p522.IgnoreTween then
-				task.defer(function()
+				local function _resyncHeight()
 					if p522.Open and p522.Box and p522.Box.Parent and p522.Instance and p522.Instance.Parent then
 						local settledH = _calcFolderHeight(p522)
-						if math.abs((p522.StartSize or 0) - settledH) >= 2 then
-							p522.StartSize = settledH
-							p522.Instance.Size = UDim2.new(1, 0, 0, settledH)
+						local curH = p522.Instance.Size.Y.Offset
+						if math.abs((p522.StartSize or 0) - settledH) >= 2 or curH < settledH - 2 then
+							_setFolderHeightNow(p522, settledH)
 						end
 					end
-				end)
+				end
+				task.defer(_resyncHeight)
+				task.delay(0.22, _resyncHeight)
 			end
 		end
 		v3817 = function(p525, p526, p527)
@@ -2440,33 +2471,17 @@ do
 		local function _sliderScale()
 			return (_G._AtlasGetUiScale and _G._AtlasGetUiScale(clone)) or 1
 		end
-		local function _applySliderBar(val, wPx)
+		local function _applySliderBar(val, _wPx)
 			if p572 <= p571 then return end
 			local vf = math.clamp((val - p571) / (p572 - p571), 0, 1)
-			local _sc = _sliderScale()
 			if ZeroCenter then
 				local lf = math.min(zeroFrac, vf)
 				local sf = math.abs(vf - zeroFrac)
-				if Scale then
-					Frame3.Position = UDim2.new(lf, 0, 0, 0)
-					Frame3.Size = UDim2.new(sf, 0, 0, 20)
-				else
-					local w = (wPx and wPx > 0) and wPx or (clone.AbsoluteSize.X / _sc)
-					if w > 0 then
-						Frame3.Position = UDim2.fromOffset(lf * w, 0)
-						Frame3.Size = UDim2.fromOffset(sf * w, 20)
-					end
-				end
+				Frame3.Position = UDim2.new(lf, 0, 0, 0)
+				Frame3.Size = UDim2.new(sf, 0, 0, 20)
 			else
 				Frame3.Position = UDim2.fromOffset(0, 0)
-				if Scale then
-					Frame3.Size = UDim2.new(vf, 0, 0, 20)
-				else
-					local w = (wPx and wPx > 0) and wPx or (clone.AbsoluteSize.X / _sc)
-					if w > 0 then
-						Frame3.Size = UDim2.fromOffset(vf * w, 20)
-					end
-				end
+				Frame3.Size = UDim2.new(vf, 0, 0, 20)
 			end
 		end
 		if ZeroCenter then
@@ -2481,24 +2496,24 @@ do
 			zMark.ZIndex = (Frame3.ZIndex or 1) + 1
 			zMark.Parent = clone
 		end
-		UIDragDetector.DragStart:Connect(function()
-			X = clone.AbsolutePosition.X
-			X2 = clone.AbsoluteSize.X
-		end)
-		UIDragDetector.DragContinue:Connect(function(c)
-			if not X or not X2 or X2 <= 0 then return end
+		local function _applyDragAtX(screenX)
+			local absX = clone.AbsolutePosition.X
+			local absW = clone.AbsoluteSize.X
+			if not absW or absW <= 0 then return end
 			local _sc = _sliderScale()
-			local e = math.clamp(c.X - X, 0, X2)
-			local h
-			local c = t221.Min +(e / X2 *(t221.Max - t221.Min))
-			c = Res and (math.floor(math.floor(c / Res + 0.5) * Res * 1000 + 0.5) / 1000) or (Decimal and math.floor(c * 10) / 10 or math.floor(c))
+			local e = math.clamp(screenX - absX, 0, absW)
+			local frac = math.clamp(e / absW, 0, 1)
+			local rawVal = t221.Min + (frac * (t221.Max - t221.Min))
+			local c = Res and (math.floor(math.floor(rawVal / Res + 0.5) * Res * 1000 + 0.5) / 1000) or (Decimal and math.floor(rawVal * 10 + 0.5) / 10 or math.floor(rawVal + 0.5))
+			c = math.clamp(c, t221.Min, t221.Max)
 			if ZeroCenter then
-				_applySliderBar(c, X2 / _sc)
+				_applySliderBar(rawVal, absW / _sc)
 			else
 				Frame3.Position = UDim2.fromOffset(0, 0)
-				Frame3.Size = Scale and UDim2.new((e / X2), 0, 0, 20) or UDim2.fromOffset(e / _sc, 20)
+				Frame3.Size = UDim2.new(frac, 0, 0, 20)
 			end
-			Value4.Text =(p575 and p575.Format) and p575.Format(c) or c
+			Value4.Text = (p575 and p575.Format) and p575.Format(c) or c
+			local h
 			if p573 then
 				h = p573[p574]
 				p573[p574] = c
@@ -2506,9 +2521,35 @@ do
 			if p570 and h ~= c then
 				p570(c)
 			end
+		end
+		UIDragDetector.DragStart:Connect(function(pos)
+			X = clone.AbsolutePosition.X
+			X2 = clone.AbsoluteSize.X
+			if pos and type(pos.X) == "number" then
+				_applyDragAtX(pos.X)
+			end
+		end)
+		UIDragDetector.DragContinue:Connect(function(c)
+			if not X or not X2 or X2 <= 0 then
+				X = clone.AbsolutePosition.X
+				X2 = clone.AbsoluteSize.X
+			end
+			if c and type(c.X) == "number" then
+				_applyDragAtX(c.X)
+			end
 		end)
 		UIDragDetector.DragEnd:Connect(function()
+			-- Snap indicator smoothly to the final discrete value
+			local curV = p573 and p574 and tonumber(p573[p574])
+			if curV ~= nil and clone and clone.Parent then
+				_applySliderBar(curV, clone.AbsoluteSize.X / _sliderScale())
+			end
 			if _G.AtlasSavePreset then _G.AtlasSavePreset() else writefile("atlas1/" .. u62 .. ".json", HttpService:JSONEncode(t12)) end
+		end)
+		clone.TextButton.MouseButton1Down:Connect(function(mx)
+			if type(mx) == "number" then
+				_applyDragAtX(mx)
+			end
 		end)
 		t221.Options = p575
 		t221.Callback = p570
@@ -2539,20 +2580,19 @@ do
 		local v4043 = math.clamp(p577, p576.Min, p576.Max)
 		local Res = p576.Options and p576.Options.Res
 		local Decimal = p576.Options and p576.Options.Decimal
-		local text = Res and (math.floor(math.floor(v4043 / Res + 0.5) * Res * 1000 + 0.5) / 1000) or Decimal and math.floor(v4043 * 10) / 10 or math.floor(v4043)
-		local _ss = (_G._AtlasGetUiScale and _G._AtlasGetUiScale(p576.Instance)) or 1
-		local barW = (p579 and p576.Instance.AbsoluteSize.X > 0) and (p576.Instance.AbsoluteSize.X / _ss) or (p576.Instance.AbsoluteSize.X > 0 and (p576.Instance.AbsoluteSize.X / _ss) or (v98 and (ImageLabel.AbsoluteSize.X / _ss) * 0.5 - 47 - 30 or (ImageLabel.AbsoluteSize.X / _ss) - 95 - 30))
+		local Scale = p576.Options and p576.Options.Scale
+		local text = Res and (math.floor(math.floor(v4043 / Res + 0.5) * Res * 1000 + 0.5) / 1000) or Decimal and math.floor(v4043 * 10 + 0.5) / 10 or math.floor(v4043 + 0.5)
 		local span = math.max(0.0001, p576.Max - p576.Min)
 		local vf = math.clamp((text - p576.Min) / span, 0, 1)
 		if p576.ZeroCenter then
 			local zf = p576.ZeroFrac or (-p576.Min / span)
 			local lf = math.min(zf, vf)
 			local sf = math.abs(vf - zf)
-			p576.Indicator.Position = UDim2.fromOffset(lf * barW, 0)
-			p576.Indicator.Size = UDim2.fromOffset(sf * barW, 20)
+			p576.Indicator.Position = UDim2.new(lf, 0, 0, 0)
+			p576.Indicator.Size = UDim2.new(sf, 0, 0, 20)
 		else
 			p576.Indicator.Position = UDim2.fromOffset(0, 0)
-			p576.Indicator.Size = UDim2.fromOffset(vf * barW, 20)
+			p576.Indicator.Size = UDim2.new(vf, 0, 0, 20)
 		end
 		p576.Value.Text =(p576.Options and p576.Options.Format) and p576.Options.Format(text) or text
 		local Callback = p576.Callback
@@ -2763,11 +2803,15 @@ do
 	end
 	local t222 = {}
 	local function v4105(p595, p596)
-		p596.TextBox.Changed:Connect(function()
-			if not p596.Parent then
+		local tb = p596 and p596:FindFirstChild("TextBox")
+		if not tb then return end
+		local conn
+		conn = tb.Changed:Connect(function()
+			if not p596.Parent or not tb.Parent then
+				if conn then conn:Disconnect() conn = nil end
 				return
 			end
-			local Text = p596.TextBox.Text
+			local Text = tb.Text
 			for _, v in ipairs(p595) do
 				if Text == "" or string.find(string.lower(v[1]), string.lower(Text), 1, true) then
 					for i_, v2 in ipairs(v) do
@@ -2806,10 +2850,16 @@ do
 		end)
 	end
 	local function v4118(p597, p598)
+		local tb = p598 and p598:FindFirstChild("TextBox")
+		if not tb then return end
 		local preOpen = nil
-		p598.TextBox:GetPropertyChangedSignal("Text"):Connect(function()
-			if not p598.Parent then return end
-			local raw = p598.TextBox.Text or ""
+		local conn
+		conn = tb:GetPropertyChangedSignal("Text"):Connect(function()
+			if not p598.Parent or not tb.Parent then
+				if conn then conn:Disconnect() conn = nil end
+				return
+			end
+			local raw = tb.Text or ""
 			local q = string.lower((raw:match("^%s*(.-)%s*$")) or "")
 			if q == "" then
 				for k, items in p597 do
@@ -3347,15 +3397,20 @@ do
 							ReplicatedStorage:FindFirstChild("Amulets"),
 							ReplicatedStorage:FindFirstChild("EggTypes"),
 							ReplicatedStorage:FindFirstChild("Buffs"),
+							ReplicatedStorage:FindFirstChild("AmuletTypes"),
 						}
+						local candidates = {
+							tierName .. " " .. p626 .. " Icon",
+							tierName .. " " .. p626,
+							(tierName .. p626 .. "Icon"):gsub("%s+", ""),
+							(tierName .. p626):gsub("%s+", ""),
+						}
+						if meta and meta.egg then
+							for _, en in ipairs(meta.egg) do table.insert(candidates, en) end
+						end
 						for _, fld in ipairs(amFolders) do
-							if fld and meta then
-								for _, nm in ipairs({
-									tierName .. " " .. p626 .. " Icon",
-									tierName .. " " .. p626,
-									(tierName .. p626 .. "Icon"):gsub("%s+", ""),
-									table.unpack(meta.egg),
-								}) do
+							if fld then
+								for _, nm in ipairs(candidates) do
 									local d = fld:FindFirstChild(nm)
 									if d and d:IsA("Decal") and type(d.Texture) == "string" and d.Texture:match("%d+") then
 										foundId = "rbxassetid://" .. d.Texture:match("%d+")
@@ -3363,8 +3418,22 @@ do
 									elseif d and d:IsA("ImageLabel") and type(d.Image) == "string" and d.Image:match("%d+") then
 										foundId = "rbxassetid://" .. d.Image:match("%d+")
 										return
+									elseif d and d:IsA("ModuleScript") then
+										local okM, mod = pcall(require, d)
+										if okM and type(mod) == "table" and type(mod.Icon) == "string" and mod.Icon:match("%d+") then
+											foundId = "rbxassetid://" .. mod.Icon:match("%d+")
+											return
+										end
 									end
 								end
+							end
+						end
+						-- Fallback: check t11.EggTypes / t11.Amulets data tables
+						if t11 and type(t11.EggTypes) == "table" then
+							for _, nm in ipairs(candidates) do
+								local e = t11.EggTypes[nm]
+								local id = e and e.Icon and tostring(e.Icon):match("%d+")
+								if id then foundId = "rbxassetid://" .. id; return end
 							end
 						end
 					end)
@@ -3372,7 +3441,7 @@ do
 				end
 				local stepperCard = instanceNew("Frame")
 				stepperCard.Name = "AmuletTierStepper"
-				stepperCard.Size = UDim2.new(1, -4, 0, 74)
+				stepperCard.Size = UDim2.new(1, -4, 0, 78)
 				stepperCard.BackgroundColor3 = Color3.fromRGB(33, 33, 33)
 				stepperCard.BorderSizePixel = 0
 				stepperCard.Parent = p623
@@ -3380,7 +3449,7 @@ do
 				local stcS = instanceNew("UIStroke") stcS.ApplyStrokeMode = Enum.ApplyStrokeMode.Border stcS.Color = Color3.fromRGB(65, 67, 71) stcS.Transparency = 0.35 stcS.Thickness = 1 stcS.Parent = stepperCard
 				local nSteps = #t228
 				local padX = 24
-				local trackY = 44
+				local trackY = 48
 				local trackBg = instanceNew("Frame")
 				trackBg.Position = UDim2.new(0, padX, 0, trackY)
 				trackBg.Size = UDim2.new(1, -padX * 2, 0, 4)
@@ -3439,14 +3508,15 @@ do
 						node.dot.Visible = isSel
 						node.lbl.TextColor3 = isSel and Color3.fromRGB(244, 246, 250) or (isPast and Color3.fromRGB(206, 210, 216) or Color3.fromRGB(142, 146, 154))
 						node.lbl.Font = isSel and Enum.Font.GothamBold or Enum.Font.GothamMedium
-						node.badgeStroke.Transparency = isSel and 0 or 0.45
-						node.badgeStroke.Thickness = isSel and 1.8 or 1
-						node.badge.Size = isSel and UDim2.fromOffset(26, 26) or UDim2.fromOffset(22, 22)
+						node.badgeStroke.Transparency = 1
+						node.badge.BackgroundTransparency = 1
+						node.badge.Size = isSel and UDim2.fromOffset(28, 28) or UDim2.fromOffset(24, 24)
 						if node.badgeImg then
-							node.badgeImg.ImageTransparency = isSel and 0 or (isPast and 0.15 or 0.45)
+							node.badgeImg.ImageTransparency = isSel and 0 or (isPast and 0.12 or 0.45)
 						end
 						if node.badgeStar then
-							node.badgeStar.TextColor3 = isSel and m.star or (isPast and m.star:Lerp(Color3.fromRGB(180, 184, 192), 0.3) or Color3.fromRGB(142, 146, 154))
+							node.badgeStar.TextColor3 = isSel and m.star or (isPast and m.outer or Color3.fromRGB(142, 146, 154))
+							node.badgeStar.TextSize = isSel and 20 or 16
 						end
 					end
 				end
@@ -3459,24 +3529,22 @@ do
 					hit.BackgroundTransparency = 1
 					hit.AnchorPoint = Vector2.new(0.5, 0)
 					hit.Position = UDim2.new(frac, (0.5 - frac) * padX * 2, 0, 2)
-					hit.Size = UDim2.fromOffset(48, 70)
+					hit.Size = UDim2.fromOffset(48, 74)
 					hit.ZIndex = 4
 					hit.Parent = stepperCard
 
-					-- Amulet icon medallion above the circle
+					-- Clean unbordered amulet icon above the track node (no circular medallion or background)
 					local badge = instanceNew("Frame")
 					badge.AnchorPoint = Vector2.new(0.5, 0.5)
-					badge.Position = UDim2.new(0.5, 0, 0, 18)
-					badge.Size = UDim2.fromOffset(24, 24)
-					badge.BackgroundColor3 = m.inner
+					badge.Position = UDim2.new(0.5, 0, 0, 20)
+					badge.Size = UDim2.fromOffset(26, 26)
+					badge.BackgroundTransparency = 1
 					badge.BorderSizePixel = 0
 					badge.ZIndex = 3
 					badge.Parent = hit
-					local bC = instanceNew("UICorner") bC.CornerRadius = UDim.new(1, 0) bC.Parent = badge
 					local bS = instanceNew("UIStroke")
-					bS.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-					bS.Color = m.outer
-					bS.Thickness = 1.2
+					bS.Transparency = 1
+					bS.Thickness = 0
 					bS.Parent = badge
 					local texId = _findAmuletIcon(tierName)
 					local badgeImg, badgeStar
@@ -3485,27 +3553,17 @@ do
 						badgeImg.BackgroundTransparency = 1
 						badgeImg.AnchorPoint = Vector2.new(0.5, 0.5)
 						badgeImg.Position = UDim2.fromScale(0.5, 0.5)
-						badgeImg.Size = UDim2.new(1, -4, 1, -4)
+						badgeImg.Size = UDim2.fromScale(1, 1)
 						badgeImg.ScaleType = Enum.ScaleType.Fit
 						badgeImg.Image = texId
 						badgeImg.ZIndex = 4
 						badgeImg.Parent = badge
 					else
-						local glowRing = instanceNew("Frame")
-						glowRing.AnchorPoint = Vector2.new(0.5, 0.5)
-						glowRing.Position = UDim2.fromScale(0.5, 0.5)
-						glowRing.Size = UDim2.new(1, -6, 1, -6)
-						glowRing.BackgroundColor3 = m.outer
-						glowRing.BackgroundTransparency = 0.65
-						glowRing.BorderSizePixel = 0
-						glowRing.ZIndex = 4
-						glowRing.Parent = badge
-						local grC = instanceNew("UICorner") grC.CornerRadius = UDim.new(1, 0) grC.Parent = glowRing
 						badgeStar = instanceNew("TextLabel")
 						badgeStar.BackgroundTransparency = 1
 						badgeStar.Size = UDim2.fromScale(1, 1)
 						badgeStar.Font = Enum.Font.GothamBold
-						badgeStar.TextSize = 13
+						badgeStar.TextSize = 18
 						badgeStar.TextColor3 = m.star
 						badgeStar.Text = "★"
 						badgeStar.ZIndex = 5
@@ -3905,12 +3963,19 @@ do
 			}
 			local t240 = {"All"}
 			local t241 = {}
+			local _bqDelTb = p639 and p639:FindFirstChild("TextBox")
+			local _bqDelConn
 			local function v4268()
+				if not p639.Parent then
+					if _bqDelConn then _bqDelConn:Disconnect() _bqDelConn = nil end
+					return
+				end
+				local qTxt = (_bqDelTb and _bqDelTb.Parent) and string.lower(_bqDelTb.Text or "") or ""
 				for _, v in ipairs(t241) do
 					if not p639.Parent then
 						return
 					end
-					if (t240[1] == "All" or t240[1] == "Enabled" and v[2][1] or t240[1] == "Disabled" and not v[2][1]) and string.find(string.lower(v[1]), string.lower(p639.TextBox.Text), 1, true) then
+					if (t240[1] == "All" or t240[1] == "Enabled" and v[2][1] or t240[1] == "Disabled" and not v[2][1]) and string.find(string.lower(v[1]), qTxt, 1, true) then
 						for i_, v2 in ipairs(v) do
 							if i_ > 2 then
 								v2.Visible = true
@@ -3938,7 +4003,9 @@ do
 					end
 				end
 			end
-			p639.TextBox.Changed:Connect(v4268)
+			if _bqDelTb then
+				_bqDelConn = _bqDelTb.Changed:Connect(v4268)
+			end
 			v3820("Filter", t239, {
 				"All",
 				"Enabled",
@@ -4410,20 +4477,54 @@ do
 				local items = byPlanter[potName]
 				if items and #items > 0 then
 					local owned, isPlanted = isPotOwned(potName)
-					table.insert(_sortedPlanters, {potName = potName, items = items, owned = owned, isPlanted = isPlanted, origIdx = _oIdx})
+					local isOneTime = (potName == "Sticker Planter" or potName == "Paper Planter" or potName == "Ticket Planter" or potName == "Festive Planter")
+					table.insert(_sortedPlanters, {potName = potName, items = items, owned = owned, isPlanted = isPlanted, isOneTime = isOneTime, origIdx = _oIdx})
 				end
 			end
 			table.sort(_sortedPlanters, function(a, b)
+				if a.isOneTime ~= b.isOneTime then return a.isOneTime and not b.isOneTime end
 				if a.owned ~= b.owned then return a.owned and not b.owned end
 				return a.origIdx < b.origIdx
 			end)
+			local _oneTimeHdrAdded = false
+			local _periodicHdrAdded = false
 			for _sIdx, _sp in ipairs(_sortedPlanters) do
 				local potName = _sp.potName
 				local items = _sp.items
 				local owned, isPlanted = _sp.owned, _sp.isPlanted
+				local isOneTime = _sp.isOneTime
+				if isOneTime and not _oneTimeHdrAdded then
+					_oneTimeHdrAdded = true
+					local otLbl = instanceNew("TextLabel")
+					otLbl.BackgroundTransparency = 1
+					otLbl.Size = UDim2.new(1, -6, 0, 18)
+					otLbl.LayoutOrder = 5
+					otLbl.Font = Enum.Font.GothamBold
+					otLbl.TextSize = 11
+					otLbl.TextXAlignment = Enum.TextXAlignment.Left
+					otLbl.TextColor3 = Color3.fromRGB(255, 212, 92)
+					otLbl.Text = "One-Time Planters"
+					otLbl.Parent = p654
+				elseif not isOneTime and not _periodicHdrAdded then
+					_periodicHdrAdded = true
+					local prLbl = instanceNew("TextLabel")
+					prLbl.BackgroundTransparency = 1
+					prLbl.Size = UDim2.new(1, -6, 0, 18)
+					prLbl.LayoutOrder = 95
+					prLbl.Font = Enum.Font.GothamBold
+					prLbl.TextSize = 11
+					prLbl.TextXAlignment = Enum.TextXAlignment.Left
+					prLbl.TextColor3 = Color3.fromRGB(142, 224, 178)
+					prLbl.Text = "Periodic Planters"
+					prLbl.Parent = p654
+				end
 				local folder = v3816(potName, p654)
 				if folder.Instance then
-					folder.Instance.LayoutOrder = owned and (100 + _sIdx) or (1000 + _sIdx)
+					if isOneTime then
+						folder.Instance.LayoutOrder = owned and (10 + _sIdx) or (50 + _sIdx)
+					else
+						folder.Instance.LayoutOrder = owned and (100 + _sIdx) or (1000 + _sIdx)
+					end
 				end
 				local headerBtn = folder.Instance and folder.Instance:FindFirstChildOfClass("TextButton")
 				if not owned and headerBtn then
@@ -4432,15 +4533,18 @@ do
 							table.remove(t8.uicolor, uiI)
 						end
 					end
-					headerBtn.BackgroundColor3 = Color3.fromRGB(48, 51, 58)
-					headerBtn.TextColor3 = Color3.fromRGB(150, 155, 166)
-					if folder.Frame then folder.Frame.BackgroundColor3 = Color3.fromRGB(38, 40, 46) end
+					headerBtn.BackgroundColor3 = Color3.fromRGB(58, 30, 34)
+					headerBtn.TextColor3 = Color3.fromRGB(204, 134, 142)
+					if folder.Frame then folder.Frame.BackgroundColor3 = Color3.fromRGB(42, 22, 26) end
 					local _fb = folder.Instance and folder.Instance:FindFirstChild("_FolderBorder")
-					if _fb then _fb.Color = Color3.fromRGB(78, 82, 92); _fb.Transparency = 0.55 end
+					if _fb then _fb.Color = Color3.fromRGB(158, 68, 78); _fb.Transparency = 0.25 end
+				elseif isOneTime and headerBtn then
+					local _fb = folder.Instance and folder.Instance:FindFirstChild("_FolderBorder")
+					if _fb then _fb.Color = Color3.fromRGB(238, 192, 68); _fb.Transparency = 0.35 end
 				end
 				local folderEntries = {}
 				searchMap[folder] = folderEntries
-				local miniWidth =(#items * 21) +(owned and 0 or 26)
+				local miniWidth =(#items * 21) +(owned and 0 or 32)
 				local potIcon =(potName == "Sticker Planter" and "rbxassetid://15742519363") or (t212 and t212[potName]) or nil
 				local headerParent = headerBtn or folder.Instance
 				local leftOff = potIcon and 26 or 8
@@ -4452,7 +4556,7 @@ do
 					titleLbl.Size = UDim2.new(1, -(leftOff + miniWidth + 28), 1, 0)
 					titleLbl.Font = headerBtn.Font
 					titleLbl.TextSize = headerBtn.TextSize
-					titleLbl.TextColor3 = owned and headerBtn.TextColor3 or Color3.fromRGB(152, 158, 170)
+					titleLbl.TextColor3 = not owned and Color3.fromRGB(214, 138, 146) or (isOneTime and Color3.fromRGB(255, 226, 134) or headerBtn.TextColor3)
 					titleLbl.TextXAlignment = Enum.TextXAlignment.Left
 					titleLbl.TextYAlignment = Enum.TextYAlignment.Center
 					titleLbl.TextTruncate = Enum.TextTruncate.AtEnd
@@ -4469,8 +4573,8 @@ do
 					pImg.Position = UDim2.fromOffset(5, 3)
 					pImg.Image = potIcon
 					if not owned then
-						pImg.ImageColor3 = Color3.fromRGB(130, 134, 144)
-						pImg.ImageTransparency = 0.35
+						pImg.ImageColor3 = Color3.fromRGB(168, 92, 102)
+						pImg.ImageTransparency = 0.45
 					end
 					pImg.ZIndex = 2
 					pImg.Parent = headerParent
@@ -4493,11 +4597,11 @@ do
 					local missLbl = instanceNew("TextLabel")
 					missLbl.LayoutOrder = 0
 					missLbl.BackgroundTransparency = 1
-					missLbl.Size = UDim2.fromOffset(22, 18)
+					missLbl.Size = UDim2.fromOffset(26, 18)
 					missLbl.Font = Enum.Font.GothamBold
 					missLbl.TextSize = 9.5
 					missLbl.TextXAlignment = Enum.TextXAlignment.Right
-					missLbl.TextColor3 = Color3.fromRGB(148, 152, 164)
+					missLbl.TextColor3 = Color3.fromRGB(244, 118, 128)
 					missLbl.Text = "нет"
 					missLbl.ZIndex = 3
 					missLbl.Parent = iconsBar
@@ -4512,7 +4616,7 @@ do
 					btn.AutoButtonColor = false
 					btn.Text = ""
 					btn.BackgroundColor3 = Color3.fromRGB(24, 28, 36)
-					btn.BackgroundTransparency = owned and 0.12 or 0.42
+					btn.BackgroundTransparency = owned and 0.1 or 0.35
 					btn.ZIndex = 4
 					btn.Parent = iconsBar
 					local bc = instanceNew("UICorner")
@@ -4548,22 +4652,50 @@ do
 				local function refreshHeader()
 					for _, mb in ipairs(miniBadges) do
 						local on = mb.entry.getOn()
-						if on then
-							mb.mark.Text = "✓"
-							mb.mark.TextColor3 = owned and Color3.fromRGB(86, 255, 148) or Color3.fromRGB(255, 186, 120)
-							mb.mark.TextTransparency = 0.42
-							mb.mark.TextStrokeTransparency = 0.65
-							mb.stroke.Color = owned and Color3.fromRGB(86, 236, 152) or Color3.fromRGB(224, 134, 112)
-							mb.btn.BackgroundColor3 = owned and Color3.fromRGB(20, 56, 36) or Color3.fromRGB(64, 34, 38)
-							mb.img.ImageTransparency = owned and 0.05 or 0.30
-						else
+						local eEta, _, eState = mb.entry.getETA()
+						local isClaimed = (not mb.entry.isStickerOnce and (eState == "claimed" or (eState == nil and eEta ~= nil and eEta > 0)))
+						local isMissed = (not mb.entry.isStickerOnce and eState == "missed")
+						if not owned then
+							mb.mark.Text = on and "!" or "×"
+							mb.mark.TextColor3 = Color3.fromRGB(238, 108, 118)
+							mb.stroke.Color = Color3.fromRGB(158, 66, 76)
+							mb.btn.BackgroundColor3 = Color3.fromRGB(58, 28, 34)
+							mb.img.ImageTransparency = 0.55
+						elseif not on then
 							mb.mark.Text = "×"
-							mb.mark.TextColor3 = Color3.fromRGB(255, 86, 86)
-							mb.mark.TextTransparency = 0.42
-							mb.mark.TextStrokeTransparency = 0.65
-							mb.stroke.Color = Color3.fromRGB(168, 70, 76)
-							mb.btn.BackgroundColor3 = Color3.fromRGB(38, 22, 26)
-							mb.img.ImageTransparency = 0.28
+							mb.mark.TextColor3 = Color3.fromRGB(162, 166, 178)
+							mb.mark.TextTransparency = 0.25
+							mb.stroke.Color = Color3.fromRGB(76, 78, 86)
+							mb.btn.BackgroundColor3 = Color3.fromRGB(30, 31, 36)
+							mb.img.ImageTransparency = 0.62
+						elseif mb.entry.isStickerOnce then
+							mb.mark.Text = "1×"
+							mb.mark.TextColor3 = Color3.fromRGB(255, 224, 92)
+							mb.mark.TextTransparency = 0.15
+							mb.stroke.Color = Color3.fromRGB(246, 198, 68)
+							mb.btn.BackgroundColor3 = Color3.fromRGB(64, 48, 16)
+							mb.img.ImageTransparency = 0.05
+						elseif isClaimed then
+							mb.mark.Text = "✓"
+							mb.mark.TextColor3 = Color3.fromRGB(122, 198, 255)
+							mb.mark.TextTransparency = 0.2
+							mb.stroke.Color = Color3.fromRGB(78, 138, 208)
+							mb.btn.BackgroundColor3 = Color3.fromRGB(22, 38, 62)
+							mb.img.ImageTransparency = 0.15
+						elseif isMissed then
+							mb.mark.Text = "?"
+							mb.mark.TextColor3 = Color3.fromRGB(255, 196, 92)
+							mb.mark.TextTransparency = 0.15
+							mb.stroke.Color = Color3.fromRGB(196, 146, 62)
+							mb.btn.BackgroundColor3 = Color3.fromRGB(54, 40, 20)
+							mb.img.ImageTransparency = 0.2
+						else
+							mb.mark.Text = "●"
+							mb.mark.TextColor3 = Color3.fromRGB(92, 255, 152)
+							mb.mark.TextTransparency = 0.15
+							mb.stroke.Color = Color3.fromRGB(82, 236, 148)
+							mb.btn.BackgroundColor3 = Color3.fromRGB(18, 58, 36)
+							mb.img.ImageTransparency = 0
 						end
 					end
 				end
@@ -4582,8 +4714,8 @@ do
 					sep.Size = UDim2.new(1, 0, 0, 6)
 					sep.Parent = folder.Box
 					local rowCard = instanceNew("Frame")
-					rowCard.BackgroundColor3 = Color3.fromRGB(28, 30, 38)
-					rowCard.BackgroundTransparency = owned and 0.15 or 0.45
+					rowCard.BackgroundColor3 = Color3.fromRGB(24, 26, 32)
+					rowCard.BackgroundTransparency = owned and 0.08 or 0.22
 					rowCard.BorderSizePixel = 0
 					rowCard.Size = UDim2.new(1, - 6, 0, entry.isStickerOnce and 72 or 48)
 					rowCard.Parent = folder.Box
@@ -4593,7 +4725,7 @@ do
 					local rcs = instanceNew("UIStroke")
 					rcs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 					rcs.Color = Color3.fromRGB(58, 64, 82)
-					rcs.Transparency = 0.55
+					rcs.Transparency = 0.45
 					rcs.Thickness = 1
 					rcs.Parent = rowCard
 					local rImg = instanceNew("ImageLabel")
@@ -4606,32 +4738,21 @@ do
 					local nameL = instanceNew("TextLabel")
 					nameL.BackgroundTransparency = 1
 					nameL.Position = UDim2.fromOffset(32, 4)
-					nameL.Size = UDim2.new(1, - 138, 0, 16)
+					nameL.Size = UDim2.new(1, - 154, 0, 16)
 					nameL.Font = Enum.Font.GothamBold
 					nameL.TextSize = 11.5
 					nameL.TextXAlignment = Enum.TextXAlignment.Left
 					nameL.TextTruncate = Enum.TextTruncate.AtEnd
-					nameL.TextColor3 = owned and Color3.fromRGB(242, 246, 255) or Color3.fromRGB(168, 174, 190)
+					nameL.TextColor3 = owned and Color3.fromRGB(242, 246, 255) or Color3.fromRGB(204, 134, 142)
 					nameL.Text = entry.displayName ..(entry.isStickerOnce and " (1×)" or "")
 					nameL.Parent = rowCard
 					local etaL = instanceNew("TextLabel")
 					etaL.BackgroundTransparency = 1
-					etaL.Position = UDim2.new(1, - 104, 0, 4)
-					etaL.Size = UDim2.fromOffset(68, 16)
+					etaL.Position = UDim2.new(1, - 122, 0, 4)
+					etaL.Size = UDim2.fromOffset(88, 16)
 					etaL.Font = Enum.Font.GothamBold
 					etaL.TextSize = 9.5
 					etaL.TextXAlignment = Enum.TextXAlignment.Right
-					local etaVal, usedBase = entry.getETA()
-					if entry.isStickerOnce then
-						etaL.Text = isPlanted and "Planted" or (owned and "One-time" or "нет")
-						etaL.TextColor3 = isPlanted and Color3.fromRGB(118, 236, 172) or Color3.fromRGB(255, 220, 96)
-					elseif etaVal ~= nil then
-						etaL.Text = api and api.fmtShortCD and api.fmtShortCD(etaVal) or "—"
-						etaL.TextColor3 = etaVal <= 0 and Color3.fromRGB(108, 236, 168) or Color3.fromRGB(122, 198, 255)
-					else
-						etaL.Text = api and api.fmtBaseCD and api.fmtBaseCD(usedBase or entry.baseSec, entry.baseApprox) or "—"
-						etaL.TextColor3 = Color3.fromRGB(154, 166, 190)
-					end
 					etaL.Parent = rowCard
 					local cb = instanceNew("TextButton")
 					cb.Size = UDim2.fromOffset(22, 22)
@@ -4649,13 +4770,76 @@ do
 					cbs.Parent = cb
 					local function paintToggle()
 						local on = entry.getOn()
+						local etaVal, usedBase, etaState = entry.getETA()
+						local isClaimed = (not entry.isStickerOnce and (etaState == "claimed" or (etaState == nil and etaVal ~= nil and etaVal > 0)))
+						local isMissed = (not entry.isStickerOnce and etaState == "missed")
+						local isReady = (not entry.isStickerOnce and not isClaimed and not isMissed)
 						cb.Text = on and "✓" or ""
 						cb.TextColor3 = Color3.fromRGB(244, 255, 248)
-						cb.BackgroundColor3 = on and (owned and Color3.fromRGB(38, 134, 82) or Color3.fromRGB(98, 52, 62)) or Color3.fromRGB(40, 44, 56)
-						cbs.Color = on and (owned and Color3.fromRGB(98, 236, 162) or Color3.fromRGB(196, 108, 122)) or Color3.fromRGB(72, 80, 102)
-						rcs.Color = on and (entry.isStickerOnce and Color3.fromRGB(255, 214, 72) or Color3.fromRGB(88, 226, 152)) or Color3.fromRGB(58, 64, 82)
-						rcs.Transparency = on and 0.35 or 0.62
-						rowCard.BackgroundColor3 = on and (entry.isStickerOnce and Color3.fromRGB(46, 38, 20) or Color3.fromRGB(22, 42, 34)) or Color3.fromRGB(28, 30, 38)
+						if not owned then
+							rowCard.BackgroundColor3 = Color3.fromRGB(48, 24, 28)
+							rcs.Color = Color3.fromRGB(162, 68, 78)
+							rcs.Transparency = 0.25
+							cb.BackgroundColor3 = on and Color3.fromRGB(118, 48, 58) or Color3.fromRGB(52, 30, 34)
+							cbs.Color = on and Color3.fromRGB(218, 102, 114) or Color3.fromRGB(108, 62, 68)
+							rImg.ImageTransparency = 0.55
+							nameL.TextColor3 = Color3.fromRGB(212, 140, 148)
+							etaL.Text = "Unavailable"
+							etaL.TextColor3 = Color3.fromRGB(242, 120, 130)
+						elseif not on then
+							rowCard.BackgroundColor3 = Color3.fromRGB(24, 25, 29)
+							rcs.Color = Color3.fromRGB(52, 54, 62)
+							rcs.Transparency = 0.55
+							cb.BackgroundColor3 = Color3.fromRGB(36, 38, 44)
+							cbs.Color = Color3.fromRGB(68, 70, 80)
+							rImg.ImageTransparency = 0.62
+							nameL.TextColor3 = Color3.fromRGB(122, 126, 136)
+							etaL.Text = isClaimed and ("OFF • " .. ((api and api.fmtShortCD and api.fmtShortCD(etaVal)) or "")) or "OFF"
+							etaL.TextColor3 = Color3.fromRGB(154, 108, 112)
+						elseif entry.isStickerOnce then
+							rowCard.BackgroundColor3 = Color3.fromRGB(48, 38, 18)
+							rcs.Color = Color3.fromRGB(246, 202, 68)
+							rcs.Transparency = 0.22
+							cb.BackgroundColor3 = Color3.fromRGB(152, 116, 28)
+							cbs.Color = Color3.fromRGB(255, 224, 96)
+							rImg.ImageTransparency = 0
+							nameL.TextColor3 = Color3.fromRGB(255, 238, 178)
+							etaL.Text = isPlanted and "Planted" or "One-time"
+							etaL.TextColor3 = isPlanted and Color3.fromRGB(118, 242, 172) or Color3.fromRGB(255, 220, 96)
+						elseif isClaimed then
+							rowCard.BackgroundColor3 = Color3.fromRGB(22, 34, 52)
+							rcs.Color = Color3.fromRGB(78, 132, 198)
+							rcs.Transparency = 0.28
+							cb.BackgroundColor3 = Color3.fromRGB(42, 86, 138)
+							cbs.Color = Color3.fromRGB(112, 182, 246)
+							rImg.ImageTransparency = 0.12
+							nameL.TextColor3 = Color3.fromRGB(204, 226, 250)
+							etaL.Text = "Claimed • " .. ((api and api.fmtShortCD and api.fmtShortCD(etaVal)) or "—")
+							etaL.TextColor3 = Color3.fromRGB(122, 198, 255)
+						elseif isMissed then
+							rowCard.BackgroundColor3 = Color3.fromRGB(46, 36, 20)
+							rcs.Color = Color3.fromRGB(214, 158, 68)
+							rcs.Transparency = 0.28
+							cb.BackgroundColor3 = Color3.fromRGB(132, 94, 34)
+							cbs.Color = Color3.fromRGB(246, 192, 96)
+							rImg.ImageTransparency = 0.15
+							nameL.TextColor3 = Color3.fromRGB(246, 222, 176)
+							etaL.Text = "No drop • " .. ((api and api.fmtShortCD and api.fmtShortCD(etaVal)) or "—")
+							etaL.TextColor3 = Color3.fromRGB(255, 204, 108)
+						elseif isReady then
+							rowCard.BackgroundColor3 = Color3.fromRGB(18, 48, 34)
+							rcs.Color = Color3.fromRGB(82, 232, 148)
+							rcs.Transparency = 0.18
+							cb.BackgroundColor3 = Color3.fromRGB(36, 142, 84)
+							cbs.Color = Color3.fromRGB(108, 248, 168)
+							rImg.ImageTransparency = 0
+							nameL.TextColor3 = Color3.fromRGB(234, 255, 242)
+							etaL.Text = (etaState == "ready") and "Ready" or "Unclaimed"
+							etaL.TextColor3 = Color3.fromRGB(104, 248, 164)
+						else
+							etaL.Text = api and api.fmtBaseCD and api.fmtBaseCD(usedBase or entry.baseSec, entry.baseApprox) or "—"
+							etaL.TextColor3 = Color3.fromRGB(154, 166, 190)
+						end
 						refreshHeader()
 					end
 					rowPainters[idx] = paintToggle
@@ -5489,60 +5673,114 @@ do
 		local t284 = {
 			Box = p689
 		}
-		local t285 = {"All"}
+		local isStacker = (p691 == "stickers1")
+		local t285 = { isStacker and "Donatable" or "All" }
 		local t286 = {}
 		local _cachedOwnedMap = nil
-		local function _readOwnedStickers()
-			local owned = {}
+		local function _buildIdToName()
 			local idToName = {}
+			if t11 and type(t11.StickerTypes) == "table" then
+				for k, def in t11.StickerTypes do
+					if type(def) == "table" then
+						local nm = type(def.Name) == "string" and def.Name or (type(k) == "string" and k or nil)
+						if def.ID ~= nil and nm then
+							idToName[def.ID] = nm
+						end
+					end
+				end
+			end
+			return idToName
+		end
+		local function _addStickerEntry(target, idToName, entry)
+			local function addNameOrId(nm, id)
+				if type(nm) == "string" and nm ~= "" then
+					target[nm] = true
+				end
+				if id ~= nil and idToName[id] then
+					target[idToName[id]] = true
+				end
+			end
+			if type(entry) == "string" then
+				addNameOrId(entry, nil)
+				return
+			elseif type(entry) == "number" then
+				addNameOrId(nil, entry)
+				return
+			elseif type(entry) ~= "table" then
+				return
+			end
+			if type(entry.GetTypeName) == "function" then
+				local okN, nm = pcall(u60, entry.GetTypeName, entry)
+				if okN and type(nm) == "string" and nm ~= "" then
+					target[nm] = true
+				end
+			end
+			if type(entry.GetTypeDef) == "function" then
+				local okD, def = pcall(u60, entry.GetTypeDef, entry)
+				if okD and type(def) == "table" then
+					addNameOrId(def.Name, def.ID)
+				end
+			end
+			addNameOrId(entry.Name, entry.ID or entry.TypeID)
+			if type(entry.Type) == "string" then
+				target[entry.Type] = true
+			elseif type(entry.Type) == "number" then
+				addNameOrId(nil, entry.Type)
+			end
+		end
+		local function _readDonatableStickers()
+			local donatable = {}
 			pcall(function()
-				if t11 and type(t11.StickerTypes) == "table" then
-					for k, def in t11.StickerTypes do
-						if type(def) == "table" then
-							local nm = type(def.Name) == "string" and def.Name or (type(k) == "string" and k or nil)
-							if def.ID ~= nil and nm then
-								idToName[def.ID] = nm
+				local idToName = _buildIdToName()
+				local st = u60(ClientStatCache.Get)
+				if not st then return end
+				local stackMap = nil
+				if t11 and t11.StickerStack and type(t11.StickerStack.GetStickerStackMap) == "function" then
+					local okM, sm = pcall(u60, t11.StickerStack.GetStickerStackMap, st)
+					if okM and type(sm) == "table" then
+						stackMap = sm
+					end
+				end
+				local gotApi = false
+				if t11 and t11.StickerStack and type(t11.StickerStack.GetDonatableStickerFiles) == "function" then
+					local okF, files = pcall(u60, t11.StickerStack.GetDonatableStickerFiles, st)
+					if okF and type(files) == "table" then
+						gotApi = true
+						for _, entry in ipairs(files) do
+							_addStickerEntry(donatable, idToName, entry)
+						end
+					end
+				end
+				if not gotApi then
+					local stickers = st.Stickers
+					if type(stickers) == "table" then
+						for _, bucket in ipairs({"Book", "Inbox"}) do
+							local list = stickers[bucket]
+							if type(list) == "table" then
+								for _, entry in list do
+									_addStickerEntry(donatable, idToName, entry)
+								end
 							end
 						end
 					end
 				end
-				local function addNameOrId(nm, id)
-					if type(nm) == "string" and nm ~= "" then
-						owned[nm] = true
-					end
-					if id ~= nil and idToName[id] then
-						owned[idToName[id]] = true
-					end
-				end
-				local function addStickerFile(entry)
-					if type(entry) == "string" then
-						addNameOrId(entry, nil)
-						return
-					elseif type(entry) == "number" then
-						addNameOrId(nil, entry)
-						return
-					elseif type(entry) ~= "table" then
-						return
-					end
-					if type(entry.GetTypeName) == "function" then
-						local okN, nm = pcall(u60, entry.GetTypeName, entry)
-						if okN and type(nm) == "string" and nm ~= "" then
-							owned[nm] = true
+				if stackMap then
+					for nm in pairs(donatable) do
+						if stackMap[nm] then
+							donatable[nm] = nil
 						end
 					end
-					if type(entry.GetTypeDef) == "function" then
-						local okD, def = pcall(u60, entry.GetTypeDef, entry)
-						if okD and type(def) == "table" then
-							addNameOrId(def.Name, def.ID)
-						end
-					end
-					addNameOrId(entry.Name, entry.ID or entry.TypeID)
-					if type(entry.Type) == "string" then
-						owned[entry.Type] = true
-					elseif type(entry.Type) == "number" then
-						addNameOrId(nil, entry.Type)
-					end
 				end
+			end)
+			return donatable
+		end
+		local function _readOwnedStickers()
+			if isStacker then
+				return _readDonatableStickers()
+			end
+			local owned = {}
+			pcall(function()
+				local idToName = _buildIdToName()
 				local st = u60(ClientStatCache.Get)
 				if not st then return end
 				local stickers = st.Stickers
@@ -5551,7 +5789,7 @@ do
 						local list = stickers[bucket]
 						if type(list) == "table" then
 							for _, entry in list do
-								addStickerFile(entry)
+								_addStickerEntry(owned, idToName, entry)
 							end
 						end
 					end
@@ -5560,7 +5798,7 @@ do
 						for k, val in stickers do
 							if k ~= "Stack" and k ~= "Book" and k ~= "Inbox" then
 								if type(val) == "string" or type(val) == "table" or type(val) == "number" then
-									addStickerFile(val)
+									_addStickerEntry(owned, idToName, val)
 								elseif type(k) == "string" and (val == true or (type(val) == "number" and val > 0)) then
 									owned[k] = true
 								end
@@ -5568,28 +5806,24 @@ do
 						end
 					end
 				end
-				if t11 and t11.StickerStack and type(t11.StickerStack.GetDonatableStickerFiles) == "function" then
-					local okF, files = pcall(u60, t11.StickerStack.GetDonatableStickerFiles, st)
-					if okF and type(files) == "table" then
-						for _, entry in ipairs(files) do
-							addStickerFile(entry)
-						end
-					end
-				end
 				-- Also include flat StickerInbox if present in older/alt state
 				if type(st.StickerInbox) == "table" then
 					for _, entry in st.StickerInbox do
-						addStickerFile(entry)
+						_addStickerEntry(owned, idToName, entry)
 					end
 				end
 			end)
 			return owned
 		end
+		if isStacker then
+			_cachedOwnedMap = _readDonatableStickers()
+		end
+		local emptyHint = nil
 		local function _isStickerRowVisible(v, mode)
 			if not v[4] then return false end
 			if mode == "All" then
 				return true
-			elseif mode == "Owned" then
+			elseif mode == "Donatable" or mode == "Owned" then
 				return (_cachedOwnedMap and _cachedOwnedMap[v[1]] == true) or false
 			elseif mode == "Enabled" then
 				return v[3] and true or false
@@ -5598,41 +5832,90 @@ do
 			end
 			return true
 		end
-		p689.TextBox.Changed:Connect(function()
-			local mode = t285[1]
-			if mode == "Owned" and not _cachedOwnedMap then
-				_cachedOwnedMap = _readOwnedStickers()
-			end
-			local q = string.lower(p689.TextBox.Text or "")
+		local function _refreshStickerVisibility(mode)
+			local visCount = 0
 			for _, v in ipairs(t286) do
-				if not p689.Parent then
+				local vis = _isStickerRowVisible(v, mode)
+				v[2].Visible = vis
+				if vis then visCount += 1 end
+			end
+			if emptyHint then
+				if visCount == 0 and mode == "Donatable" then
+					emptyHint.Text = "No donatable stickers"
+					emptyHint.Visible = true
+				else
+					emptyHint.Visible = false
+				end
+			end
+		end
+		local _stkTb = p689 and p689:FindFirstChild("TextBox")
+		if _stkTb then
+			local _stkConn
+			_stkConn = _stkTb.Changed:Connect(function()
+				if not p689.Parent or not _stkTb.Parent then
+					if _stkConn then _stkConn:Disconnect() _stkConn = nil end
 					return
 				end
-				local match = (q == "") or (string.find(string.lower(v[1]), q, 1, true) ~= nil)
-				v[4] = match
-				v[2].Visible = _isStickerRowVisible(v, mode)
-			end
-		end)
-		local t287 = {
+				local mode = t285[1]
+				if (mode == "Owned" or mode == "Donatable") and not _cachedOwnedMap then
+					_cachedOwnedMap = _readOwnedStickers()
+				end
+				local q = string.lower(_stkTb.Text or "")
+				local visCount = 0
+				for _, v in ipairs(t286) do
+					if not p689.Parent then
+						return
+					end
+					local match = (q == "") or (string.find(string.lower(v[1]), q, 1, true) ~= nil)
+					v[4] = match
+					local vis = _isStickerRowVisible(v, mode)
+					v[2].Visible = vis
+					if vis then visCount += 1 end
+				end
+				if emptyHint then
+					if visCount == 0 and mode == "Donatable" then
+						emptyHint.Text = "No donatable stickers"
+						emptyHint.Visible = true
+					else
+						emptyHint.Visible = false
+					end
+				end
+			end)
+		end
+		local t287 = isStacker and {
+			"Donatable",
+			"All",
+			"Enabled",
+			"Disabled"
+		} or {
 			"All",
 			"Owned",
 			"Enabled",
 			"Disabled"
 		}
 		local function v4501(p692)
-			if p692 == "Owned" then
+			if p692 == "Owned" or p692 == "Donatable" then
 				_cachedOwnedMap = _readOwnedStickers()
 			end
-			for _, v in ipairs(t286) do
-				v[2].Visible = _isStickerRowVisible(v, p692)
-			end
+			_refreshStickerVisibility(p692)
 		end
 		v3820("Filter", t284, t287, nil, v4501, t285, 1, {
 			Width = 150
-		}).Button.Text = "   Filter: All"
+		}).Button.Text = isStacker and "   Filter: Donatable" or "   Filter: All"
 		local clone = t7.ha:Clone()
 		clone.Size = UDim2.new(1, 0, 0, 4)
 		clone.Parent = p689
+		if isStacker then
+			emptyHint = instanceNew("TextLabel")
+			emptyHint.BackgroundTransparency = 1
+			emptyHint.Size = UDim2.new(1, 0, 0, 26)
+			emptyHint.Font = Enum.Font.Highway
+			emptyHint.TextSize = 15
+			emptyHint.TextColor3 = Color3.fromRGB(180, 180, 190)
+			emptyHint.Text = "No donatable stickers"
+			emptyHint.Visible = false
+			emptyHint.Parent = p689
+		end
 		local Frame3 = instanceNew("Frame")
 		Frame3.AutomaticSize = Enum.AutomaticSize.XY
 		Frame3.BackgroundTransparency = 1
@@ -5685,18 +5968,26 @@ do
 			_mkOvBar(0.64, 0.50, 0.80, -51.3, Color3.fromRGB(72, 250, 138), Color3.fromRGB(6, 30, 14))
 		end
 		for k, stickerType in t11.StickerTypes do
-			if not (stickerType.Test or stickerType.System or stickerType.HiddenFromIndex or not (stickerType.CosmeticType == "Sticker" and not string.find(k, "Star Sign", 1, true))) then
+			local sName = tostring(stickerType.Name or k)
+			local isStarSign = (string.find(tostring(k), "Star Sign", 1, true) ~= nil) or (string.find(sName, "Star Sign", 1, true) ~= nil)
+			local allowSticker = (not stickerType.Test and not stickerType.System and not stickerType.HiddenFromIndex)
+				and (isStacker
+					and (stickerType.CosmeticType == "Sticker" or isStarSign)
+					or (stickerType.CosmeticType == "Sticker" and not isStarSign))
+			if allowSticker then
+				local buffDesc = tostring(stickerType.StackBuffDesc or "")
 				local ImageButton = instanceNew("ImageButton")
 				ImageButton.BackgroundTransparency = 1
-				ImageButton.LayoutOrder = stickerType.SortID
+				ImageButton.LayoutOrder = tonumber(stickerType.SortID) or 0
 				ImageButton.Parent = Frame3
-				local v4513 = v4492[stickerType.Name]
+				local v4513 = v4492[sName]
 				local t288 = {
-					stickerType.Name,
+					sName,
 					ImageButton,
 					v4513 and true or nil,
 					true
 				}
+				ImageButton.Visible = _isStickerRowVisible(t288, t285[1])
 				table.insert(t286, t288)
 				local clone2 = TextLabel4:Clone()
 				clone2.Visible = v4513 and true or false
@@ -5704,12 +5995,12 @@ do
 				local ImageLabel2 = instanceNew("ImageLabel")
 				ImageLabel2.AnchorPoint = Vector2.new(0.5, 0.5)
 				ImageLabel2.BackgroundTransparency = 1
-				ImageLabel2.Image = stickerType.Image
+				ImageLabel2.Image = stickerType.Image or ""
 				ImageLabel2.Position = UDim2.fromScale(0.5, 0.5)
 				ImageLabel2.Size = UDim2.fromScale(1, 1)
 				ImageLabel2.Parent = ImageButton
-				local X = TextService:GetTextSize(stickerType.Name, 20, Enum.Font.Highway, Vector2.new(500, 200)).X
-				local X2 = TextService:GetTextSize(stickerType.StackBuffDesc, 20, Enum.Font.Highway, Vector2.new(500, 200)).X
+				local X = TextService:GetTextSize(sName, 20, Enum.Font.Highway, Vector2.new(500, 200)).X
+				local X2 = TextService:GetTextSize(buffDesc, 20, Enum.Font.Highway, Vector2.new(500, 200)).X
 				local TextLabel5 = instanceNew("TextLabel")
 				TextLabel5.BackgroundColor3 = Color3.fromRGB(1, 1, 1)
 				TextLabel5.BackgroundTransparency = 0.3
@@ -5718,8 +6009,8 @@ do
 				TextLabel5.Font = Enum.Font.Highway
 				TextLabel5.TextSize = 20
 				TextLabel5.TextXAlignment = Enum.TextXAlignment.Center
-				TextLabel5.Text = stickerType.Name .. "\n" .. stickerType.StackBuffDesc
-				TextLabel5.Size = UDim2.fromOffset(math.max(X, X2) + 10, 40)
+				TextLabel5.Text = (buffDesc ~= "") and (sName .. "\n" .. buffDesc) or sName
+				TextLabel5.Size = UDim2.fromOffset(math.max(X, X2) + 10, (buffDesc ~= "") and 40 or 26)
 				TextLabel5.ZIndex = 2
 				local UICorner2 = instanceNew("UICorner")
 				UICorner2.CornerRadius = UDim.new(0, 4)
@@ -5735,20 +6026,21 @@ do
 					TextLabel5.Parent = nil
 				end)
 				ImageButton.MouseButton1Click:Connect(function()
-					if v4492[stickerType.Name] then
+					if v4492[sName] then
 						clone2.Visible = false
 						t288[3] = nil
-						v4492[stickerType.Name] = nil
+						v4492[sName] = nil
 					else
 						clone2.Visible = true
 						t288[3] = true
-						v4492[stickerType.Name] = true
+						v4492[sName] = true
 					end
-					ImageButton.Visible = _isStickerRowVisible(t288, t285[1])
+					_refreshStickerVisibility(t285[1])
 					t3.stacker()
 					if _G.AtlasSavePreset then _G.AtlasSavePreset() else writefile("atlas1/" .. u62 .. ".json", HttpService:JSONEncode(t12)) end
 				end)
 			end
 		end
+		_refreshStickerVisibility(t285[1])
 		TextLabel4:Destroy()
 	end

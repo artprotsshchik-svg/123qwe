@@ -1465,6 +1465,31 @@
 						_G._AtlasIsCollidableHit = _isCollidableHit
 						-- Shared weak registry for tokens already removed via ChildRemoved for instant collected detection
 						_G._AtlasCollectedParts = _G._AtlasCollectedParts or setmetatable({}, {__mode = "k"})
+						-- Safely hides a collected token part without calling :Destroy(), preserving FrontDecal for ReplicatedStorage.CollectiblesAnimator
+						_G._AtlasHideCollectedPart = function(part)
+							if typeof(part) ~= "Instance" then return false end
+							local reg = _G._AtlasCollectedParts
+							if not reg then
+								reg = setmetatable({}, {__mode = "k"})
+								_G._AtlasCollectedParts = reg
+							end
+							reg[part] = true
+							if not part.Parent then return false end
+							pcall(function()
+								if part:IsA("BasePart") then
+									part.Transparency = 1
+									part.LocalTransparencyModifier = 1
+								end
+								for _, d in ipairs(part:GetChildren()) do
+									if d:IsA("Decal") or d:IsA("Texture") then
+										d.Transparency = 1
+									elseif d:IsA("ParticleEmitter") or d:IsA("Sparkles") or d:IsA("Light") or d:IsA("BillboardGui") or d:IsA("SelectionBox") then
+										d.Enabled = false
+									end
+								end
+							end)
+							return true
+						end
 						-- Detects tokens clipped underneath the map floor / solid slabs, embedded inside walls, or out-of-bounds
 						local _underMapCache = {}
 						local _underMapCacheN = 0

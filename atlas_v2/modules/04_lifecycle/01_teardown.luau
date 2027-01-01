@@ -55,6 +55,10 @@
 					_G._AtlasLobPlanner = nil
 					_G._AtlasLobReject = nil
 					_G._AtlasCollectedParts = nil
+					_G._AtlasHideCollectedPart = nil
+					_G._AtlasPuffLootIconMap = nil
+					_G._AtlasPuffStickerNames = nil
+					_G._AtlasPuffStickerIdMap = nil
 					if t18 and type(t18) == "table" then
 						pcall(table.clear, t18)
 					end

@@ -330,7 +330,7 @@
 						end
 					end
 					local nowF = os.clock()
-					if SB.Store.cachedField and (nowF - SB.Store.cachedFieldAt) < 0.5 then
+					if SB.Store.cachedField and (nowF - SB.Store.cachedFieldAt) < 1.5 then
 						return SB.Store.cachedField
 					end
 					SB.Store.cachedFieldAt = nowF
@@ -774,25 +774,32 @@
 					local particles = workspace:FindFirstChild("Particles")
 					if particles then
 						for _, ch in ipairs(particles:GetChildren()) do
-							local cn, cl = ch.Name, string.lower(ch.Name)
-							if cn == "Spinner" or string.find(cl, "spin", 1, true) or string.find(cl, "whirl", 1, true) or string.find(cl, "saw", 1, true) or string.find(cl, "blade", 1, true) then
-								if ch:IsA("BasePart") then
-									if math.max(ch.Size.X, ch.Size.Z) >= 4.0 then t18.spinner[ch] = true else t18.traps[ch] = true end
+							if ch:IsA("BasePart") or ch:IsA("Model") then
+								local cn = ch.Name
+								if cn == "PollenHealthBar" then
+									if t18 and t18.stickbugtext then t18.stickbugtext[ch] = true end
 								else
-									local foundBeam = false
-									for _, d in ipairs(ch:GetDescendants()) do
-										if d:IsA("BasePart") and math.max(d.Size.X, d.Size.Z) >= 4.0 then
-											t18.spinner[d] = true; foundBeam = true
+									local cl = string.lower(cn)
+									if cn == "Spinner" or string.find(cl, "spin", 1, true) or string.find(cl, "whirl", 1, true) or string.find(cl, "saw", 1, true) or string.find(cl, "blade", 1, true) then
+										if ch:IsA("BasePart") then
+											if math.max(ch.Size.X, ch.Size.Z) >= 4.0 then t18.spinner[ch] = true else t18.traps[ch] = true end
+										else
+											local foundBeam = false
+											for _, d in ipairs(ch:GetDescendants()) do
+												if d:IsA("BasePart") and math.max(d.Size.X, d.Size.Z) >= 4.0 then
+													t18.spinner[d] = true; foundBeam = true
+												end
+											end
+											if not foundBeam then t18.traps[ch] = true end
 										end
+									elseif string.find(cl, "trap", 1, true) or string.find(cl, "splinter", 1, true) then
+										t18.traps[ch] = true
+									elseif string.find(cl, "thorn", 1, true) or string.find(cl, "spike", 1, true) or string.find(cl, "shockwave", 1, true) then
+										table.insert(tc.cachedProj, ch)
 									end
-									if not foundBeam then t18.traps[ch] = true end
 								end
-							elseif cn == "PollenHealthBar" then
-								if t18 and t18.stickbugtext then t18.stickbugtext[ch] = true end
-							elseif string.find(cl, "trap", 1, true) or string.find(cl, "splinter", 1, true) then
-								t18.traps[ch] = true
-							elseif string.find(cl, "thorn", 1, true) or string.find(cl, "spike", 1, true) or string.find(cl, "shockwave", 1, true) then
-								table.insert(tc.cachedProj, ch)
+							elseif ch.Name == "PollenHealthBar" and t18 and t18.stickbugtext then
+								t18.stickbugtext[ch] = true
 							end
 						end
 					end

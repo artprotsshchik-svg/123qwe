@@ -36,6 +36,25 @@
 		combat.starsaw2 = v3820("Star Saw Whitelist", Combat2, t293, nil, nil, combat2, "starsaw2", {
 			Multiple = true
 		})
+		combat.mobsAfterFarm = v3818("Farm Mobs After Farm Cycle", Combat2, nil, combat2, "mobsAfterFarm")
+		combat.coconutShieldRisk = v3818("Emergency Coconut Shield Risk", Combat2, nil, combat2, "coconutShieldRisk", {
+			Tooltip = "Allows close-range risk when Coconut Shield is active\nfor Mondo Chick, Coconut Crab, Stump Snail & Stick Bug.\nOn Coconut Crab, when at full HP and shield is off cooldown, walks up to the enemy until damage/shield proc is detected, then resumes dodging.\nNever enabled for Tunnel Bear (one-shot)."
+		})
+		if combat2.showMobDodgeCyl == nil then combat2.showMobDodgeCyl = false end
+		combat.showMobDodgeCyl = v3818("Show Dodge Distance (Mobs)", Combat2, function(on)
+			if not on and t18 and t18._clearMobDodgeCyls then pcall(t18._clearMobDodgeCyls) end
+		end, combat2, "showMobDodgeCyl", {
+			Tooltip = "Shows tall red keep-out cylinders around active mobs.\nIf inside a cylinder, the character tries to run OUT; if outside, avoids entering."
+		})
+		combat.craboil = v3818("Auto Oil (Coconut Crab)", Combat2, nil, combat2, "craboil", {
+			BoostIcon = _G.AtlasBoostIcons["Oil"],
+			Tooltip = "Smartly uses Oil during Coconut Crab fight if not already active."
+		})
+		if t12.stickbug and t12.stickbug.oil == nil then t12.stickbug.oil = false end
+		combat.sb_oil = v3818("Auto Oil (Stick Bug)", Combat2, nil, t12.stickbug, "oil", {
+			BoostIcon = _G.AtlasBoostIcons and _G.AtlasBoostIcons["Oil"],
+			Tooltip = "Uses Oil during Stick Bug if neither Oil nor Super Smoothie is already active."
+		})
 		t5.ToggleFolder(Combat2, true)
 		combat2.mobESP = false
 		-- Smart Dodge tab removed: dodging is built-in & automatic per boss/mob profile
@@ -67,12 +86,7 @@
 		combat.safecbextend = nil
 		combat.safecbwarnsec = nil
 		combat.safecbshow = nil
-		local combatExtrasFolder = v3816("Combat Behavior", Combat, v4569)
-		combat.mobsAfterFarm = v3818("Farm Mobs After Farm Cycle", combatExtrasFolder, nil, combat2, "mobsAfterFarm")
-		combat.coconutShieldRisk = v3818("Emergency Coconut Shield Risk", combatExtrasFolder, nil, combat2, "coconutShieldRisk", {
-			Tooltip = "Allows close-range risk when Coconut Shield is active\nfor Mondo Chick, Coconut Crab, Stump Snail & Stick Bug.\nOn Coconut Crab, when at full HP and shield is off cooldown, walks up to the enemy until damage/shield proc is detected, then resumes dodging.\nNever enabled for Tunnel Bear (one-shot)."
-		})
-		-- All Mob / Avoid Zones ESP visuals & UI removed; internal dodge accuracy remains active.
+		-- All other Mob / Avoid Zones ESP visuals & UI remain disabled; cylinder ESP is controlled by showMobDodgeCyl.
 		combat2.mobESP = false
 		combat2.showattackboxes = false
 		combat2.showmobpredict = false
@@ -93,6 +107,7 @@
 		local v4578 = v3814("Tunnel Bear: 0?", bossTimers)
 		local v4579 = v3814("King Beetle: 0?", bossTimers)
 		local v4580 = v3814("Stump Snail: 0?", bossTimers)
+		local v4580w = v3814("Werewolf: 0?", bossTimers)
 		local function v4581(p722, p723)
 			local v4582 = u60(ClientMonsterTools.GetSpawnerCooldown, p722)
 			if not v4582 then
@@ -122,6 +137,7 @@
 				v4578.Text = "Tunnel Bear: " ..(v4581("TunnelBear", now2) or "✅")
 				v4579.Text = "King Beetle: " ..(v4581("King Beetle Cave", now2) or "✅")
 				v4580.Text = "Stump Snail: " ..(v4581("StumpSnail", now2) or "✅")
+				v4580w.Text = "Werewolf: " ..(v4581("WerewolfCave", now2) or "✅")
 				wait(5)
 			end
 		end)
@@ -133,6 +149,7 @@
 				{name = "Tunnel Bear",    key = "TunnelBear",     icon = "rbxassetid://1472425802", color = Color3.fromRGB(218, 174, 122)},
 				{name = "King Beetle",    key = "King Beetle Cave", icon = "rbxassetid://2036277795", color = Color3.fromRGB(142, 224, 168)},
 				{name = "Stump Snail",    key = "StumpSnail",     icon = "rbxassetid://2569349995", color = Color3.fromRGB(196, 152, 255)},
+				{name = "Werewolf",       key = "WerewolfCave",   icon = "rbxassetid://2314214749", color = Color3.fromRGB(168, 182, 212)},
 			}
 			local out = {}
 			if t18 then
@@ -341,9 +358,6 @@
 		})
 		local coconutCrab = v3816("Coconut Crab", Combat)
 		combat.crab = v3818("Auto Kill Coconut Crab", coconutCrab, t3.crab, combat2, "crab")
-		combat.craboil = v3818("Auto Oil", coconutCrab, nil, combat2, "craboil", {
-			BoostIcon = _G.AtlasBoostIcons["Oil"]
-		})
 		if combat2.crabFocusPrep == nil then combat2.crabFocusPrep = (combat2.crabBuffPrep == true) end
 		if combat2.crabRagePrecisePrep == nil then combat2.crabRagePrecisePrep = (combat2.crabBuffPrep == true) end
 		local crabPrepLbl = v3814("Prep: P 0/10 | F 0/10 | R 0/4 | M 0/3", coconutCrab)
@@ -467,10 +481,6 @@
 		if stickbugCfg.oil == nil then stickbugCfg.oil = false end
 		if stickbugCfg.smartTotemSkip == nil then stickbugCfg.smartTotemSkip = true end
 		if stickbugCfg.useWhirligig == nil then stickbugCfg.useWhirligig = true end
-		combat.sb_oil = v3818("Auto Oil", stickBug, nil, stickbugCfg, "oil", {
-			BoostIcon = _G.AtlasBoostIcons and _G.AtlasBoostIcons["Oil"],
-			Tooltip = "Uses Oil during Stick Bug if neither Oil nor Super Smoothie is already active."
-		})
 		combat.sb_totem = v3818("Destroy Totems", stickBug, nil, stickbugCfg, "totem")
 		combat.sb_smartTotemSkip = v3818("Skip Taken Totems", stickBug, nil, stickbugCfg, "smartTotemSkip", {
 			Tooltip = "Skips a totem if another player is already on its field or heading straight toward it."

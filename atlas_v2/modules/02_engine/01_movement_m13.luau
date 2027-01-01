@@ -2457,13 +2457,10 @@
 							if t6 and t6.error then
 								t6.error("No path found", label or "<no name>")
 							end
-							local spawnPos = LocalPlayer:FindFirstChild("SpawnPos")
-							if spawnPos and spawnPos.Value and hrp and hrp.Parent and _hDistSq(hrp.Position, spawnPos.Value.Position) > 81 then
-								if hum and hum.Parent then hum.Health = 0 end
-								LocalPlayer.CharacterAdded:Wait()
-								c.cancelled = nil
+							if hum and hum.Parent then
+								hum.Jump = true
 							end
-							task.wait(1)
+							task.wait(0.6)
 							return false
 						end
 						local route = _useGlider() and _getRouteWithGlider(hrp.Position, path) or path
@@ -2745,4 +2742,121 @@
 					return _M13.Move(p85, p86, p87, p88, p84)
 				end
 				u134 = _M13.FarmParticle
+				-- Bear Morph-style Anti-Slide (crisp zero-skate stopping & turning, ON by default)
+				do
+					local _asPhys = PhysicalProperties.new(0.7, 2.0, 0.0, 100.0, 100.0)
+					local _asOrigProps = setmetatable({}, {__mode = "k"})
+					local _asLastHrp = nil
+					local function _asApplyProps(hrp, enable)
+						if not (hrp and hrp.Parent) then return end
+						if enable then
+							if _asOrigProps[hrp] == nil then
+								_asOrigProps[hrp] = hrp.CustomPhysicalProperties or false
+							end
+							if hrp.CustomPhysicalProperties ~= _asPhys then
+								pcall(function() hrp.CustomPhysicalProperties = _asPhys end)
+							end
+						elseif _asOrigProps[hrp] ~= nil then
+							local orig = _asOrigProps[hrp]
+							_asOrigProps[hrp] = nil
+							pcall(function()
+								hrp.CustomPhysicalProperties = (orig == false) and nil or orig
+							end)
+						end
+					end
+					local function _asCanBrake(ch, hum, hrp)
+						if not (ch and hum and hrp and hum.Health > 0 and hrp.Parent) then return false end
+						if hum.FloorMaterial == Enum.Material.Air then return false end
+						local st = hum:GetState()
+						if st ~= Enum.HumanoidStateType.Running and st ~= Enum.HumanoidStateType.Landed then return false end
+						if ch:FindFirstChild("Glider") or hrp:FindFirstChild("SteeringVelocity") then return false end
+						if _G.AtlasSmartDodgeActive then return false end
+						local v = hrp.AssemblyLinearVelocity
+						local maxSafe = math.max((tonumber(hum.WalkSpeed) or 24) * 1.65, 95)
+						if (v.X * v.X + v.Z * v.Z) > (maxSafe * maxSafe) then return false end
+						return true, v
+					end
+					_G._AtlasBrakeHorizontal = function(factor)
+						local ch = LocalPlayer and LocalPlayer.Character
+						local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+						local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+						local ok, v = _asCanBrake(ch, hum, hrp)
+						if not ok then return end
+						local f = math.clamp(tonumber(factor) or 0.0, 0.0, 1.0)
+						local hSq = v.X * v.X + v.Z * v.Z
+						if hSq <= 0.16 then return end
+						if f <= 0.01 or hSq <= 64 then
+							hrp.AssemblyLinearVelocity = Vector3.new(0, v.Y, 0)
+						else
+							hrp.AssemblyLinearVelocity = Vector3.new(v.X * f, v.Y, v.Z * f)
+						end
+					end
+					_G._AtlasSyncAntiSlip = function(on)
+						local ch = LocalPlayer and LocalPlayer.Character
+						local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+						if hrp then _asApplyProps(hrp, on ~= false) end
+					end
+					local _asConn = RunService.Heartbeat:Connect(function()
+						if not (_AtlasCore and _AtlasCore.Active) then return end
+						local varsNow = t12 and t12.vars
+						local enabled = (not varsNow) or (varsNow.antislip ~= false)
+						local ch = LocalPlayer and LocalPlayer.Character
+						if not ch then return end
+						local hrp = ch:FindFirstChild("HumanoidRootPart")
+						if not hrp then return end
+						if hrp ~= _asLastHrp or not enabled then
+							if _asLastHrp and _asLastHrp ~= hrp and not enabled then
+								_asApplyProps(_asLastHrp, false)
+							end
+							_asLastHrp = hrp
+							_asApplyProps(hrp, enabled)
+						end
+						if not enabled then return end
+						local hum = ch:FindFirstChildOfClass("Humanoid")
+						local ok, v = _asCanBrake(ch, hum, hrp)
+						if not ok then return end
+						local vx, vy, vz = v.X, v.Y, v.Z
+						local hSq = vx * vx + vz * vz
+						if hSq < 0.25 then return end
+						local md = hum.MoveDirection
+						local mdSq = md.X * md.X + md.Z * md.Z
+						if mdSq < 0.0025 then
+							if hSq <= 64 then
+								hrp.AssemblyLinearVelocity = Vector3.new(0, vy, 0)
+							else
+								hrp.AssemblyLinearVelocity = Vector3.new(vx * 0.10, vy, vz * 0.10)
+							end
+						else
+							local inv = 1 / math.sqrt(mdSq)
+							local dx, dz = md.X * inv, md.Z * inv
+							local vPar = vx * dx + vz * dz
+							local pX = vx - vPar * dx
+							local pZ = vz - vPar * dz
+							local newPar = vPar < 0 and (vPar * 0.15) or vPar
+							local nVx = newPar * dx + pX * 0.18
+							local nVz = newPar * dz + pZ * 0.18
+							local dvx, dvz = nVx - vx, nVz - vz
+							if (dvx * dvx + dvz * dvz) > 0.12 then
+								hrp.AssemblyLinearVelocity = Vector3.new(nVx, vy, nVz)
+							end
+						end
+					end)
+					local function _cleanupAntiSlip()
+						if _asConn and _asConn.Disconnect then pcall(_asConn.Disconnect, _asConn) end
+						_asConn = nil
+						if _asLastHrp then _asApplyProps(_asLastHrp, false) end
+						_G._AtlasBrakeHorizontal = nil
+						_G._AtlasSyncAntiSlip = nil
+					end
+					if t10 and t10.Add then
+						t10:Add("antislip", _asConn)
+					elseif _AtlasCore and _AtlasCore.RegisterCleanup then
+						_AtlasCore.RegisterCleanup(_cleanupAntiSlip)
+					end
+					if _AtlasCore and _AtlasCore.RegisterCleanup then
+						_AtlasCore.RegisterCleanup(function()
+							if _asLastHrp then _asApplyProps(_asLastHrp, false) end
+						end)
+					end
+				end
 				-- End Atlas 1.3 movement engine

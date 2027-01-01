@@ -53,6 +53,79 @@
 				t9:Cancel("autodig")
 			end
 		end, autofarm, "autodig")
+		if autofarm.farmposenabled == nil then autofarm.farmposenabled = false end
+		if autofarm.farmposition == nil then autofarm.farmposition = false end
+		if tonumber(autofarm.farmposradius) == nil then autofarm.farmposradius = 25 end
+		local _farmPosLbl = v3814("Pos: Not set", Farming2)
+		local function _refreshFarmPosLabel()
+			if not (_farmPosLbl and _farmPosLbl.Parent) then return end
+			local fp = autofarm.farmposition
+			if type(fp) == "table" and tonumber(fp.X) and tonumber(fp.Z) then
+				local fName = (type(fp.Field) == "string" and fp.Field ~= "") and fp.Field or "?"
+				_farmPosLbl.Text = string.format("Pos: %s (%.0f, %.0f, %.0f)", fName, fp.X, fp.Y or 0, fp.Z)
+				_farmPosLbl.TextColor3 = autofarm.farmposenabled and Color3.fromRGB(130, 210, 155) or Color3.fromRGB(205, 208, 218)
+			else
+				_farmPosLbl.Text = "Pos: Not set"
+				_farmPosLbl.TextColor3 = Color3.fromRGB(155, 158, 170)
+			end
+		end
+		farming.refreshFarmPosLabel = _refreshFarmPosLabel
+		farming.farmposenabled = v3818("Farm Near Position", Farming2, function(on)
+			_refreshFarmPosLabel()
+			if t1 and t1.task1 and t1.task1.name == "setfield" then
+				t1.context.cancelled = true
+			end
+			if on and not (type(autofarm.farmposition) == "table" and tonumber(autofarm.farmposition.X)) and HumanoidRootPart then
+				local pos = HumanoidRootPart.Position
+				autofarm.farmposition = {
+					X = math.floor(pos.X * 10 + 0.5) / 10,
+					Y = math.floor(pos.Y * 10 + 0.5) / 10,
+					Z = math.floor(pos.Z * 10 + 0.5) / 10,
+					Field = v67(pos) or autofarm.field1,
+				}
+				_refreshFarmPosLabel()
+			end
+			if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) end
+		end, autofarm, "farmposenabled", {
+			Tooltip = "Farms tokens, flowers, and sprinklers within the\nselected radius around your saved position."
+		})
+		farming.farmposradius = v3821("Farm Position Radius", Farming2, nil, 10, 60, autofarm, "farmposradius", {
+			Left = true
+		})
+		local _fpBtnRow = instanceNew("Frame")
+		_fpBtnRow.BackgroundTransparency = 1
+		_fpBtnRow.Size = UDim2.new(1, -4, 0, 22)
+		_fpBtnRow.Parent = Farming2.Box
+		local _fpSetBtn = v3817("Set Position", Farming2, function()
+			if not HumanoidRootPart then return end
+			local pos = HumanoidRootPart.Position
+			autofarm.farmposition = {
+				X = math.floor(pos.X * 10 + 0.5) / 10,
+				Y = math.floor(pos.Y * 10 + 0.5) / 10,
+				Z = math.floor(pos.Z * 10 + 0.5) / 10,
+				Field = v67(pos) or autofarm.field1,
+			}
+			_refreshFarmPosLabel()
+			if t1 and t1.task1 and t1.task1.name == "setfield" then
+				t1.context.cancelled = true
+			end
+			if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) end
+		end)
+		local _fpClrBtn = v3817("Clear Position", Farming2, function()
+			autofarm.farmposition = false
+			if farming.farmposenabled then
+				t5.ToggleSwitch(farming.farmposenabled, false)
+			end
+			_refreshFarmPosLabel()
+			if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) end
+		end)
+		_fpSetBtn.Parent = _fpBtnRow
+		_fpSetBtn.Position = UDim2.fromOffset(0, 0)
+		_fpSetBtn.Size = UDim2.new(0.5, -3, 0, 20)
+		_fpClrBtn.Parent = _fpBtnRow
+		_fpClrBtn.Position = UDim2.new(0.5, 3, 0, 0)
+		_fpClrBtn.Size = UDim2.new(0.5, -3, 0, 20)
+		_refreshFarmPosLabel()
 		autofarm.autorotatefield = false
 		t5.ToggleFolder(Farming2, true)
 	end
@@ -1894,6 +1967,10 @@
 			_flameLastTick = nowC
 			local flames = t18 and t18.flame
 			if not flames then return end
+			if not next(flames) and not next(_flameGuis) then
+				if _flameGuiFolder and not af.flameESP then _clearFlameESP() end
+				return
+			end
 			local fmt = step <= 0.01 and "%.2fs" or (step <= 0.015 and "%.3fs" or "%.2fs")
 			if af.flameESP and not _flameGuiFolder then
 				_flameGuiFolder = instanceNew("Folder")
@@ -2415,8 +2492,8 @@
 			"Whirligig"
 		}
 		if not Value3 then
-			if convert.instantType then
-				convert.instantType["Honey Wreath"] = nil
+			if type(convert.instants) == "table" then
+				convert.instants["Honey Wreath"] = nil
 			end
 			table.remove(t292, 1)
 		end
@@ -2634,6 +2711,393 @@
 		Field = true,
 		Multiple = true
 	})
+	do
+		local _puffLootRows = {
+			{name = "Honey", tier = "Basic", defNear = false, defReq = false},
+			{name = "Treat", tier = "Basic", defNear = true, defReq = false},
+			{name = "Ticket", tier = "Basic", defNear = true, defReq = true},
+			{name = "Strawberry", tier = "Basic", defNear = true, defReq = false},
+			{name = "Blueberry", tier = "Basic", defNear = true, defReq = false},
+			{name = "Sunflower Seed", tier = "Basic", defNear = true, defReq = false},
+			{name = "Pineapple", tier = "Basic", defNear = true, defReq = false},
+			{name = "Coconut", tier = "Basic", defNear = true, defReq = false},
+			{name = "Bitterberry", tier = "Common", defNear = true, defReq = false},
+			{name = "Neonberry", tier = "Common", defNear = true, defReq = false},
+			{name = "Gumdrops", tier = "Common", defNear = true, defReq = false},
+			{name = "Royal Jelly", tier = "Common", defNear = true, defReq = false},
+			{name = "Moon Charm", tier = "Common", defNear = true, defReq = false},
+			{name = "Micro-Converter", tier = "Common", defNear = true, defReq = false},
+			{name = "Field Dice", tier = "Common", defNear = true, defReq = false},
+			{name = "Whirligig", tier = "Common", defNear = true, defReq = false},
+			{name = "Honeysuckle", tier = "Common", defNear = true, defReq = false},
+			{name = "Magic Bean", tier = "Common", defNear = true, defReq = false},
+			{name = "Red Extract", tier = "Common", defNear = true, defReq = false},
+			{name = "Blue Extract", tier = "Common", defNear = true, defReq = false},
+			{name = "Oil", tier = "Common", defNear = true, defReq = false},
+			{name = "Enzymes", tier = "Common", defNear = true, defReq = false},
+			{name = "Soft Wax", tier = "Common", defNear = true, defReq = false},
+			{name = "Glue", tier = "Common", defNear = true, defReq = false},
+			{name = "Glitter", tier = "Common", defNear = true, defReq = true},
+			{name = "Tropical Drink", tier = "Common", defNear = true, defReq = false},
+			{name = "Smooth Dice", tier = "Common", defNear = true, defReq = false},
+			{name = "Loaded Dice", tier = "Rare", defNear = true, defReq = true},
+			{name = "Hard Wax", tier = "Rare", defNear = true, defReq = true},
+			{name = "Swirled Wax", tier = "Rare", defNear = true, defReq = true},
+			{name = "Caustic Wax", tier = "Rare", defNear = true, defReq = true},
+			{name = "Turpentine", tier = "Rare", defNear = true, defReq = true},
+			{name = "Star Jelly", tier = "Rare", defNear = true, defReq = true},
+			{name = "Atomic Treat", tier = "Rare", defNear = true, defReq = true},
+			{name = "Super Smoothie", tier = "Rare", defNear = true, defReq = true},
+			{name = "Purple Potion", tier = "Rare", defNear = true, defReq = false},
+			{name = "Silver Egg", tier = "Rare", defNear = true, defReq = true},
+			{name = "Gold Egg", tier = "Rare", defNear = true, defReq = true},
+			{name = "Diamond Egg", tier = "Rare", defNear = true, defReq = true},
+			{name = "Mythic Egg", tier = "Rare", defNear = true, defReq = true},
+			{name = "Gingerbread Bear", tier = "Rare", defNear = true, defReq = true},
+			{name = "Snowflake", tier = "Rare", defNear = true, defReq = false},
+			{name = "Puffshroom Stickers", tier = "Sticker", defNear = true, defReq = true},
+			{name = "Spore Covered Puffshroom", tier = "Sticker", defNear = true, defReq = true},
+			{name = "White Button Mushroom", tier = "Sticker", defNear = true, defReq = true},
+			{name = "Fly Agaric Mushroom", tier = "Sticker", defNear = true, defReq = true},
+			{name = "Beequips", tier = "Special", defNear = true, defReq = true},
+		}
+		-- Verified asset IDs already present in this script (no placeholder/guessed icons)
+		local _puffKnownIds = {
+			["Honey"] = "1472135114",
+			["Treat"] = "2028574353",
+			["Ticket"] = "1674871631",
+			["Strawberry"] = "1952740625",
+			["Blueberry"] = "2028453802",
+			["Sunflower Seed"] = "1952682401",
+			["Pineapple"] = "1952796032",
+			["Coconut"] = "3012679515",
+			["Bitterberry"] = "4483236276",
+			["Neonberry"] = "4483267595",
+			["Gumdrops"] = "1838129169",
+			["Royal Jelly"] = "1471882621",
+			["Moon Charm"] = "2306224708",
+			["Field Dice"] = "2863468407",
+			["Magic Bean"] = "2529092020",
+			["Red Extract"] = "2495935291",
+			["Blue Extract"] = "2495936060",
+			["Oil"] = "2545746569",
+			["Enzymes"] = "2584584968",
+			["Glue"] = "2504978518",
+			["Glitter"] = "2542899798",
+			["Tropical Drink"] = "3835877932",
+			["Loaded Dice"] = "8055428094",
+			["Swirled Wax"] = "8277783113",
+			["Caustic Wax"] = "8277781666",
+			["Turpentine"] = "8310376128",
+			["Star Jelly"] = "2319943273",
+			["Super Smoothie"] = "5144657109",
+			["Purple Potion"] = "4935580111",
+			["Gold Egg"] = "1471849394",
+			["Diamond Egg"] = "1471850677",
+			["Mythic Egg"] = "4520739302",
+			["Gingerbread Bear"] = "6077173317",
+			["Snowflake"] = "6087969886",
+		}
+		local function _normPuffKey(s)
+			return (string.lower(tostring(s or "")):gsub("[^%w]", ""))
+		end
+		local _eggIconByNorm = {}
+		local _stickerIconByNorm = {}
+		pcall(function()
+			if t11 and type(t11.EggTypes) == "table" then
+				for k, info in t11.EggTypes do
+					if type(info) == "table" then
+						local tx = info.Icon or info.Texture or info.Image
+						if type(tx) == "string" and tx ~= "" then
+							local id = tx:match("%d+")
+							if id and id ~= "0" then
+								_eggIconByNorm[_normPuffKey(k)] = "rbxassetid://" .. id
+								if info.DisplayName then
+									_eggIconByNorm[_normPuffKey(info.DisplayName)] = "rbxassetid://" .. id
+								end
+							end
+						end
+					end
+				end
+			end
+			local eggFolder = ReplicatedStorage:FindFirstChild("EggTypes")
+			if eggFolder then
+				for _, ch in ipairs(eggFolder:GetChildren()) do
+					if ch:IsA("Decal") and ch.Texture and ch.Texture ~= "" then
+						local stem = ch.Name:match("^(.*)Icon$")
+						local id = tostring(ch.Texture):match("%d+")
+						if stem and id and id ~= "0" and not _eggIconByNorm[_normPuffKey(stem)] then
+							_eggIconByNorm[_normPuffKey(stem)] = "rbxassetid://" .. id
+						end
+					end
+				end
+			end
+			if t11 and type(t11.StickerTypes) == "table" then
+				for k, info in t11.StickerTypes do
+					if type(info) == "table" then
+						local tx = info.Icon or info.Texture or info.Image or info.Decal
+						if type(tx) == "string" and tx ~= "" then
+							local id = tx:match("%d+")
+							if id and id ~= "0" then
+								_stickerIconByNorm[_normPuffKey(k)] = "rbxassetid://" .. id
+								if info.Name then
+									_stickerIconByNorm[_normPuffKey(info.Name)] = "rbxassetid://" .. id
+								end
+								if info.DisplayName then
+									_stickerIconByNorm[_normPuffKey(info.DisplayName)] = "rbxassetid://" .. id
+								end
+							end
+						end
+					end
+				end
+			end
+		end)
+		local function _resolvePuffIcon(itemName)
+			local kid = _puffKnownIds[itemName]
+			if kid and kid ~= "" then return "rbxassetid://" .. kid, kid end
+			local nk = _normPuffKey(itemName)
+			if _eggIconByNorm[nk] then
+				return _eggIconByNorm[nk], _eggIconByNorm[nk]:match("%d+")
+			end
+			if _stickerIconByNorm[nk] then
+				return _stickerIconByNorm[nk], _stickerIconByNorm[nk]:match("%d+")
+			end
+			if itemName == "Puffshroom Stickers" then
+				local sp = _stickerIconByNorm[_normPuffKey("Spore Covered Puffshroom")]
+				if sp then return sp, sp:match("%d+") end
+			end
+			return nil, nil
+		end
+		-- Publish reverse icon-ID map for the Puffshroom loot sweeper
+		local _iconMap = {
+			["1472108387"] = "Honey",
+			["1472135114"] = "Honey",
+			["1674686518"] = "Ticket",
+			["1674871631"] = "Ticket",
+			["1952679735"] = "Strawberry",
+			["1952681305"] = "Pineapple",
+			["1952680613"] = "Blueberry",
+			["1952681863"] = "Coconut",
+			["6087992633"] = "Neonberry",
+		}
+		local _stickerIdMap = {}
+		for _, rowDef in ipairs(_puffLootRows) do
+			local tex, aid = _resolvePuffIcon(rowDef.name)
+			if aid and aid ~= "" then
+				_iconMap[aid] = rowDef.name
+				if rowDef.tier == "Sticker" then
+					_stickerIdMap[aid] = rowDef.name
+				end
+			end
+		end
+		_G._AtlasPuffLootIconMap = _iconMap
+		_G._AtlasPuffStickerNames = {
+			["sporecoveredpuffshroom"] = "Spore Covered Puffshroom",
+			["whitebuttonmushroom"] = "White Button Mushroom",
+			["flyagaricmushroom"] = "Fly Agaric Mushroom",
+		}
+		_G._AtlasPuffStickerIdMap = _stickerIdMap
+
+		if type(puffshrooms.lootTable) ~= "table" then
+			puffshrooms.lootTable = {}
+		end
+		for _, rowDef in ipairs(_puffLootRows) do
+			local cur = puffshrooms.lootTable[rowDef.name]
+			if type(cur) ~= "table" then
+				puffshrooms.lootTable[rowDef.name] = {near = rowDef.defNear, req = rowDef.defReq}
+			else
+				if cur.near == nil then cur.near = rowDef.defNear end
+				if cur.req == nil then cur.req = rowDef.defReq end
+			end
+		end
+
+		local _tblWrap = instanceNew("Frame")
+		_tblWrap.Name = "PuffLootTableWrap"
+		_tblWrap.Size = UDim2.new(1, -2, 0, 294)
+		_tblWrap.BackgroundColor3 = Color3.fromRGB(20, 22, 26)
+		_tblWrap.BorderSizePixel = 0
+		_tblWrap.Parent = Puffshrooms.Box
+		local _twC = instanceNew("UICorner") _twC.CornerRadius = UDim.new(0, 6) _twC.Parent = _tblWrap
+		local _twS = instanceNew("UIStroke") _twS.Color = Color3.fromRGB(58, 62, 70) _twS.Thickness = 1 _twS.Transparency = 0.25 _twS.Parent = _tblWrap
+
+		local _tblHdr = instanceNew("Frame")
+		_tblHdr.Name = "Header"
+		_tblHdr.Size = UDim2.new(1, 0, 0, 24)
+		_tblHdr.BackgroundColor3 = Color3.fromRGB(28, 30, 36)
+		_tblHdr.BorderSizePixel = 0
+		_tblHdr.Parent = _tblWrap
+		local _thC = instanceNew("UICorner") _thC.CornerRadius = UDim.new(0, 6) _thC.Parent = _tblHdr
+
+		local function _mkHdrLbl(txt, pos, sz, align, col)
+			local l = instanceNew("TextLabel")
+			l.BackgroundTransparency = 1
+			l.Position = pos
+			l.Size = sz
+			l.Text = txt
+			l.TextColor3 = col or Color3.fromRGB(200, 206, 218)
+			l.Font = Enum.Font.GothamBold
+			l.TextSize = 10
+			l.TextXAlignment = align
+			l.Parent = _tblHdr
+			return l
+		end
+		_mkHdrLbl("Item", UDim2.new(0, 8, 0, 0), UDim2.new(1, -116, 1, 0), Enum.TextXAlignment.Left)
+		_mkHdrLbl("≤15m", UDim2.new(1, -104, 0, 0), UDim2.new(0, 48, 1, 0), Enum.TextXAlignment.Center, Color3.fromRGB(110, 231, 165))
+		_mkHdrLbl("Req", UDim2.new(1, -52, 0, 0), UDim2.new(0, 48, 1, 0), Enum.TextXAlignment.Center, Color3.fromRGB(251, 191, 36))
+
+		local _tblScroll = instanceNew("ScrollingFrame")
+		_tblScroll.Name = "Rows"
+		_tblScroll.Position = UDim2.new(0, 2, 0, 26)
+		_tblScroll.Size = UDim2.new(1, -4, 1, -28)
+		_tblScroll.BackgroundTransparency = 1
+		_tblScroll.BorderSizePixel = 0
+		_tblScroll.ScrollBarThickness = 3
+		_tblScroll.ScrollBarImageColor3 = Color3.fromRGB(96, 102, 114)
+		_tblScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+		_tblScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+		_tblScroll.Parent = _tblWrap
+
+		local _tblList = instanceNew("UIListLayout")
+		_tblList.SortOrder = Enum.SortOrder.LayoutOrder
+		_tblList.Padding = UDim.new(0, 2)
+		_tblList.Parent = _tblScroll
+
+		local _cellUpdaters = {}
+		local function _paintCheck(btn, on, isReq)
+			if on then
+				btn.Text = "✓"
+				btn.TextColor3 = isReq and Color3.fromRGB(251, 191, 36) or Color3.fromRGB(110, 231, 165)
+				btn.BackgroundColor3 = isReq and Color3.fromRGB(54, 42, 18) or Color3.fromRGB(20, 48, 34)
+			else
+				btn.Text = "×"
+				btn.TextColor3 = Color3.fromRGB(122, 128, 140)
+				btn.BackgroundColor3 = Color3.fromRGB(26, 28, 33)
+			end
+		end
+
+		local _lastTier = nil
+		local _lo = 0
+		local _tierLabels = {
+			Basic = "Guaranteed / Basic",
+			Common = "Common / Materials",
+			Rare = "Rare / High-Tier",
+			Sticker = "Puffshroom Stickers",
+			Special = "Special Drops",
+		}
+		for _, rowDef in ipairs(_puffLootRows) do
+			if rowDef.tier ~= _lastTier then
+				_lastTier = rowDef.tier
+				_lo += 1
+				local _sec = instanceNew("TextLabel")
+				_sec.Size = UDim2.new(1, -6, 0, 16)
+				_sec.BackgroundTransparency = 1
+				_sec.LayoutOrder = _lo
+				_sec.Text = "  " .. (_tierLabels[rowDef.tier] or rowDef.tier)
+				_sec.TextColor3 = Color3.fromRGB(142, 150, 164)
+				_sec.Font = Enum.Font.GothamBold
+				_sec.TextSize = 9
+				_sec.TextXAlignment = Enum.TextXAlignment.Left
+				_sec.Parent = _tblScroll
+			end
+			_lo += 1
+			local row = instanceNew("Frame")
+			row.Size = UDim2.new(1, -6, 0, 24)
+			row.BackgroundColor3 = (_lo % 2 == 0) and Color3.fromRGB(24, 26, 31) or Color3.fromRGB(28, 30, 36)
+			row.BorderSizePixel = 0
+			row.LayoutOrder = _lo
+			row.Parent = _tblScroll
+			local rc = instanceNew("UICorner") rc.CornerRadius = UDim.new(0, 4) rc.Parent = row
+
+			local iconTex = _resolvePuffIcon(rowDef.name)
+			if iconTex then
+				local ic = instanceNew("ImageLabel")
+				ic.BackgroundTransparency = 1
+				ic.Position = UDim2.new(0, 8, 0.5, -9)
+				ic.Size = UDim2.new(0, 18, 0, 18)
+				ic.Image = iconTex
+				ic.ScaleType = Enum.ScaleType.Fit
+				ic.Parent = row
+				if rowDef.name == "Puffshroom Stickers" then
+					local nmLbl = instanceNew("TextLabel")
+					nmLbl.BackgroundTransparency = 1
+					nmLbl.Position = UDim2.new(0, 30, 0, 0)
+					nmLbl.Size = UDim2.new(1, -138, 1, 0)
+					nmLbl.Text = rowDef.name
+					nmLbl.TextColor3 = Color3.fromRGB(224, 228, 236)
+					nmLbl.Font = Enum.Font.GothamMedium
+					nmLbl.TextSize = 10
+					nmLbl.TextXAlignment = Enum.TextXAlignment.Left
+					nmLbl.TextTruncate = Enum.TextTruncate.AtEnd
+					nmLbl.Parent = row
+				end
+			else
+				local nmLbl = instanceNew("TextLabel")
+				nmLbl.BackgroundTransparency = 1
+				nmLbl.Position = UDim2.new(0, 8, 0, 0)
+				nmLbl.Size = UDim2.new(1, -114, 1, 0)
+				nmLbl.Text = rowDef.name
+				nmLbl.TextColor3 = Color3.fromRGB(224, 228, 236)
+				nmLbl.Font = Enum.Font.GothamMedium
+				nmLbl.TextSize = 10
+				nmLbl.TextXAlignment = Enum.TextXAlignment.Left
+				nmLbl.TextTruncate = Enum.TextTruncate.AtEnd
+				nmLbl.Parent = row
+			end
+
+			local _nearBtn = instanceNew("TextButton")
+			_nearBtn.AutoButtonColor = false
+			_nearBtn.Position = UDim2.new(1, -100, 0.5, -9)
+			_nearBtn.Size = UDim2.new(0, 42, 0, 18)
+			_nearBtn.BorderSizePixel = 0
+			_nearBtn.Font = Enum.Font.GothamBold
+			_nearBtn.TextSize = 12
+			_nearBtn.Parent = row
+			local _nc = instanceNew("UICorner") _nc.CornerRadius = UDim.new(0, 4) _nc.Parent = _nearBtn
+
+			local _reqBtn = instanceNew("TextButton")
+			_reqBtn.AutoButtonColor = false
+			_reqBtn.Position = UDim2.new(1, -48, 0.5, -9)
+			_reqBtn.Size = UDim2.new(0, 42, 0, 18)
+			_reqBtn.BorderSizePixel = 0
+			_reqBtn.Font = Enum.Font.GothamBold
+			_reqBtn.TextSize = 12
+			_reqBtn.Parent = row
+			local _qc = instanceNew("UICorner") _qc.CornerRadius = UDim.new(0, 4) _qc.Parent = _reqBtn
+
+			local function _syncRow()
+				if type(puffshrooms.lootTable) ~= "table" then puffshrooms.lootTable = {} end
+				local entry = puffshrooms.lootTable[rowDef.name]
+				if type(entry) ~= "table" then
+					entry = {near = rowDef.defNear, req = rowDef.defReq}
+					puffshrooms.lootTable[rowDef.name] = entry
+				end
+				_paintCheck(_nearBtn, entry.near == true, false)
+				_paintCheck(_reqBtn, entry.req == true, true)
+			end
+			_nearBtn.MouseButton1Click:Connect(function()
+				if type(puffshrooms.lootTable) ~= "table" then puffshrooms.lootTable = {} end
+				local entry = puffshrooms.lootTable[rowDef.name]
+				if type(entry) ~= "table" then entry = {near = rowDef.defNear, req = rowDef.defReq}; puffshrooms.lootTable[rowDef.name] = entry end
+				entry.near = not (entry.near == true)
+				_syncRow()
+			end)
+			_reqBtn.MouseButton1Click:Connect(function()
+				if type(puffshrooms.lootTable) ~= "table" then puffshrooms.lootTable = {} end
+				local entry = puffshrooms.lootTable[rowDef.name]
+				if type(entry) ~= "table" then entry = {near = rowDef.defNear, req = rowDef.defReq}; puffshrooms.lootTable[rowDef.name] = entry end
+				entry.req = not (entry.req == true)
+				_syncRow()
+			end)
+			_syncRow()
+			table.insert(_cellUpdaters, _syncRow)
+		end
+
+		farming.syncPuffLoot = function()
+			for _, fn in ipairs(_cellUpdaters) do
+				pcall(fn)
+			end
+		end
+	end
 	local Badges = v3816("Badges", Farming, v4527)
 	farming.badges = v3818("Farm Badges", Badges, t3.badges, autofarm, "badges")
 	farming.badgesbl = v3820("Allowed Badges", Badges, t13, true, t3.badges, autofarm, "badgesbl", {
@@ -4179,9 +4643,13 @@
 					if ch:IsA("BasePart") then
 						local dp = ch.Position - pos
 						if (dp.X * dp.X + dp.Z * dp.Z) <= 25 and math.abs(dp.Y) <= 7 then
-							_G._AtlasCollectedParts = _G._AtlasCollectedParts or setmetatable({}, {__mode = "k"})
-							_G._AtlasCollectedParts[ch] = true
-							pcall(ch.Destroy, ch)
+							if _G._AtlasHideCollectedPart then
+								_G._AtlasHideCollectedPart(ch)
+							else
+								_G._AtlasCollectedParts = _G._AtlasCollectedParts or setmetatable({}, {__mode = "k"})
+								_G._AtlasCollectedParts[ch] = true
+								pcall(function() ch.Transparency = 1; ch.LocalTransparencyModifier = 1 end)
+							end
 						end
 					end
 				end
@@ -4461,7 +4929,11 @@
 						collected[sp] = true
 						local rec = _tokLife[sp]
 						if rec then rec.expired = true end
-						pcall(sp.Destroy, sp)
+						if _G._AtlasHideCollectedPart then
+							_G._AtlasHideCollectedPart(sp)
+						else
+							pcall(function() sp.Transparency = 1; sp.LocalTransparencyModifier = 1 end)
+						end
 						removed += 1
 						if hitSrv then break end
 					end
@@ -4569,7 +5041,12 @@
 							end
 							collected[part] = true
 							if _tokLife[part] then _tokLife[part].expired = true end
-							local okD = pcall(part.Destroy, part)
+							local okD = false
+							if _G._AtlasHideCollectedPart then
+								okD = _G._AtlasHideCollectedPart(part)
+							else
+								okD = pcall(function() part.Transparency = 1; part.LocalTransparencyModifier = 1 end)
+							end
 							if okD then renderRemoved += 1 end
 						end
 					end
@@ -4606,7 +5083,13 @@
 				if tid ~= nil or nearPt == true then
 					local cSet = _getClaimedTreasuresSet(nowM)
 					if (tid ~= nil and (cSet[tid] == true or cSet[tostring(tid)] == true)) or _isTreasurePosCollected(pPos) then
-						pcall(part.Destroy, part)
+						if _G._AtlasHideCollectedPart then
+							_G._AtlasHideCollectedPart(part)
+						else
+							_G._AtlasCollectedParts = _G._AtlasCollectedParts or setmetatable({}, {__mode = "k"})
+							_G._AtlasCollectedParts[part] = true
+							pcall(function() part.Transparency = 1; part.LocalTransparencyModifier = 1 end)
+						end
 						return nil
 					end
 					return nil
@@ -5027,7 +5510,8 @@
 				if not _prioBusy and tespCfg.priorityOverride and Humanoid and Humanoid.Health > 0 then
 					local _inAntPrio = (t18 and t18._inAntChallenge == true)
 					if not _inAntPrio and not (t1.task1 and t1.task1.name == "priorityloot") then
-						local okAll, hits = pcall(_scanByTier, 1, false)
+						local _scanMinTier = (u27 and ((t12.autofarm and t12.autofarm.enabled) or (t12.snowflakes and t12.snowflakes.enabled))) and 1 or 3
+						local okAll, hits = pcall(_scanByTier, _scanMinTier, false)
 						if okAll and hits and #hits > 0 then
 							local topHit = hits[1]
 							local _absLobActive = (t12.autofarm and (t12.autofarm.lobsAbsolute == true or t12.autofarm.lobsMode == "absolute")) and (t1.task2 and t1.task2.name == "lobs")

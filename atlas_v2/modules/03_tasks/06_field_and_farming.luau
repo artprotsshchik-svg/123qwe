@@ -241,7 +241,7 @@
 			-- If a Hive Balloon already exists and needs converting, yield cleanly to Hive instead of running to Stump Field
 			if t12.combat and t12.combat.snailRefreshBalloon and t12.convert and t12.convert.balloon and u60(ClientStatCache.Get, nil, "HiveBalloon") then
 				local _bbLeftNow = _G._AtlasGetBalloonBlessingLeft and _G._AtlasGetBalloonBlessingLeft() or nil
-				local _convThr = math.min(600, math.max(1, tonumber(t12.convert.balloonat) or 10) * 60)
+				local _convThr = math.clamp(tonumber(t12.convert.balloonat) or 30, 1, 59) * 60
 				if _bbLeftNow ~= nil and _bbLeftNow > 0 and _bbLeftNow <= _convThr then
 					if t18 and (not t18._lastBalloonConvertAt or (os.clock() - t18._lastBalloonConvertAt) >= 15) then
 						u3003 = os.clock() + 5
@@ -1044,6 +1044,9 @@
 					end
 				end
 				local field12 = field1 or autofarm.field1
+				if autofarm.farmposenabled and type(autofarm.farmposition) == "table" and type(autofarm.farmposition.Field) == "string" and t13[autofarm.farmposition.Field] then
+					field12 = autofarm.farmposition.Field
+				end
 				if field12 ~= u65 then
 					v123(field12, true)
 				end
@@ -1052,17 +1055,23 @@
 			end)
 		end
 		do
-			local n73 = 0
+			local n73 = nil
+			local function _honeyThr(c)
+				local hv = tonumber(c and c.honeyat) or 100
+				return hv >= 100 and 99.9 or hv
+			end
 			local function v3066()
-				local v3067 = LocalPlayer.CoreStats.Pollen.Value / LocalPlayer.CoreStats.Capacity.Value * 100
+				local cap = LocalPlayer.CoreStats.Capacity.Value
+				local v3067 = (cap and cap > 0) and (LocalPlayer.CoreStats.Pollen.Value / cap * 100) or 0
+				local thr = _honeyThr(t12.convert)
 				if t12.convert.wait then
 					if n73 then
-						if v3067 < t12.convert.honeyat then
+						if v3067 < thr then
 							n73 = nil
 						end
-					elseif (t12.convert.honeyat >= 95 and 95 or t12.convert.honeyat) <= v3067 then
+					elseif (thr >= 95 and 95 or thr) <= v3067 then
 						n73 = os.clock()
-					elseif v3067 < t12.convert.honeyat then
+					elseif v3067 < thr then
 						n73 = nil
 					end
 				end
@@ -1113,7 +1122,7 @@
 				local convert = t12.convert
 				local playerActiveTimes
 				local hiveBalloon, bubbleBloat, BG, balloonBlessing, v3084, bubbleBloat2, BG2
-				-- Strictly allow balloon conversion ONLY during the last 10 minutes (<=10m) of an active Balloon Blessing
+				-- Allow balloon conversion according to user's Convert Balloon At (blessing minutes) slider
 				local function _balloonInLast10m()
 					local _bbLeft = _G._AtlasGetBalloonBlessingLeft and _G._AtlasGetBalloonBlessingLeft() or nil
 					if _bbLeft == nil then
@@ -1121,8 +1130,39 @@
 						if balloonBlessing then _bbLeft = 3600 - (os.time() - balloonBlessing) end
 					end
 					if _bbLeft == nil or _bbLeft <= 0 then return false end
-					local _thrMin = math.min(math.max(1, tonumber(convert.balloonat) or 10), 10)
+					local _thrMin = math.clamp(tonumber(convert.balloonat) or 30, 1, 59)
 					return _bbLeft <= (_thrMin * 60)
+				end
+				local _hThr = _honeyThr(convert)
+				local function _tryOtherInstants(pAT)
+					if type(convert.instants) ~= "table" then return false end
+					if convert.instants["Micro Converter"] and (not pAT["Micro-Converter"] or os.time() - pAT["Micro-Converter"] > 5) then
+						local eggs = u60(ClientStatCache.Get, nil, "Eggs")
+						local mcCnt = (type(eggs) == "table" and tonumber(eggs["Micro-Converter"])) or 0
+						if mcCnt > 0 then
+							Events.PlayerActivesCommand:FireServer({Name = "Micro-Converter"})
+							pAT["Micro-Converter"] = os.time()
+							return true
+						end
+					end
+					if Value3 and convert.instants["Honey Wreath"] and Events.ToyEvent then
+						if not pAT._atlasHoneyWreathAt or os.time() - pAT._atlasHoneyWreathAt > 1800 then
+							pcall(function() Events.ToyEvent:FireServer("Honey Wreath") end)
+							pAT._atlasHoneyWreathAt = os.time()
+							return true
+						end
+					end
+					if convert.instants["Ticket Converters"] and Events.ToyEvent then
+						local tt = u60(ClientStatCache.Get, nil, "ToyTimes")
+						for _, tName in ipairs({"Instant Converter A", "Instant Converter B", "Instant Converter C"}) do
+							local lastT = (type(tt) == "table" and tonumber(tt[tName])) or 0
+							if os.time() - lastT >= 900 then
+								pcall(function() Events.ToyEvent:FireServer(tName) end)
+								return true
+							end
+						end
+					end
+					return false
 				end
 				if not p450 then
 					if p451 and v3077 > 0 then
@@ -1143,19 +1183,19 @@
 						end
 					end
 					if _bbLast10 then
-						if convert.reset and v3068() then
+						if convert.resetconvert and v3068() then
 							return "balloon"
 						end
 						return "balloon"
 					end
 					if convert.wait then
-						if not n73 or n73 ~= 0 and os.clock()- n73 < convert.waittime then
+						if not n73 or os.clock()- n73 < (tonumber(convert.waittime) or 0) then
 							return
 						end
 					end
-					if (_bbLast10 or convert.honey) and convert.honeyat <= v3077 and (not convert.convertfield or n73 == 0 or u65 and v67(HumanoidRootPart.Position) == u65 or (HumanoidRootPart.Position - t27.MasterRoomShop).magnitude < 20) then
+					if (_bbLast10 or convert.honey) and _hThr <= v3077 and (not convert.convertfield or n73 == nil or u65 and v67(HumanoidRootPart.Position) == u65 or (HumanoidRootPart.Position - t27.MasterRoomShop).magnitude < 20) then
 						if _bbLast10 and convert.balloonbag then
-							if convert.reset and v3068() then
+							if convert.resetconvert and v3068() then
 								return "balloon"
 							end
 							return "balloon"
@@ -1164,7 +1204,7 @@
 							bubbleBloat2 = u60(BuffTile.GetBuffTile, "Bubble Bloat")
 							BG2 = bubbleBloat2 and bubbleBloat2.Obj:FindFirstChild("BG")
 							if BG2 and BG2.Bar.Size.Y.Scale > 0.8 then
-								if convert.reset then
+								if convert.resetconvert then
 									if v3068() then
 										return "balloon"
 									end
@@ -1173,7 +1213,7 @@
 							end
 						end
 						if convert.honey and not u60(BuffTile.GetBuffInfo, "Festive Blessing") then
-							if convert.reset then
+							if convert.resetconvert then
 								v3068()
 							end
 							return "honey"
@@ -1182,9 +1222,10 @@
 					return
 				end
 				playerActiveTimes = u60(ClientStatCache.Get, nil, "PlayerActiveTimes")
+				if type(playerActiveTimes) ~= "table" then playerActiveTimes = {} end
 				if not playerActiveTimes.Coconut or not (os.time()- playerActiveTimes.Coconut < 10) then
 					if not playerActiveTimes["Micro-Converter"] or not (os.time()- playerActiveTimes["Micro-Converter"] < 5) then
-						if p450 and convert.honey and convert.honeyat <= v3077 and not u60(BuffTile.GetBuffInfo, "Festive Blessing") then
+						if p450 and convert.honey and _hThr <= v3077 and not u60(BuffTile.GetBuffInfo, "Festive Blessing") then
 							if t12.beesmas.snowflake and t12.beesmas.snowflakeat <= v3077 and (not playerActiveTimes.Snowflake or os.time()- playerActiveTimes.Snowflake > 3) then
 								if u65 and not (v67(HumanoidRootPart.Position) ~= u65 or u60(BuffTile.GetBuffInfo, "Cool Breeze")) then
 									Events.PlayerActivesCommand:FireServer({
@@ -1223,7 +1264,7 @@
 							end
 						end
 						if _bbLast10 then
-							if convert.reset and v3068() then
+							if convert.resetconvert and v3068() then
 								return "balloon"
 							end
 							if p450 and convert.honeymask and not Character:FindFirstChild("Honey Mask") and v141(p449, "Honey Mask") then
@@ -1237,13 +1278,13 @@
 							return "balloon"
 						end
 						if convert.wait then
-							if not n73 or n73 ~= 0 and os.clock()- n73 < convert.waittime then
+							if not n73 or os.clock()- n73 < (tonumber(convert.waittime) or 0) then
 								return
 							end
 						end
-						if (_bbLast10 or convert.honey) and convert.honeyat <= v3077 and (not convert.convertfield or n73 == 0 or u65 and v67(HumanoidRootPart.Position) == u65 or (HumanoidRootPart.Position - t27.MasterRoomShop).magnitude < 20) then
+						if (_bbLast10 or convert.honey) and _hThr <= v3077 and (not convert.convertfield or n73 == nil or u65 and v67(HumanoidRootPart.Position) == u65 or (HumanoidRootPart.Position - t27.MasterRoomShop).magnitude < 20) then
 							if _bbLast10 and convert.balloonbag then
-								if convert.reset and v3068() then
+								if convert.resetconvert and v3068() then
 									return "balloon"
 								end
 								if p450 and convert.honeymask and not Character:FindFirstChild("Honey Mask") and v141(p449, "Honey Mask") then
@@ -1258,7 +1299,7 @@
 								bubbleBloat2 = u60(BuffTile.GetBuffTile, "Bubble Bloat")
 								BG2 = bubbleBloat2 and bubbleBloat2.Obj:FindFirstChild("BG")
 								if BG2 and BG2.Bar.Size.Y.Scale > 0.8 then
-									if convert.reset then
+									if convert.resetconvert then
 										if v3068() then
 											return "balloon"
 										end
@@ -1273,7 +1314,10 @@
 								end
 							end
 							if convert.honey and not u60(BuffTile.GetBuffInfo, "Festive Blessing") then
-								if convert.reset then
+								if p450 and convert.instant and _tryOtherInstants(playerActiveTimes) then
+									return
+								end
+								if convert.resetconvert then
 									v3068()
 								end
 								return "honey"
@@ -1380,7 +1424,7 @@
 			end
 			if t12.beesmas.coolbreeze and not u60(BuffTile.GetBuffInfo, "Cool Breeze") then
 				local playerActiveTimes = u60(ClientStatCache.Get, nil, "PlayerActiveTimes")
-				if not playerActiveTimes.Snowflake or os.time()- playerActiveTimes.Snowflake > 3 then
+				if type(playerActiveTimes) == "table" and (not playerActiveTimes.Snowflake or os.time()- playerActiveTimes.Snowflake > 3) then
 					Events.PlayerActivesCommand:FireServer({
 						Name = "Snowflake"
 					})
@@ -1492,18 +1536,41 @@
 	end
 	t1:Add("mask", function(p454)
 		local defaultmask = t12.convert.defaultmask
-		if defaultmask ~= "Demon Mask" and (defaultmask ~= "Diamond Mask" or Character:FindFirstChild("Glider")) and not Character:FindFirstChild(defaultmask) and v141(p454, defaultmask) then
+		if defaultmask and defaultmask ~= "" and not Character:FindFirstChild(defaultmask) and v141(p454, defaultmask) then
 			return true
 		end
 	end, true, "mask", {
 		"combofield",
 		"ignoremask"
 	})
+	local function _getSavedFarmPos()
+		local af = t12 and t12.autofarm
+		if not (af and af.farmposenabled and type(af.farmposition) == "table") then return nil end
+		local fp = af.farmposition
+		local x, y, z = tonumber(fp.X), tonumber(fp.Y), tonumber(fp.Z)
+		if not (x and z) then return nil end
+		local fld = (type(fp.Field) == "string" and fp.Field ~= "") and fp.Field or nil
+		local rad = math.clamp(tonumber(af.farmposradius) or 25, 10, 60)
+		return Vector3.new(x, y or 0, z), fld, rad
+	end
 	t1:Add("movetofield", function(p455)
 		local Position2 = HumanoidRootPart.Position
 		local _aMinMF, _aMaxMF = t18 and t18._antMin, t18 and t18._antMax
 		if (t18 and t18._inAntChallenge) or (_aMinMF and _aMaxMF and Position2.X >= _aMinMF.X and Position2.X <= _aMaxMF.X and Position2.Y >= _aMinMF.Y and Position2.Y <= _aMaxMF.Y and Position2.Z >= _aMinMF.Z and Position2.Z <= _aMaxMF.Z) then
 			return true
+		end
+		local savedPos, savedFld, savedRad = _getSavedFarmPos()
+		local useFarmPos = savedPos ~= nil
+			and (not savedFld or savedFld == u65)
+			and not p455.ignorefield and not p455.avoid and not p455.loot and not p455.xflame and not p455.combofield
+		if useFarmPos then
+			p455.origin = savedPos
+			p455.range = savedRad
+			p455._farmPosApplied = true
+		elseif p455._farmPosApplied then
+			p455.origin = nil
+			p455.range = nil
+			p455._farmPosApplied = nil
 		end
 		local v3095, v3096, v3097 = ipairs(t26)
 		local v3098 = geniter(v3095, v3096, v3097)
@@ -1529,14 +1596,23 @@
 				return true
 			end
 			if v3100.name == u65 then
+				if useFarmPos then
+					local fx = Position2.X - savedPos.X
+					local fz = Position2.Z - savedPos.Z
+					if (fx * fx + fz * fz) > ((savedRad + 3) * (savedRad + 3)) then
+						if not v132(p455, savedPos, u65) then
+							return true
+						end
+					end
+				end
 				return
 			end
 		end
 		if (HumanoidRootPart.Position - t27.GummyBearShop).magnitude < 500 and not u110(p455) then
 			return true
 		end
-		local v3102 = Position
-		if u65 == "Coconut Field" then
+		local v3102 = useFarmPos and savedPos or Position
+		if not useFarmPos and u65 == "Coconut Field" then
 			v3102 += Vector3.new(0, 0, - 10)
 		end
 		if not v132(p455, v3102, u65) then
@@ -1909,28 +1985,29 @@
 		end
 		local equippedSprinkler = u60(ClientStatCache.Get, nil, "EquippedSprinkler")
 		local t195
+		local spCenter = (p466._farmPosApplied and p466.origin) or Position
 		if p466.onesprinkler then
 			t195 = {p466.origin}
 		elseif equippedSprinkler == "The Supreme Saturator" or equippedSprinkler == "Basic Sprinkler" then
-			t195 = {t12.autofarm.sprinklerpos == "Top" and Position + Vector3.new(0, 0, - vector3.Z / 4) or t12.autofarm.sprinklerpos == "Bottom" and Position + Vector3.new(0, 0, vector3.Z / 4) or Position}
+			t195 = {p466._farmPosApplied and spCenter or (t12.autofarm.sprinklerpos == "Top" and Position + Vector3.new(0, 0, - vector3.Z / 4) or t12.autofarm.sprinklerpos == "Bottom" and Position + Vector3.new(0, 0, vector3.Z / 4) or Position)}
 		elseif equippedSprinkler == "Silver Soakers" then
 			t195 = {
-				Position + Vector3.new( - 12, 0, - 12),
-				Position + Vector3.new(12, 0, 12)
+				spCenter + Vector3.new( - 12, 0, - 12),
+				spCenter + Vector3.new(12, 0, 12)
 			}
 		elseif equippedSprinkler == "Golden Gushers" then
 			local t196 = {
-				Position + Vector3.new(12, 0, - 12),
-				Position + Vector3.new( - 16, 0, - 12),
-				Position + Vector3.new(0, 0, 12)
+				spCenter + Vector3.new(12, 0, - 12),
+				spCenter + Vector3.new( - 16, 0, - 12),
+				spCenter + Vector3.new(0, 0, 12)
 			}
 			t195 = t196
 		elseif equippedSprinkler == "Diamond Drenchers" then
 			t195 = {
-				Position + Vector3.new( - 16, 0, 0),
-				Position + Vector3.new(16, 0, 0),
-				Position + Vector3.new(0, 0, 16),
-				Position + Vector3.new(0, 0, - 16)
+				spCenter + Vector3.new( - 16, 0, 0),
+				spCenter + Vector3.new(16, 0, 0),
+				spCenter + Vector3.new(0, 0, 16),
+				spCenter + Vector3.new(0, 0, - 16)
 			}
 		end
 		if t195 and v3165(p466, equippedSprinkler, t195) then
@@ -2255,13 +2332,22 @@
 				end
 			end)
 		end
+		local _shPingAt, _shPingLead = 0, 0.04
+		local function getPingLead(nowTs)
+			if (nowTs - _shPingAt) >= 0.5 then
+				_shPingAt = nowTs
+				local ps = (_G._AtlasGetPingSec and _G._AtlasGetPingSec()) or 0.06
+				_shPingLead = math.clamp((tonumber(ps) or 0.06) * 0.5, 0.02, 0.22)
+			end
+			return _shPingLead
+		end
 		local function getRadii(entry)
 			local r = entry and entry.Radius
 			if r and r > 2 then
-				return math.clamp(r + sNum("catchRadiusPad", 0.5), sNum("catchRadiusMin", 4.2), sNum("catchRadiusMax", 10.5)),
-					math.clamp(r + sNum("edgeRadiusPad", -0.4), sNum("edgeRadiusMin", 3.6), sNum("edgeRadiusMax", 9.5))
+				return math.clamp(r + sNum("catchRadiusPad", -0.25), sNum("catchRadiusMin", 3.6), sNum("catchRadiusMax", 10.0)),
+					math.clamp(r + sNum("edgeRadiusPad", -1.1), sNum("edgeRadiusMin", 2.8), sNum("edgeRadiusMax", 8.5))
 			end
-			return sNum("defaultCatchRadius", 5.6), sNum("defaultEdgeRadius", 4.9)
+			return sNum("defaultCatchRadius", 5.0), sNum("defaultEdgeRadius", 3.8)
 		end
 		local function hasPlayerGlider()
 			if t12 and t12.vars and t12.vars.gliderspeed == false then return false end
@@ -2380,14 +2466,15 @@
 			local minWs = math.max(1, sNum("minWalkSpeed", 16))
 			local d = math.max(0, flatDist(hrpPos, c.pos) - c.catchR)
 			local dt = (hasG and d >= gMinD and gSpd > ws + gMargin) and (gDelay + d / gSpd) or (d / math.max(minWs, ws))
-			local arrive = now + dt
+			local pingLead = getPingLead(now)
+			local arrive = now + dt + pingLead
 			if strictWindow then
 				if (p472 and (c.data.End - arrive > sNum("strictLeadSec", 1.2))) then
 					return false
 				end
-				return arrive <= (c.data.End + sNum("arriveSlack", 0.05))
+				return arrive <= (c.data.End + sNum("arriveSlack", 0.02))
 			end
-			return arrive <= (c.data.End + sNum("looseArriveSlack", 0.08))
+			return arrive <= (c.data.End + sNum("looseArriveSlack", 0.04))
 		end
 		local function planChain(cands, startPos, startTime, ws, prevStar, requireStartGate, strictWindow, maxDepth)
 			-- Optimal time-windowed route planner: accurate glider ETA, generous ring-edge transition,
@@ -2412,7 +2499,8 @@
 			local gDelay = sNum("gliderStartDelay", 0.15)
 			local gMargin = sNum("gliderSpeedMargin", 4)
 			local minWs = math.max(1, sNum("minWalkSpeed", 16))
-			local arriveSlack = sNum("arriveSlack", 0.05)
+			local arriveSlack = sNum("arriveSlack", 0.02)
+			local planPing = getPingLead(startTime)
 			local depthScore = sNum("depthScore", 100)
 			local weightScore = sNum("weightScore", 10)
 			local distPenalty = sNum("distPenalty", 0.12)
@@ -2426,9 +2514,9 @@
 			local function legTime(a, b, rad)
 				local d = math.max(0, flatDist(a, b) - rad)
 				if hasGlider and d >= gMinD and gSpd > ws + gMargin then
-					return d, gDelay + d / gSpd
+					return d, gDelay + d / gSpd + planPing
 				end
-				return d, d / math.max(minWs, ws)
+				return d, d / math.max(minWs, ws) + planPing
 			end
 			local function starWeight(c)
 				if c and c.data and c.data.Kind == "beesmas" then return beesmasW end
@@ -2626,7 +2714,7 @@
 				end
 				local v3292 = v3265.X - HumanoidRootPart.Position.X
 				local v3293 = v3265.Z - HumanoidRootPart.Position.Z
-				if v3292 * v3292 + v3293 * v3293 < 25 then
+				if v3292 * v3292 + v3293 * v3293 < 16 then
 					exitTo = 2
 					break
 				end
@@ -2645,9 +2733,11 @@
 			if exitTo ~= 2 then
 				return true
 			end
+			if _G._AtlasBrakeHorizontal then _G._AtlasBrakeHorizontal(0.0) end
 			if p472 then
 				while not p471.cancelled and not p471.cancelled2 and shower[v3265] do
 					Humanoid:Move(Vector3.zero, false)
+					if _G._AtlasBrakeHorizontal then _G._AtlasBrakeHorizontal(0.0) end
 					RunService.PreRender:Wait()
 				end
 			else
@@ -2663,14 +2753,14 @@
 		local hrp0 = HumanoidRootPart.Position
 		local initDepth = math.max(1, math.floor(sNum("maxDepth", 6)))
 		local holdDepth = math.max(1, math.floor(sNum("holdNextDepth", 4)))
-		local replanInt = math.max(0.01, sNum("replanInterval", 0.08))
-		local holdReplanInt = math.max(0.01, sNum("holdReplanInterval", 0.06))
-		local finalPullRem = sNum("finalPullRemSec", 0.35)
+		local replanInt = math.max(0.01, sNum("replanInterval", 0.06))
+		local holdReplanInt = math.max(0.01, sNum("holdReplanInterval", 0.05))
+		local finalPullRem = sNum("finalPullRemSec", 0.42)
 		local stuckStart = sNum("stuckMoveStart", 0.25)
 		local stuckThresh = sNum("stuckMoveThreshold", 0.1)
 		local stuckLimit = sNum("stuckTimeout", 0.18)
 		local moveMinD = sNum("moveMinDist", 0.05)
-		local holdStopSq = sNum("holdStopDistSq", 0.36)
+		local holdStopSq = sNum("holdStopDistSq", 0.20)
 		local hasAny, allCands, cancelled = collectCands(now0, false)
 		if cancelled then
 			return true
@@ -2721,20 +2811,26 @@
 			end
 			local curNow = os.clock()
 			local curPos = HumanoidRootPart.Position
+			local pingLead = getPingLead(curNow)
 			local dCenter = flatDist(curPos, star1.pos)
 			if dCenter <= star1.catchR then
 				exitTo = 2
 				break
 			end
+			local curWsNow = math.max(minWs0, Humanoid.WalkSpeed or minWs0)
 			if (curNow - lastReplan) >= replanInt then
 				lastReplan = curNow
+				-- Bail out immediately if star1 became unreachable after speed drop
+				if not t12.detected.fastshower and (dCenter - star1.catchR) / curWsNow + pingLead > (star1.data.End - curNow) + 0.12 then
+					exitTo = 1
+					break
+				end
 				local _, liveCands, cxl = collectCands(curNow, false)
 				if cxl then
 					return true
 				end
 				if liveCands and #liveCands > 0 then
-					local curWs = math.max(minWs0, Humanoid.WalkSpeed or minWs0)
-					local nextBest, _, _, nbSlack = planChain(liveCands, star1.pos, math.max(curNow, star1.data.End), curWs, star1, false, false, holdDepth)
+					local nextBest, _, _, nbSlack = planChain(liveCands, star1.pos, math.max(curNow, star1.data.End), curWsNow, star1, false, false, holdDepth)
 					star2 = nextBest
 					s2Slack = nbSlack
 					standPt = computeStandPoint(star1, star2, fieldCenter)
@@ -2748,7 +2844,7 @@
 				end
 			end
 			local rem = star1.data.End - curNow
-			local moveTarget =(rem < finalPullRem and dCenter > star1.catchR) and star1.pos or standPt
+			local moveTarget = (rem <= (finalPullRem + pingLead) and dCenter > (star1.catchR - 0.8)) and star1.pos or standPt
 			local dx = moveTarget.X - curPos.X
 			local dz = moveTarget.Z - curPos.Z
 			local dm = math.sqrt(dx * dx + dz * dz)
@@ -2769,10 +2865,18 @@
 		if exitTo ~= 2 then
 			return true
 		end
+		if _G._AtlasBrakeHorizontal then
+			local _bp = HumanoidRootPart.Position
+			local _bdx, _bdz = standPt.X - _bp.X, standPt.Z - _bp.Z
+			if (_bdx * _bdx + _bdz * _bdz) <= 6.25 then
+				_G._AtlasBrakeHorizontal(0.08)
+			end
+		end
 		lastReplan = 0
 		while not p471.cancelled and not p471.cancelled2 and shower[star1.key] do
 			local curNow = os.clock()
 			local curPos = HumanoidRootPart.Position
+			local pingLead = getPingLead(curNow)
 			if (curNow - lastReplan) >= holdReplanInt then
 				lastReplan = curNow
 				local _, liveCands, cxl = collectCands(curNow, false)
@@ -2794,14 +2898,29 @@
 					end
 				end
 			end
-			local dx = standPt.X - curPos.X
-			local dz = standPt.Z - curPos.Z
+			local remH = star1.data.End - curNow
+			local dCenterH = flatDist(curPos, star1.pos)
+			local holdTarget = standPt
+			if remH <= (finalPullRem + pingLead) and dCenterH > math.min(star1.edgeR * 0.78, star1.catchR - 0.9) then
+				holdTarget = star1.pos
+			end
+			local dx = holdTarget.X - curPos.X
+			local dz = holdTarget.Z - curPos.Z
 			local dSq = dx * dx + dz * dz
 			if dSq > holdStopSq then
 				local dm = math.sqrt(dSq)
-				Humanoid:Move(Vector3.new(dx / dm, 0, dz / dm), false)
+				local curV = HumanoidRootPart.AssemblyLinearVelocity
+				local hSpd = math.sqrt(curV.X * curV.X + curV.Z * curV.Z)
+				if dm <= math.max(1.2, hSpd * 0.085) then
+					-- Brake cleanly instead of overshooting back and forth across standPt
+					Humanoid:Move(Vector3.zero, false)
+					if _G._AtlasBrakeHorizontal then _G._AtlasBrakeHorizontal(0.05) end
+				else
+					Humanoid:Move(Vector3.new(dx / dm, 0, dz / dm), false)
+				end
 			else
 				Humanoid:Move(Vector3.zero, false)
+				if _G._AtlasBrakeHorizontal then _G._AtlasBrakeHorizontal(0.0) end
 			end
 			RunService.PreRender:Wait()
 		end
@@ -3719,15 +3838,29 @@
 					end
 				end
 			end
+			local _cachedHalfRtt, _cachedPingAt = 0.06, 0
+			local function _getHalfRtt(nowT)
+				if (nowT - _cachedPingAt) >= 0.5 then
+					_cachedPingAt = nowT
+					local okP, pSec = pcall(LocalPlayer.GetNetworkPing, LocalPlayer)
+					if okP and type(pSec) == "number" and pSec > 0 then
+						_cachedHalfRtt = math.clamp(pSec * 0.5, 0.02, 0.30)
+					end
+				end
+				return _cachedHalfRtt
+			end
 			_lp.getReachable = function(hp, avoid, fldName, allowAnt, maxRange, origin, nowT, excludeKeys)
 				local out = {}
 				if not hp or not (t18 and t18.predictedLobs) then
 					return out
 				end
 				local ws = (Humanoid and Humanoid.WalkSpeed and Humanoid.WalkSpeed > 8) and Humanoid.WalkSpeed or 28
+				local pingLead = _getHalfRtt(nowT)
+				local turnLead = 0.06
+				local colSet = _G._AtlasCollectedParts
 				local r2 = maxRange and (maxRange * maxRange) or nil
 				for k, info in t18.predictedLobs do
-					local partGone = info and info.Part and (not info.Part.Parent or (info.Part:IsA("BasePart") and info.Part.Transparency >= 0.85))
+					local partGone = info and info.Part and ((colSet and colSet[info.Part]) or not info.Part.Parent or (info.Part:IsA("BasePart") and info.Part.Transparency >= 0.85))
 					if not info or not info.LandPos or (info.ExpireAt and info.ExpireAt <= nowT) or partGone then
 						t18.predictedLobs[k] = nil
 					elseif (not excludeKeys or not excludeKeys[k]) and ((fldName and info.Field == fldName) or (allowAnt and info.Field == "Ant Field")) then
@@ -3736,14 +3869,15 @@
 						local rem = math.max(0, (info.ExpireAt or (nowT + 2.5)) - nowT)
 						local dx, dz = lp.X - hp.X, lp.Z - hp.Z
 						local dist = math.sqrt(dx * dx + dz * dz)
-						local travel = dist / ws
-						if (info.Bounces or 0) > 0 and info.FinalPos and travel > eta + 0.14 then
+						local travel = (dist / ws) + pingLead + (dist > 3 and turnLead or 0)
+						if (info.Bounces or 0) > 0 and info.FinalPos and travel > eta + 0.12 then
 							local fp = info.FinalPos
 							local fdx, fdz = fp.X - hp.X, fp.Z - hp.Z
 							local fdist = math.sqrt(fdx * fdx + fdz * fdz)
 							local feta = math.max(eta, (info.FinalAt or info.LandAt or nowT) - nowT)
-							if (fdist / ws) <= feta + 0.25 and (not avoid or not v122(fp, avoid)) then
-								lp, dx, dz, dist, eta, travel = fp, fdx, fdz, fdist, feta, fdist / ws
+							local fTravel = (fdist / ws) + pingLead + (fdist > 3 and turnLead or 0)
+							if fTravel <= feta + 0.22 and (not avoid or not v122(fp, avoid)) then
+								lp, dx, dz, dist, eta, travel = fp, fdx, fdz, fdist, feta, fTravel
 							end
 						end
 						local okRange = true
@@ -3752,7 +3886,7 @@
 							okRange = (ox * ox + oz * oz) <= r2
 						end
 						if okRange and (not avoid or not v122(lp, avoid)) then
-							if travel <= rem + 0.15 and travel <= eta + 3.2 then
+							if travel <= rem + 0.08 and travel <= eta + 3.0 then
 								out[#out + 1] = {
 									key = k,
 									info = info,
@@ -3847,7 +3981,8 @@
 					-- Zero-wait touchdown bonus + server-exact FromFX & selected-lob priority (Atlas 1.3)
 					local hitDelta = math.abs(c.eta - c.travel)
 					local syncBonus = (c.eta > 0.12 and hitDelta <= 0.35) and 0.45 or ((c.eta >= c.travel) and 0.20 or 0)
-					local fxBonus = (c.info and c.info.FromFX) and 0.38 or 0
+					local fxBonus = (c.info and c.info.FromFX) and 0.45 or 0
+					local bouncePen = (c.info and not c.info.FromFX and (c.info.ExtraBounces or 0) > 0) and (0.12 * c.info.ExtraBounces) or 0
 					local selBonus = (_G._AtlasLobMatchesSelected and _G._AtlasLobMatchesSelected(c.info)) and 0.55 or 0
 					local sc = c.finishTime
 						- chainHits * 0.58
@@ -3857,6 +3992,7 @@
 						- syncBonus
 						- fxBonus
 						- selBonus
+						+ bouncePen
 						+ math.min(minNextDist, 32) * 0.015
 						+ antBonus
 					if sc < bestScore then
@@ -5616,6 +5752,10 @@
 								v3718 = v3738
 								break
 							end
+						end
+						if not v3717 and p494._farmPosApplied and p494.origin then
+							v3717 = p494.origin.X + math.random(-4, 4)
+							v3718 = p494.origin.Z + math.random(-4, 4)
 						end
 					else
 						local hrpPos = HumanoidRootPart.Position

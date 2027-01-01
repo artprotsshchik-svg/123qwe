@@ -3960,21 +3960,30 @@
 									for i = 1, 3 do
 										local tbl = t18[_pDupedNames[i]]
 										if type(tbl) == "table" then
+											local dCnt = 0
 											for k, info in tbl do
 												local bad = (type(info) ~= "table")
 												if not bad then
 													local p = info.Position or info.Pos
 													if p and (not _pValidVec(p) or (_G._AtlasIsTokenUnderMap and _G._AtlasIsTokenUnderMap(p))) then bad = true end
-													local age = (info.SpawnedAt and (nowC - info.SpawnedAt)) or (info.At and (nowC - info.At)) or 0
-													if age >= 22 then bad = true end
+													local born = info.SpawnedAt or info.Start or info.At
+													if born then
+														local maxAge = (type(info.Dur) == "number" and info.Dur > 0) and (info.Dur + 3) or 22
+														if (nowC - born) >= maxAge then bad = true end
+													else
+														info.Start = nowC
+													end
 													if info.ChargeStart and (nowC - info.ChargeStart) >= 4.5 then bad = true end
 													if info.Part and (not info.Part.Parent or (_G._AtlasCollectedParts and _G._AtlasCollectedParts[info.Part]) or (info.Part:IsA("BasePart") and (info.Part.Transparency >= 0.55 or (info.Part.LocalTransparencyModifier and info.Part.LocalTransparencyModifier >= 0.55)))) then bad = true end
 												end
 												if bad then
 													tbl[k] = nil
 													removed += 1
+												else
+													dCnt += 1
 												end
 											end
+											if dCnt > 128 then table.clear(tbl) end
 										end
 									end
 									-- Clear orphaned smartBoost target if missing or expired
@@ -3986,6 +3995,7 @@
 									end
 									-- Prune stale rare entries missing from tokensmap (preserve live _AtlasScanRareLoot instances)
 									if type(t18.rare) == "table" and type(t18.tokensmap) == "table" then
+										local rCnt = 0
 										for k, info in t18.rare do
 											local dropBad = false
 											if type(info) ~= "table" then
@@ -3995,16 +4005,21 @@
 													dropBad = true
 												end
 											elseif not t18.tokensmap[k] then
-												local ageR = info.scannedAt and (nowC - info.scannedAt) or (info.At and (nowC - info.At) or 0)
-												if ageR > 12 then
+												local bornR = info.scannedAt or info.At
+												if not bornR then
+													info.At = nowC
+												elseif (nowC - bornR) > 12 then
 													dropBad = true
 												end
 											end
 											if dropBad then
 												t18.rare[k] = nil
 												removed += 1
+											else
+												rCnt += 1
 											end
 										end
+										if rCnt > 128 then table.clear(t18.rare) end
 									end
 									-- Prune expired predicted lobs (with hard cap to prevent flood leaks)
 									if type(t18.predictedLobs) == "table" and next(t18.predictedLobs) ~= nil then
@@ -5096,7 +5111,7 @@
 								local curTask = t1 and t1.task1 and t1.task1.name or ""
 								local curStatus = t1 and t1.status or ""
 								local frozen = t11 and t11.CameraTools and t11.CameraTools.PlayerFrozen
-								if frozen or curStatus == "convert" or curTask == "crab" or curTask == "tunnelbear" or curTask == "kingbeetle" or curTask == "snail" or curTask == "menus" or curTask == "blender" or curTask == "convert" then
+								if frozen or curStatus == "convert" or curTask == "crab" or curTask == "tunnelbear" or curTask == "kingbeetle" or curTask == "snail" or curTask == "stumpsnail" or curTask == "menus" or curTask == "blender" or curTask == "starsticker" or curTask == "amulet" or curTask == "planters" or curTask == "toys" or curTask == "claimquests" or curTask == "dappershop" or curTask == "nectarcondenser" or curTask == "stacker" or curTask == "windshrine" or curTask == "stickbug" or curTask == "rbc" or curTask == "rbcstart" or curTask == "antchallenge" or curTask == "commando" or curTask == "snowbear" or curTask == "roboparty" or curTask == "vicious" or curTask == "mondo" or curTask == "follow" then
 									lastPos = HumanoidRootPart.Position
 									lastMoveT = os.clock()
 									stage = 0
@@ -5120,11 +5135,15 @@
 											t1.context.cancelled2 = true
 										end
 										_G.AtlasNotifyWebhook("watchdog", "Watchdog", string.format("Stuck %.0fs on %s — jumping & resetting task", stuckFor, tostring(u65 or "?")))
-									elseif stage == 1 and stuckFor >= limit + 15 then
+									elseif stage == 1 and stuckFor >= limit + 25 then
 										stage = 2
 										lastMoveT = os.clock()
-										_G.AtlasNotifyWebhook("watchdog", "Watchdog", string.format("Still stuck on %s — respawning character", tostring(u65 or "?")))
-										Humanoid.Health = 0
+										Humanoid.Jump = true
+										if t1 and t1.context then
+											t1.context.cancelled = true
+											t1.context.cancelled2 = true
+										end
+										_G.AtlasNotifyWebhook("watchdog", "Watchdog", string.format("Still stuck on %s — cancelling task (auto-kill disabled)", tostring(u65 or "?")))
 									end
 								end
 							end
@@ -6077,7 +6096,7 @@
 					end
 					local startTime = tonumber(evData.StartTime) or srvNow
 					local flightTime = tonumber(evData.FlightTime) or 2.0
-					local remFlight = math.clamp((startTime + flightTime) - srvNow, 0.05, 8.0)
+					local remFlight = math.clamp((startTime + flightTime) - srvNow, 0.04, 8.0)
 					local landFld = _resolveLobFieldFX(goal) or (inAntNow and "Ant Field" or nil)
 					if not landFld then return end
 					local iconRaw = evData.Icon
@@ -6097,7 +6116,7 @@
 							existing.State = "bouncing"
 							existing.LandAt = nowL + remFlight
 							existing.FinalAt = nowL + remFlight
-							existing.ExpireAt = nowL + remFlight + 3.0
+							existing.ExpireAt = nowL + remFlight + 2.4
 							existing.UpdatedAt = nowL
 							existing.LastProgressAt = nowL
 							existing.FromFX = true
@@ -6118,7 +6137,7 @@
 								State = "bouncing",
 								LandAt = nowL + remFlight,
 								FinalAt = nowL + remFlight,
-								ExpireAt = nowL + remFlight + 3.0,
+								ExpireAt = nowL + remFlight + 2.4,
 								UpdatedAt = nowL,
 								LastProgressAt = nowL,
 							}
@@ -6149,7 +6168,7 @@
 							State = "air",
 							LandAt = nowL + remFlight,
 							FinalAt = nowL + remFlight,
-							ExpireAt = nowL + remFlight + 3.0,
+							ExpireAt = nowL + remFlight + 2.4,
 							UpdatedAt = nowL,
 							LastProgressAt = nowL,
 						}
@@ -6218,10 +6237,20 @@
 								return v786(p164, p165)
 							end
 							if p164 == "CogSawProjectile" then
+								local _csNowSrv
+								local _csOkS, _csS = pcall(function() return workspace:GetServerTimeNow() end)
+								if _csOkS and type(_csS) == "number" then
+									_csNowSrv = _csS
+								else
+									local _stObj = workspace:FindFirstChild("ServerTime")
+									_csNowSrv = (_stObj and tonumber(_stObj.Value)) or 0
+								end
+								local _csEndSrv = type(p165) == "table" and tonumber(p165.EndTime) or nil
+								local _csDur = (_csEndSrv and _csNowSrv > 0) and math.clamp(_csEndSrv - _csNowSrv, 0.3, 15) or 3.0
 								t18.cogsaw[{
 									Start = p165.Pos1,
 									EndPos = p165.Pos2,
-									End = os.clock() +(p165.EndTime - workspace.ServerTime.Value)
+									End = os.clock() + _csDur
 								}] = true
 								if t1.status == "farm" and t1.task1.name == "rbc" then
 									t1.context.cancelled2 = true
@@ -6230,16 +6259,29 @@
 							end
 							if p164 ~= "LocalTargetPracticeBeam" and p164 ~= "Precise Shot" and p164 ~= "PrecisionPopUp" then
 								local scriptOn = autofarm.enabled and u27
-								if (p164 == "FallingStar" or p164 == "BeesmasLightsFallingStar") and scriptOn and p165.Target == LocalPlayer and (autofarm.showers or (autoquest and autoquest.enabled and t30 and t30.tasks and t30.tasks.showers)) then
+								if (p164 == "FallingStar" or p164 == "BeesmasLightsFallingStar") and scriptOn and type(p165) == "table" and p165.Target == LocalPlayer and typeof(p165.Pos) == "Vector3" and (autofarm.showers or (autoquest and autoquest.enabled and t30 and t30.tasks and t30.tasks.showers)) then
 									local sNow = os.clock()
 									local sDur =(type(p165.FallDuration) == "number" and p165.FallDuration > 0.4 and p165.FallDuration < 5) and p165.FallDuration
 									or (type(p165.Duration) == "number" and p165.Duration > 0.4 and p165.Duration < 5) and p165.Duration
 									or 2
-									local sRad =(type(p165.Radius) == "number" and p165.Radius > 2 and p165.Radius <= 20) and p165.Radius or nil
+									local _sStart = tonumber(p165.StartTime)
+									if _sStart and _sStart > 1e6 then
+										local _okSrv, _srvNow = pcall(function() return workspace:GetServerTimeNow() end)
+										if _okSrv and type(_srvNow) == "number" then
+											local _elapsed = _srvNow - _sStart
+											if _elapsed > 0 and _elapsed < sDur - 0.1 then
+												sDur = math.clamp(sDur - _elapsed, 0.25, 6)
+											end
+										end
+									end
+									local _rawSR = tonumber(p165.Radius or p165.StarRadius)
+									local sRad = (_rawSR and _rawSR > 2 and _rawSR <= 20) and _rawSR or nil
+									local sField = v67 and v67(p165.Pos) or nil
 									t18.shower[p165.Pos] = {
 										Start = sNow,
 										End = sNow + sDur,
 										Radius = sRad,
+										Field = sField,
 										Kind = (p164 == "BeesmasLightsFallingStar") and "beesmas" or "star"
 									}
 									t1.tasks.showers = true
@@ -6249,7 +6291,8 @@
 								elseif p164 == "Lob" then
 									_handleLobFX(p165)
 								elseif p164 == "PluckedPetal" and scriptOn and (autofarm.petals or autofarm.blooms or autoquest.petals) and t13[p165.ZoneName] then
-									t18.field[p165.ZoneName].petal[p165.GoalPos] = os.clock() + p165.Duration
+									local _petDur = math.clamp(tonumber(p165.Duration) or 4.0, 0.5, 12.0)
+									t18.field[p165.ZoneName].petal[p165.GoalPos] = os.clock() + _petDur
 									t1.tasks.petals = true
 									if t1.task2 and t1.priority.petals < t1.task2.priority then
 										t1.context.cancelled2 = true
@@ -6263,9 +6306,19 @@
 											fld = _G._AtlasFindSnowflakeFieldXZ(rawPos, 18)
 										end
 										local groundY = rawPos.Y
-										local fz = workspace:FindFirstChild("FlowerZones")
-										if fld and fz and fz:FindFirstChild(fld) then
-											groundY = fz[fld].Position.Y + 3
+										if fld then
+											if not _cachedLobFXFZ or not _cachedLobFXFZ.Parent then
+												_cachedLobFXFZ = workspace:FindFirstChild("FlowerZones")
+												table.clear(_cachedLobFXZones)
+											end
+											local fzPart = _cachedLobFXZones[fld]
+											if not fzPart or not fzPart.Parent then
+												fzPart = _cachedLobFXFZ and _cachedLobFXFZ:FindFirstChild(fld) or nil
+												if fzPart then _cachedLobFXZones[fld] = fzPart end
+											end
+											if fzPart then
+												groundY = fzPart.Position.Y + 3
+											end
 										end
 										local landPos = Vector3.new(rawPos.X, math.min(rawPos.Y, groundY + 1.5), rawPos.Z)
 										if rawPos.Y > groundY + 3 then
@@ -6276,6 +6329,16 @@
 										if not pb or pb <= sfNow then
 											local dur = tonumber(p165.FallDuration or p165.Duration or p165.Dur)
 											dur = (dur and dur > 0.3 and dur < 12) and dur or 3.5
+											local _sfStart = tonumber(p165.StartTime)
+											if _sfStart and _sfStart > 1e6 then
+												local _okSrv, _srvNow = pcall(function() return workspace:GetServerTimeNow() end)
+												if _okSrv and type(_srvNow) == "number" then
+													local _el = _srvNow - _sfStart
+													if _el > 0 and _el < dur - 0.1 then
+														dur = math.clamp(dur - _el, 0.25, 12)
+													end
+												end
+											end
 											t18.snowflake = t18.snowflake or {}
 											t18.snowflake[landPos] = {
 												Pos = landPos,
@@ -6299,21 +6362,43 @@
 								elseif p164 == "FallingCoconut" and type(p165) == "table" then
 									local _fcRad = tonumber(p165.Radius)
 									local _fcPos = p165.Pos
+									local _fcNow = os.clock()
+									local _fcDurRaw = tonumber(p165.FallDuration or p165.Duration or p165.Dur)
 									if _fcRad == 20 and (p165.Target == LocalPlayer or p165.Combo) and typeof(_fcPos) == "Vector3" then
-										local _fcDur = tonumber(p165.FallDuration or p165.Duration or p165.Dur) or 2.5
-										t18.crabcoconut[_fcPos] = {
-											Start = os.clock(),
-											End = os.clock() + _fcDur
-										}
+										local _fcDur = math.clamp(_fcDurRaw or 2.5, 0.4, 10)
+										local _fcStart = tonumber(p165.StartTime)
+										if _fcStart and _fcStart > 1e6 then
+											local _okSrv, _srvNow = pcall(function() return workspace:GetServerTimeNow() end)
+											if _okSrv and type(_srvNow) == "number" then
+												local _el = _srvNow - _fcStart
+												if _el > 0 and _el < _fcDur - 0.1 then
+													_fcDur = math.clamp(_fcDur - _el, 0.25, 10)
+												end
+											end
+										end
+										local _dup = false
+										for _ek, _ei in t18.crabcoconut do
+											if typeof(_ek) == "Vector3" and (_ek - _fcPos).Magnitude < 1.5 and type(_ei) == "table" and math.abs((_ei.Start or 0) - _fcNow) < 0.25 then
+												_dup = true
+												break
+											end
+										end
+										if not _dup then
+											t18.crabcoconut[_fcPos] = {
+												Start = _fcNow,
+												End = _fcNow + _fcDur
+											}
+										end
 										if t1 and t1.context and (t1.status == "farm" or (t1.task1 and t1.task1.name == "crab")) then
 											t1.context.cancelled2 = true
 										end
 										return v786(p164, p165)
 									elseif not (p165.Target == LocalPlayer or p165.Combo) then
 										-- ignore other players' friendly coconuts
-									elseif scriptOn and p165.Radius == 13 and p165.Friendly and p165.Combo and autofarm.combococonuts then
-										if t12.detected.fastcombococonut and p165.Points < 30 then
-											delay(p165.Dur - 1.5, function()
+									elseif scriptOn and _fcRad == 13 and p165.Friendly and p165.Combo and autofarm.combococonuts then
+										local _durC = math.clamp(_fcDurRaw or 3.0, 0.5, 12)
+										if t12.detected.fastcombococonut and (tonumber(p165.Points) or 0) < 30 and _durC > 1.55 then
+											task.delay(_durC - 1.5, function()
 												if t1 and autofarm.combococonuts then
 													t1.tasks.combococonut = true
 													if t1.task2 and t1.priority.combococonut < t1.task2.priority then
@@ -6323,7 +6408,7 @@
 											end)
 										end
 										t18.combococonut[p165.Pos] = {
-											End = os.clock() + p165.Dur,
+											End = _fcNow + _durC,
 											Points = p165.Points
 										}
 										if autofarm.combofield then
@@ -6338,10 +6423,11 @@
 												t1.context.cancelled2 = true
 											end
 										end
-									elseif scriptOn and p165.Radius == 13 and p165.Friendly and (autofarm.coconuts or (autoquest and autoquest.enabled and t30 and t30.tasks and t30.tasks.coconuts)) then
+									elseif scriptOn and _fcRad == 13 and p165.Friendly and (autofarm.coconuts or (autoquest and autoquest.enabled and t30 and t30.tasks and t30.tasks.coconuts)) then
+										local _durC = math.clamp(_fcDurRaw or 3.0, 0.5, 12)
 										t18.coconut[p165.Pos] = {
-											Start = os.clock(),
-											End = os.clock() + p165.Dur
+											Start = _fcNow,
+											End = _fcNow + _durC
 										}
 										t1.tasks.coconuts = true
 										if t1.task2 and t1.priority.coconuts < t1.task2.priority then
@@ -6365,7 +6451,8 @@
 											Position = bPos,
 											Gold = p165.Gold,
 											Field = bField,
-											At = nowB
+											At = nowB,
+											ExpireAt = nowB + 14
 										}
 										t1.tasks.bubbles = true
 										if t1.task2 and not t1.context.avoid and t1.priority.bubbles < t1.task2.priority then
@@ -6387,15 +6474,16 @@
 									end
 									if scriptOn and p165.PID == LocalPlayer.UserId and (autofarm.flames or autofarm.scorching or t12.face.fires or (autoquest and autoquest.enabled and t30 and t30.tasks and t30.tasks.flames)) then
 										local P = p165.P
+										local _fT = math.clamp(tonumber(p165.T) or 6, 0.5, 12)
 										local v794 = t18.flame[P]
 										if v794 then
 											v794.Active = true
 											v794.Dark = p165.D
-											v794.End = os.clock() + math.min(p165.T, 12)
+											v794.End = os.clock() + _fT
 										else
 											t18.flame[P] = {
 												Position = p165.P,
-												End = os.clock() + math.min(p165.T, 12),
+												End = os.clock() + _fT,
 												Dark = p165.D,
 												Active = true
 											}
@@ -6743,10 +6831,12 @@
 						local prevT = os.clock()
 						local lastProgAt = prevT
 						local prevVy = nil
+						local prevRawVy = nil
 						local prevHSpd = 0
 						local vx, vy, vz = 0, 0, 0
 						local hasVel = false
-						local effG = math.clamp(workspace.Gravity or 196.2, 60, 260)
+						local baseG = math.clamp(workspace.Gravity or 196.2, 60, 260)
+						local effG = baseG
 						local gSamples = 0
 						local startT = prevT
 						local committed = false
@@ -6832,18 +6922,18 @@
 								vz = vz * (1 - blend) + useVz * blend
 								hasVel = true
 							end
-							if not didBounce and prevVy ~= nil and dt >= 0.018 and dt <= 0.25 then
-								local measAy = (vy - prevVy) / dt
-								if measAy < -15 and measAy > -320 then
-									local gMeas = math.clamp(-measAy, 25, 260)
-									effG = (gSamples == 0) and gMeas or (effG * 0.68 + gMeas * 0.32)
+							if not didBounce and prevRawVy ~= nil and dt >= 0.02 and dt <= 0.18 then
+								local measAy = (useVy - prevRawVy) / dt
+								if measAy < -baseG * 0.45 and measAy > -baseG * 1.55 then
+									local gMeas = math.clamp(-measAy, baseG * 0.55, baseG * 1.45)
+									effG = (gSamples == 0) and (baseG * 0.45 + gMeas * 0.55) or (effG * 0.78 + gMeas * 0.22)
 									gSamples = gSamples + 1
 								end
 							end
 							local hSpd = math.sqrt(vx * vx + vz * vz)
 							local speed = math.sqrt(hSpd * hSpd + vy * vy)
 							local isAirborneByHeight = (heightAbove >= 3.0 and heightAbove <= 125.0)
-							prevPos, prevT, prevVy, prevHSpd = curPos, nowT, vy, hSpd
+							prevPos, prevT, prevVy, prevRawVy, prevHSpd = curPos, nowT, vy, useVy, hSpd
 							local isSettled = (heightAbove <= 1.9 and math.abs(vy) < 2.2 and hSpd < 2.8)
 							-- Strict anti-fake-lob gate: require real displacement + speed before committing!
 							if not committed then
@@ -6889,7 +6979,20 @@
 							local predGuess = Vector3.new(predX, gY, predZ)
 							local landFld = _resolveLobField(predGuess) or (isAntNow and "Ant Field" or nil)
 							if landFld then
-								gY = _getLobGroundY(predGuess, landFld)
+								local newGY = _getLobGroundY(predGuess, landFld)
+								if math.abs(newGY - gY) > 0.35 then
+									gY = newGY
+									tLand = _solveFlightTime(curPos.Y - gY, vy, effG)
+									if isAntNow then
+										predX, predZ, landVx, landVz = _projectWithAntWalls(curPos.X, curPos.Z, vx, vz, tLand)
+									else
+										predX = curPos.X + math.clamp(vx * tLand, -65, 65)
+										predZ = curPos.Z + math.clamp(vz * tLand, -65, 65)
+										landVx, landVz = vx, vz
+									end
+								else
+									gY = newGY
+								end
 							end
 							local nextPos = Vector3.new(predX, gY, predZ)
 							-- Simulate up to 2 extra bounces for multi-bounce combo lobs
@@ -8246,6 +8349,16 @@
 						_abCrabClaws[crab] = {parts = parts, t = nowClock}
 						return parts
 					end
+					local _abFZCache, _abZoneCache = nil, {}
+					local _abPingCache, _abPingAt = 0.04, 0
+					local function _abGetHalfRtt(nowClock)
+						if (nowClock - _abPingAt) >= 0.5 then
+							_abPingAt = nowClock
+							local ps = (_G._AtlasGetPingSec and _G._AtlasGetPingSec()) or 0.06
+							_abPingCache = math.clamp((tonumber(ps) or 0.06) * 0.5, 0.015, 0.22)
+						end
+						return _abPingCache
+					end
 					local function _abPredict(key, pos, radius, nowClock, predSec, fillAlpha, edgeAlpha, velPart, nextPos, doDraw, maxSpeed, maxStepCap)
 						local rShow = math.clamp(radius, 1.0, 18)
 						local drawY = pos.Y + 0.25
@@ -8270,6 +8383,8 @@
 						end
 						local dt = nowClock - prev.t
 						local vx, vz = prev.vx, prev.vz
+						local omega = prev.omega or 0
+						local avgSpd = prev.avgSpd or 0
 						local samples = prev.samples or 0
 						if dt >= 0.05 then
 							local dx = trackPos.X - prev.pos.X
@@ -8305,7 +8420,6 @@
 							end
 							local prevAng = prev.ang
 							local curAng =(math.abs(vx) + math.abs(vz) > 0.5) and math.atan2(vz, vx) or prevAng
-							local omega = prev.omega or 0
 							if prevAng and curAng and dt >= 0.05 then
 								local dAng = curAng - prevAng
 								while dAng > math.pi do dAng -= math.pi * 2 end
@@ -8316,7 +8430,7 @@
 								omega = omega * 0.5
 							end
 							local curSpd = math.sqrt(vx * vx + vz * vz)
-							local avgSpd = prev.avgSpd and (prev.avgSpd * 0.75 + curSpd * 0.25) or curSpd
+							avgSpd = prev.avgSpd and (prev.avgSpd * 0.72 + curSpd * 0.28) or curSpd
 							_abPrevPos[key] = {pos = trackPos, t = nowClock, vx = vx, vz = vz, samples = samples, ang = curAng, omega = omega, avgSpd = avgSpd}
 						end
 						if samples < 3 then
@@ -8326,27 +8440,50 @@
 						if speed < 2.2 or speed > spdCap then
 							return nil
 						end
-						local step = math.min(speed * predSec, stepCap)
-						local px = trackPos.X +(vx / speed) * step
-						local pz = trackPos.Z +(vz / speed) * step
-						local fzFolderP = workspace:FindFirstChild("FlowerZones")
-						local fzPartP = u65 and fzFolderP and fzFolderP:FindFirstChild(u65) or nil
-						if fzPartP and fzPartP:IsA("BasePart") then
-							local fp = fzPartP.Position
-							local fs = fzPartP.Size
-							local hx = fs.X * 0.5 - 1.5
-							local hz = fs.Z * 0.5 - 1.5
-							if math.abs(trackPos.X - fp.X) <= hx + 2 and math.abs(trackPos.Z - fp.Z) <= hz + 2 then
-								px = math.clamp(px, fp.X - hx, fp.X + hx)
-								pz = math.clamp(pz, fp.Z - hz, fp.Z + hz)
+						local effSec = predSec + _abGetHalfRtt(nowClock)
+						local effSpd = math.min(spdCap, avgSpd > 0.5 and (speed * 0.72 + avgSpd * 0.28) or speed)
+						local step = math.min(effSpd * effSec, stepCap)
+						local dirX, dirZ = vx / speed, vz / speed
+						local px, pz
+						if math.abs(omega) > 0.35 then
+							local turnAng = math.clamp(omega * effSec * 0.5, -0.9, 0.9)
+							local cs, sn = math.cos(turnAng), math.sin(turnAng)
+							local cdx = dirX * cs - dirZ * sn
+							local cdz = dirX * sn + dirZ * cs
+							px = trackPos.X + cdx * step
+							pz = trackPos.Z + cdz * step
+						else
+							px = trackPos.X + dirX * step
+							pz = trackPos.Z + dirZ * step
+						end
+						if u65 then
+							if not _abFZCache or not _abFZCache.Parent then
+								_abFZCache = workspace:FindFirstChild("FlowerZones")
+								table.clear(_abZoneCache)
+							end
+							local fzPartP = _abZoneCache[u65]
+							if not fzPartP or not fzPartP.Parent then
+								fzPartP = _abFZCache and _abFZCache:FindFirstChild(u65) or nil
+								if fzPartP then _abZoneCache[u65] = fzPartP end
+							end
+							if fzPartP and fzPartP:IsA("BasePart") then
+								local fp = fzPartP.Position
+								local fs = fzPartP.Size
+								local hx = fs.X * 0.5 - 1.5
+								local hz = fs.Z * 0.5 - 1.5
+								if math.abs(trackPos.X - fp.X) <= hx + 2 and math.abs(trackPos.Z - fp.Z) <= hz + 2 then
+									px = math.clamp(px, fp.X - hx, fp.X + hx)
+									pz = math.clamp(pz, fp.Z - hz, fp.Z + hz)
+								end
 							end
 						end
-						local origin = Vector3.new(trackPos.X, drawY, trackPos.Z)
-						local predPos = Vector3.new(px, drawY, pz)
-						if (predPos - origin).Magnitude < 1.0 then
+						local dpx, dpz = px - trackPos.X, pz - trackPos.Z
+						if dpx * dpx + dpz * dpz < 1.0 then
 							return nil
 						end
+						local predPos = Vector3.new(px, drawY, pz)
 						if doDraw then
+							local origin = Vector3.new(trackPos.X, drawY, trackPos.Z)
 							_abDrawLine(origin, predPos, 0.22, edgeAlpha + 0.1, _abPredictColor)
 							_abDrawRing(predPos, rShow, edgeAlpha, fillAlpha, _abPredictColor, 6)
 						end
@@ -8441,6 +8578,7 @@
 						end
 						local mx, mz, vx, vz = m.x, m.z, m.vx, m.vz
 						local extraR = 0
+						local effSpd = (m.avgSpd and m.avgSpd > 1.0) and (m.spd * 0.72 + m.avgSpd * 0.28) or m.spd
 						if m.pattern == "ORBIT" and math.abs(m.omega) > 0.35 then
 							local ang = math.clamp(m.omega * t, - 1.6, 1.6)
 							local cs, sn = math.cos(ang), math.sin(ang)
@@ -8455,14 +8593,21 @@
 								local dirX, dirZ =(vx / m.spd) * 0.65 +(tx / td) * 0.35, (vz / m.spd) * 0.65 +(tz / td) * 0.35
 								local dn = math.sqrt(dirX * dirX + dirZ * dirZ)
 								if dn > 0.01 then
-									local step = math.min(m.spd * t, m.isLunge and 16 or 12)
+									local step = math.min(effSpd * t, m.isLunge and 16 or 12)
 									mx = mx +(dirX / dn) * step
 									mz = mz +(dirZ / dn) * step
 								end
 							end
 							extraR = m.isLunge and 2.5 or 1.2
+						elseif math.abs(m.omega or 0) > 0.6 then
+							local ang = math.clamp(m.omega * t * 0.5, -0.9, 0.9)
+							local cs, sn = math.cos(ang), math.sin(ang)
+							local step = math.min(effSpd * t, 12)
+							local dx0, dz0 = vx / m.spd, vz / m.spd
+							mx = mx +(dx0 * cs - dz0 * sn) * step
+							mz = mz +(dx0 * sn + dz0 * cs) * step
 						else
-							local step = math.min(m.spd * t, 12)
+							local step = math.min(effSpd * t, 12)
 							mx = mx +(vx / m.spd) * step
 							mz = mz +(vz / m.spd) * step
 						end

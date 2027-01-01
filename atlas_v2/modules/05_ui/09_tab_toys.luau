@@ -110,6 +110,54 @@ do
 							end
 						end
 					end
+					if rem == nil and rec.key == "Sticker Stack" and stats then
+						-- Live Sticker Stack buff duration is the real cooldown (scales with stacked stickers)
+						if t11 and t11.StatModifiers and t11.StatModifiers.GetModsBySource then
+							local okM, mods = pcall(u60, t11.StatModifiers.GetModsBySource, stats, "Sticker Stack")
+							if okM and type(mods) == "table" and mods[1] then
+								local m = mods[1]
+								local dur = tonumber(m.Dur) or 0
+								local stT = tonumber(m.Start) or 0
+								if dur > 0 and stT > 0 then
+									rem = math.max(0, dur - (nowSec - stT))
+								end
+							end
+						end
+						if rem == nil and t11 and t11.StickerStackMachine and t11.StickerStackMachine.IsAnimating then
+							local okA, isAnim = pcall(u60, t11.StickerStackMachine.IsAnimating)
+							if okA and isAnim then
+								rem = 15
+							end
+						end
+						if rem == nil and BuffTile and BuffTile.GetBuffTile then
+							local okBt, bt = pcall(u60, BuffTile.GetBuffTile, "Sticker Stack")
+							if okBt and bt and bt.Obj and bt.Obj.Parent then
+								local bg = bt.Obj:FindFirstChild("BG")
+								local bar = bg and bg:FindFirstChild("Bar")
+								if bar and bar.Size and bar.Size.Y.Scale > 0.005 then
+									rem = math.max(1, math.floor(bar.Size.Y.Scale * effCd))
+								end
+							end
+						end
+						if rem == nil then
+							local lastS = (stats.SystemTimes and tonumber(stats.SystemTimes.StickerStack))
+								or (stats.ToyTimes and (tonumber(stats.ToyTimes["Sticker Stack"]) or tonumber(stats.ToyTimes.StickerStack)))
+							if lastS and lastS > 0 then
+								rem = math.max(0, effCd - (nowSec - lastS))
+							else
+								rem = 0
+							end
+						end
+					elseif rem == nil and rec.key == "Sticker Printer" and stats then
+						local lastP = (stats.SystemTimes and (tonumber(stats.SystemTimes.StickerPrinter) or tonumber(stats.SystemTimes["Sticker Printer"])))
+							or (stats.ToyTimes and (tonumber(stats.ToyTimes["Sticker Printer"]) or tonumber(stats.ToyTimes.StickerPrinter)))
+						local pCd = (effCd and effCd > 0) and effCd or 3600
+						if lastP and lastP > 0 then
+							rem = math.max(0, pCd - (nowSec - lastP))
+						else
+							rem = 0
+						end
+					end
 					if rem == nil and stats then
 						if playCdSec and playCdSec > 0 then
 							local lastP = stats.ToyPlaytimes and tonumber(stats.ToyPlaytimes[rec.key])
@@ -148,10 +196,10 @@ do
 						pill.TextColor3 = Color3.fromRGB(150, 160, 180)
 					elseif rem <= 0 then
 						pill.Text = gbcAvail and ("✅ x" .. tostring(gbcAvail)) or "✅"
-						pill.TextColor3 = Color3.fromRGB(200, 200, 200)
+						pill.TextColor3 = Color3.fromRGB(130, 225, 155)
 					else
 						pill.Text = _fmtToyCd(rem)
-						pill.TextColor3 = Color3.fromRGB(200, 200, 200)
+						pill.TextColor3 = Color3.fromRGB(235, 200, 120)
 					end
 				end
 			end
@@ -1982,22 +2030,25 @@ do
 
 		local function _refreshHsLabel()
 			if not _hsStatLbl or not _hsStatLbl.Parent then return end
-			local cnt, sk = 0, 0
+			local cnt, sk, ign = 0, 0, 0
 			if _G._AtlasGatherHiddenStickers then
-				local list, skip = _G._AtlasGatherHiddenStickers(false)
+				local list, skip, ignored = _G._AtlasGatherHiddenStickers(true)
 				cnt = type(list) == "table" and #list or 0
 				sk = tonumber(skip) or 0
+				ign = tonumber(ignored) or 0
 			end
+			local parts = {}
+			if sk > 0 then table.insert(parts, string.format("%d Seeker", sk)) end
+			if ign > 0 then table.insert(parts, string.format("%d ignored", ign)) end
+			local extra = (#parts > 0) and (" • " .. table.concat(parts, " • ")) or ""
 			local hsSt = _G._AtlasHiddenStickerState
 			if hsSt and hsSt.running then
-				_hsStatLbl.Text = string.format("Hidden Stickers: collecting (%d left)", cnt)
+				_hsStatLbl.Text = string.format("Hidden Stickers: collecting (%d left)%s", cnt, extra)
 				_hsStatLbl.TextColor3 = Color3.fromRGB(245, 208, 120)
 			elseif cnt > 0 then
-				local extra = (sk > 0) and string.format(" • %d Seeker", sk) or ""
 				_hsStatLbl.Text = string.format("Hidden Stickers: %d ready%s", cnt, extra)
 				_hsStatLbl.TextColor3 = toys2.hiddenstickers and Color3.fromRGB(130, 210, 155) or Color3.fromRGB(215, 212, 224)
 			else
-				local extra = (sk > 0) and string.format(" (%d need Seeker)", sk) or ""
 				_hsStatLbl.Text = "Hidden Stickers: 0 ready" .. extra
 				_hsStatLbl.TextColor3 = Color3.fromRGB(155, 155, 170)
 			end
@@ -2468,17 +2519,30 @@ do
 		missLbl.Parent = reqRow
 		toys.itemcosts = reqLbl
 		toys.itemmissing = missLbl
+		local function _onProgLblChanged()
+			if Progression and Progression.Open and t5.RefreshFolder then
+				task.defer(function()
+					if Progression and Progression.Open and t5.RefreshFolder then
+						pcall(t5.RefreshFolder, Progression)
+					end
+				end)
+			end
+		end
+		reqLbl:GetPropertyChangedSignal("AbsoluteSize"):Connect(_onProgLblChanged)
+		missLbl:GetPropertyChangedSignal("AbsoluteSize"):Connect(_onProgLblChanged)
 	end
 	toys.progfolder = Progression
-	-- Move Blender directly underneath Progression in Toys left column
+	-- Move Blender and Equipment Goals directly underneath Progression in Toys left column
 	task.defer(function()
 		local bf = t8 and t8._blenderFolder
-		if not (bf and bf.Instance and Progression and Progression.Instance and Progression.Instance.Parent) then return end
+		local eq = t8 and t8._equipmentGoalsFolder
+		if not (Progression and Progression.Instance and Progression.Instance.Parent) then return end
 		local parentCol = Progression.Instance.Parent
-		bf.Instance.Parent = parentCol
+		if bf and bf.Instance then bf.Instance.Parent = parentCol end
+		if eq and eq.Instance then eq.Instance.Parent = parentCol end
 		local ordered = {}
 		for _, ch in ipairs(parentCol:GetChildren()) do
-			if ch:IsA("GuiObject") and ch ~= bf.Instance then
+			if ch:IsA("GuiObject") and ch ~= (bf and bf.Instance) and ch ~= (eq and eq.Instance) then
 				table.insert(ordered, ch)
 			end
 		end
@@ -2494,8 +2558,15 @@ do
 			end
 			seq += 10
 		end
-		bf.Instance.LayoutOrder = progOrder + 1
-		if t5.RefreshFolder then pcall(t5.RefreshFolder, bf) end
+		if bf and bf.Instance then
+			bf.Instance.LayoutOrder = progOrder + 1
+			if t5.RefreshFolder then pcall(t5.RefreshFolder, bf) end
+		end
+		if eq and eq.Instance then
+			eq.Instance.LayoutOrder = progOrder + 2
+			if t5.RefreshFolder then pcall(t5.RefreshFolder, eq) end
+		end
+		if t5.RefreshFolder then pcall(t5.RefreshFolder, Progression) end
 	end)
 end
 do
@@ -2868,9 +2939,41 @@ do
 			opts = opts or {}
 			local baseZ = body.ZIndex
 			local widthInset = tonumber(opts.widthInset) or 4
-			local ctx, rows = _readContext()
+			local ctx, rows, nextUpd = _readContext()
 			local totalH = 0
 			local padGap = 4
+
+			if ctx.gateOpen and nextUpd and nextUpd > 0 then
+				local hdr = instanceNew("Frame")
+				hdr.Name = "DapperRerollBar"
+				hdr.Size = UDim2.new(1, -widthInset, 0, 20)
+				hdr.BackgroundColor3 = Color3.fromRGB(28, 30, 34)
+				hdr.BorderSizePixel = 0
+				hdr.LayoutOrder = 0
+				hdr.ZIndex = baseZ + 1
+				hdr.Parent = body
+				local hc = instanceNew("UICorner") hc.CornerRadius = UDim.new(0, 4) hc.Parent = hdr
+				local hs = instanceNew("UIStroke")
+				hs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+				hs.Color = Color3.fromRGB(65, 67, 71)
+				hs.Transparency = 0.5
+				hs.Thickness = 1
+				hs.Parent = hdr
+				local rLbl = instanceNew("TextLabel")
+				rLbl.Name = "DapperRerollLbl"
+				rLbl.BackgroundTransparency = 1
+				rLbl.Size = UDim2.new(1, -12, 1, 0)
+				rLbl.Position = UDim2.fromOffset(6, 0)
+				rLbl.Font = Enum.Font.GothamMedium
+				rLbl.TextSize = 11
+				rLbl.TextXAlignment = Enum.TextXAlignment.Left
+				local rem = math.max(0, math.floor(nextUpd - os.time()))
+				rLbl.TextColor3 = rem <= 300 and Color3.fromRGB(245, 208, 120) or Color3.fromRGB(190, 202, 222)
+				rLbl.Text = rem > 0 and ("Reroll in: " .. _fmtClock(rem)) or "Reroll: due now"
+				rLbl.ZIndex = hdr.ZIndex + 1
+				rLbl.Parent = hdr
+				totalH += 20 + padGap
+			end
 
 			if not ctx.gateOpen then
 				local lk = instanceNew("TextLabel")
@@ -3139,6 +3242,8 @@ do
 		liveLay.Padding = UDim.new(0, 4)
 		liveLay.Parent = liveWrap
 		local lastInlineH = 0
+		local lastSig = nil
+		local cachedNextUpd = nil
 		local function _hasOpenDropdown()
 			if type(dapperBearShop.Dropdowns) ~= "table" then return false end
 			for dd in dapperBearShop.Dropdowns do
@@ -3146,15 +3251,47 @@ do
 			end
 			return false
 		end
-		local function _refreshInline()
+		local function _buildDapperSig(ctx, rows, nextUpd)
+			local parts = {
+				tostring(ctx.gateOpen),
+				tostring(nextUpd or 0),
+				tostring(ctx.allowedSlots or 0),
+				tostring(ctx.dbQuests or -1),
+			}
+			for _, r in ipairs(rows) do
+				parts[#parts + 1] = string.format("%s:%s:%s:%s:%s:%.2f",
+					tostring(r.slot), tostring(r.name), tostring(r.bought), tostring(r.canBuy), tostring(r.tagTxt or ""), tonumber(r.pot) or 0)
+			end
+			return table.concat(parts, "|")
+		end
+		local function _updateRerollLblOnly()
+			local bar = liveWrap:FindFirstChild("DapperRerollBar")
+			local rLbl = bar and bar:FindFirstChild("DapperRerollLbl")
+			if rLbl and cachedNextUpd and cachedNextUpd > 0 then
+				local rem = math.max(0, math.floor(cachedNextUpd - os.time()))
+				rLbl.TextColor3 = rem <= 300 and Color3.fromRGB(245, 208, 120) or Color3.fromRGB(190, 202, 222)
+				rLbl.Text = rem > 0 and ("Reroll in: " .. _fmtClock(rem)) or "Reroll: due now"
+				return true
+			end
+			return false
+		end
+		local function _refreshInline(force)
 			if not liveWrap.Parent then return end
+			local ctx, rows, nextUpd = _readContext()
+			cachedNextUpd = nextUpd
+			local sig = _buildDapperSig(ctx, rows, nextUpd)
+			if not force and sig == lastSig then
+				_updateRerollLblOnly()
+				return
+			end
+			lastSig = sig
 			for _, ch in ipairs(liveWrap:GetChildren()) do
 				if not ch:IsA("UIListLayout") then ch:Destroy() end
 			end
 			local newH = _renderShop(liveWrap, {
 				widthInset = 0,
 				showAutoBuy = false,
-				onCheck = function() task.delay(0.25, _refreshInline) end,
+				onCheck = function() task.delay(0.25, function() _refreshInline(true) end) end,
 			})
 			liveWrap.Size = UDim2.new(1, -10, 0, newH)
 			local hChanged = math.abs(newH - lastInlineH) >= 2
@@ -3164,9 +3301,10 @@ do
 			end
 		end
 		t5._dapper.refreshInline = _refreshInline
-		_refreshInline()
+		_refreshInline(true)
 		local wasOpen = dapperBearShop.Open == true
 		local accT = 0
+		local cdAccT = 0
 		t10:Add("dapperInlineRefresh", RunService.Heartbeat:Connect(function(dt)
 			if not _AtlasCore.Active or not (liveWrap.Parent and ScreenGui and ScreenGui.Parent) then
 				t10:Cancel("dapperInlineRefresh")
@@ -3176,15 +3314,21 @@ do
 			if isOpen and not wasOpen then
 				wasOpen = true
 				accT = 0
-				pcall(_refreshInline)
+				cdAccT = 0
+				pcall(_refreshInline, false)
 				return
 			end
 			wasOpen = isOpen
 			if not isOpen then return end
+			cdAccT += dt
+			if cdAccT >= 1.0 then
+				cdAccT = 0
+				_updateRerollLblOnly()
+			end
 			accT += dt
-			if accT >= 1.5 then
+			if accT >= 3.0 then
 				accT = 0
-				pcall(_refreshInline)
+				pcall(_refreshInline, false)
 			end
 		end))
 	end
@@ -3647,10 +3791,11 @@ do
 		_G.AtlasSSAUpgrade.registerBeesmasToggle(toys.ssabeesmas)
 	end
 	amulet.requireIC_RW = false
-	toys.ssaRefreshBalloon = v3818("Refresh Balloon Blessing (<=10m)", autoStarAmulet, function()
+	toys.ssaRefreshBalloon = v3818("Refresh Balloon Blessing (<=10m)", autoStarAmulet, function(on)
+		amulet.stickerRefreshBalloon = (on == true)
 		if _G.AtlasSavePreset then _G.AtlasSavePreset() end
 	end, amulet, "ssaRefreshBalloon", {
-		Tooltip = "Matches Stump Snail behavior: pauses SSA rolling to refresh\nBalloon Blessing when <=10m remain and Buoyant Bee is in hive."
+		Tooltip = "Matches Stump Snail behavior: pauses SSA / Star Sticker rolling to refresh\nBalloon Blessing when <=10m remain and Buoyant Bee is in hive."
 	})
 	v3823("Configure Amulet", "Star Amulet", autoStarAmulet, amulet, "star")
 	toys.availablerolls = _shcRolls
@@ -3915,6 +4060,7 @@ do
 		end
 
 		local _updateStickerUI
+		local _syncBudgetSlider
 		_roller.shouldYield = function()
 			if not (amulet.stickerYieldTasks == true) then
 				return nil
@@ -4021,7 +4167,7 @@ do
 			end
 			if overrideBudgetLabel and _budgetMap[overrideBudgetLabel] then
 				amulet.stickerBudget = overrideBudgetLabel
-				if toys.starstickerbudget then pcall(t5.SetDropdown, toys.starstickerbudget, overrideBudgetLabel) end
+				if _syncBudgetSlider then pcall(_syncBudgetSlider, overrideBudgetLabel) end
 				if _G.AtlasSavePreset then _G.AtlasSavePreset() end
 			end
 			local bLbl = amulet.stickerBudget or "10T"
@@ -4188,27 +4334,46 @@ do
 		end
 		_rebuildStickerTable()
 
-		-- Compact same-row: Spend Budget dropdown + Start/Stop button (Atlas 1.3 style)
-		local _budgetRow = instanceNew("Frame")
-		_budgetRow.Size = UDim2.new(1, -4, 0, 24)
-		_budgetRow.BackgroundTransparency = 1
-		_budgetRow.Parent = autoStarAmulet.Box
-		local _budgetWrap = {Box = _budgetRow, Open = false}
-		toys.starstickerbudget = v3820("Spend Budget", _budgetWrap, _budgetOrder, nil, function(val)
-			local bLbl = val or amulet.stickerBudget or "10T"
+		-- Smooth full-width Spend Budget slider + Start/Stop button row underneath
+		local _budgetIdxState = { idx = 7 }
+		local function _budgetLabelToIdx(lbl)
+			for i_, nm in ipairs(_budgetOrder) do
+				if nm == lbl then return i_ end
+			end
+			return 7
+		end
+		_budgetIdxState.idx = _budgetLabelToIdx(amulet.stickerBudget or "10T")
+		toys.starstickerbudget = v3821("Spend Budget", autoStarAmulet, function(val)
+			local i_ = math.clamp(math.floor((tonumber(val) or 1) + 0.5), 1, #_budgetOrder)
+			local bLbl = _budgetOrder[i_] or "10T"
+			amulet.stickerBudget = bLbl
 			_roller.budgetLabel = bLbl
 			_roller.budget = _budgetMap[bLbl] or 1e13
 			if _updateStickerUI then pcall(_updateStickerUI) end
-			if _G.AtlasSavePreset then _G.AtlasSavePreset() end
-		end, amulet, "stickerBudget")
-		if toys.starstickerbudget and toys.starstickerbudget.Instance then
-			toys.starstickerbudget.Instance.Position = UDim2.fromOffset(0, 0)
-			toys.starstickerbudget.Instance.Size = UDim2.new(0.56, -3, 1, 0)
+		end, 1, #_budgetOrder, _budgetIdxState, "idx", {
+			Left = true,
+			Scale = true,
+			Res = 1,
+			Format = function(v)
+				local i_ = math.clamp(math.floor((tonumber(v) or 1) + 0.5), 1, #_budgetOrder)
+				return _budgetOrder[i_] or "10T"
+			end
+		})
+		_syncBudgetSlider = function(lbl)
+			local i_ = _budgetLabelToIdx(lbl or amulet.stickerBudget or "10T")
+			_budgetIdxState.idx = i_
+			if toys.starstickerbudget then
+				pcall(t5.SetSlider, toys.starstickerbudget, i_, true)
+			end
 		end
+		local _spendBtnRow = instanceNew("Frame")
+		_spendBtnRow.Size = UDim2.new(1, -4, 0, 26)
+		_spendBtnRow.BackgroundTransparency = 1
+		_spendBtnRow.Parent = autoStarAmulet.Box
 		local _spendBtnInst = instanceNew("TextButton")
 		_spendBtnInst.Name = "AtlasStickerStartBtn"
-		_spendBtnInst.Position = UDim2.new(0.56, 3, 0, 0)
-		_spendBtnInst.Size = UDim2.new(0.44, -3, 1, 0)
+		_spendBtnInst.Position = UDim2.fromOffset(0, 0)
+		_spendBtnInst.Size = UDim2.new(1, 0, 1, 0)
 		_spendBtnInst.BackgroundColor3 = Color3.fromRGB(41, 74, 122)
 		_spendBtnInst.BorderSizePixel = 0
 		_spendBtnInst.Font = Enum.Font.GothamBold
@@ -4216,7 +4381,7 @@ do
 		_spendBtnInst.TextColor3 = Color3.fromRGB(237, 237, 237)
 		_spendBtnInst.Text = "Start"
 		_spendBtnInst.AutoButtonColor = true
-		_spendBtnInst.Parent = _budgetRow
+		_spendBtnInst.Parent = _spendBtnRow
 		local _sbc = instanceNew("UICorner") _sbc.CornerRadius = UDim.new(0, 4) _sbc.Parent = _spendBtnInst
 		local _sbs = instanceNew("UIStroke") _sbs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border _sbs.Color = Color3.fromRGB(65, 67, 71) _sbs.Transparency = 0.25 _sbs.Thickness = 1 _sbs.Parent = _spendBtnInst
 		_spendBtnInst.MouseButton1Click:Connect(function()
@@ -4248,11 +4413,6 @@ do
 		})
 		t5.ToggleSwitch(toys.starstickerabove, amulet.stickerAboveFarm ~= false, true)
 
-		toys.starstickerRefreshBalloon = v3818("Refresh Balloon Blessing (<=10m)", autoStarAmulet, function()
-			if _G.AtlasSavePreset then _G.AtlasSavePreset() end
-		end, amulet, "stickerRefreshBalloon", {
-			Tooltip = "Matches Stump Snail behavior: pauses Star Sticker rolling to refresh\nBalloon Blessing when <=10m remain and Buoyant Bee is in hive."
-		})
 		toys.starstickeryield = v3818("Yield to Bosses / Meteor", autoStarAmulet, function()
 			if _G.AtlasSavePreset then _G.AtlasSavePreset() end
 		end, amulet, "stickerYieldTasks", {
@@ -4294,7 +4454,7 @@ do
 		end
 		_roller.syncUI = _updateStickerUI
 		_G.AtlasSyncStarStickerUI = function()
-			if toys.starstickerbudget then pcall(t5.SetDropdown, toys.starstickerbudget, amulet.stickerBudget or "10T") end
+			if _syncBudgetSlider then pcall(_syncBudgetSlider, amulet.stickerBudget or "10T") end
 			if toys.starstickerabove then pcall(t5.ToggleSwitch, toys.starstickerabove, amulet.stickerAboveFarm ~= false, true) end
 			if toys.starstickeryield then pcall(t5.ToggleSwitch, toys.starstickeryield, amulet.stickerYieldTasks == true, true) end
 			if _G.AtlasApplyStarStickerPriority then pcall(_G.AtlasApplyStarStickerPriority) end
