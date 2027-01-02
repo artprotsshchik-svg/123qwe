@@ -468,8 +468,53 @@
 				t1:Cancel("progression", t12.toys.prog, t1.task1, "cancelled", true)
 			end
 			local _calcMissingProgText
-			_G._AtlasRefreshProgReqs = function()
-				nextwake = nil
+			local _progPlanterAliases = {
+				["Plastic Planter"] = "PlasticPlanter",
+				["Candy Planter"] = "CandyPlanter",
+				["Tacky Planter"] = "TackyPlanter",
+				["Pesticide Planter"] = "PesticidePlanter",
+				["Blue Clay Planter"] = "Blue ClayPlanter",
+				["Red Clay Planter"] = "Red ClayPlanter",
+				["Heat-Treated Planter"] = "Heat-TreatedPlanter",
+				["Hydroponic Planter"] = "HydroponicPlanter",
+				["Petal Planter"] = "PetalPlanter",
+				["Planter Of Plenty"] = "PlentyPlanter",
+				["Planter of Plenty"] = "PlentyPlanter",
+			}
+			local function _resolveProgPkg(itemName)
+				if type(itemName) ~= "string" or itemName == "" then return nil end
+				local alias = _progPlanterAliases[itemName]
+				local norm = alias or itemName
+				local noSpace = norm:gsub("[%s]", "")
+				if t21 and type(t21.items) == "table" then
+					for grp, arr in pairs(t21.items) do
+						if type(arr) == "table" then
+							for _, entry in ipairs(arr) do
+								if entry == itemName or entry == norm or entry == noSpace then
+									local cat
+									if grp == "tools" then cat = "Collector"
+									elseif grp == "sprinklers" then cat = "Sprinkler"
+									elseif grp == "gliders" then cat = "Parachute"
+									elseif grp == "planters" then cat = "Eggs"
+									else cat = "Accessory" end
+									local pkg = {Type = entry, Category = cat}
+									if grp == "planters" then pkg.Amount = 1 end
+									return pkg
+								end
+							end
+						end
+					end
+				end
+				if alias then
+					return {Type = alias, Category = "Eggs", Amount = 1}
+				end
+				return nil
+			end
+			local _lastProgReqsSig = nil
+			_G._AtlasRefreshProgReqs = function(forceWake)
+				if forceWake then
+					nextwake = nil
+				end
 				local okR = pcall(function()
 					local toysUI = t8 and t8.toys
 					if not (toysUI and toysUI.nextitem and toysUI.itemcosts) then return end
@@ -486,72 +531,65 @@
 						end
 					end
 					if not firstName then
-						_G._AtlasLastProgCost = nil
-						toysUI.nextitem.Text = "Next item: ?"
-						toysUI.itemcosts.Text = "Requirements: ?"
-						if toysUI.itemmissing then toysUI.itemmissing.Text = "Missing: ?" end
-						if _G._AtlasRefreshProgSubTree then pcall(_G._AtlasRefreshProgSubTree) end
-						if toysUI.progfolder and t5.RefreshFolder then t5.RefreshFolder(toysUI.progfolder) end
+						if _lastProgReqsSig ~= "__none__" then
+							_lastProgReqsSig = "__none__"
+							_G._AtlasLastProgCost = nil
+							toysUI.nextitem.Text = "Next item: ?"
+							toysUI.itemcosts.Text = "Requirements: ?"
+							if toysUI.itemmissing then toysUI.itemmissing.Text = "Missing: ?" end
+							if _G._AtlasRefreshProgSubTree then pcall(_G._AtlasRefreshProgSubTree) end
+							if toysUI.progfolder and t5.RefreshFolder then t5.RefreshFolder(toysUI.progfolder) end
+						end
 						return
 					end
-					local catMap = {
-						["Petal Wand"] = {"Collector", "PetalWand"},
-						["Dark Scythe"] = {"Collector", "DarkScythe"},
-						["Tide Popper"] = {"Collector", "TidePopper"},
-						["Gummyballer"] = {"Collector", "Gummyballer"},
-						["Porcelain Dipper"] = {"Collector", "PorcelainDipper"},
-						["Spark Staff"] = {"Collector", "SparkStaff"},
-						["Petal Belt"] = {"Belt", "PetalBelt"},
-						["Coconut Belt"] = {"Belt", "CoconutBelt"},
-						["Honeycomb Belt"] = {"Belt", "HoneycombBelt"},
-						["Coconut Canister"] = {"Canister", "CoconutCanister"},
-						["Porcelain Port-O-Hive"] = {"Canister", "PorcelainPortOHive"},
-						["Gummy Mask"] = {"Hat", "GummyMask"},
-						["Demon Mask"] = {"Hat", "DemonMask"},
-						["Diamond Mask"] = {"Hat", "DiamondMask"},
-						["Honey Mask"] = {"Hat", "HoneyMask"},
-						["Bubble Mask"] = {"Hat", "BubbleMask"},
-						["Fire Mask"] = {"Hat", "FireMask"},
-						["Gummy Boots"] = {"Boots", "GummyBoots"},
-						["Coconut Clogs"] = {"Boots", "CoconutClogs"},
-						["Beekeeper's Boots"] = {"Boots", "BeekeepersBoots"},
-						["Crimson Guard"] = {"LeftGuard", "CrimsonGuard"},
-						["Cobalt Guard"] = {"RightGuard", "CobaltGuard"},
-						["Riley Guard"] = {"RightGuard", "RileyGuard"},
-						["Bucko Guard"] = {"LeftGuard", "BuckoGuard"},
-						["Heat-Treated Planter"] = {"Planter", "HeatTreatedPlanter"},
-						["Hydroponic Planter"] = {"Planter", "HydroponicPlanter"},
-						["Petal Planter"] = {"Planter", "PetalPlanter"},
-						["Planter Of Plenty"] = {"Planter", "PlanterOfPlenty"},
-					}
-					local spec = catMap[firstName]
-					if not spec then
+					local pkg = _resolveProgPkg(firstName)
+					local cost = nil
+					if pkg then
+						local okC, c = pcall(u60, t11.ItemPackages.GetCost, pkg, st)
+						if okC and type(c) == "table" then
+							cost = c
+						end
+					end
+					if not cost then
 						local cleanNm = firstName:gsub("[%s'%-]", "")
-						for _, cat in ipairs({"Collector", "Canister", "Belt", "Hat", "Boots", "LeftGuard", "RightGuard", "Planter", "Sprinkler"}) do
-							local okC, c = pcall(u60, t11.ItemPackages.GetCost, {Type = cleanNm, Category = cat, Amount = (cat == "Planter" and 1 or nil)}, st)
-							if okC and type(c) == "table" and (c.Category or c[1]) then
-								spec = {cat, cleanNm}
+						for _, cat in ipairs({"Collector", "Accessory", "Sprinkler", "Parachute", "Eggs"}) do
+							local cand = {Type = (cat == "Eggs" and (_progPlanterAliases[firstName] or cleanNm) or firstName), Category = cat, Amount = (cat == "Eggs" and 1 or nil)}
+							local okC, c = pcall(u60, t11.ItemPackages.GetCost, cand, st)
+							if okC and type(c) == "table" and ((c.Category and c.Amount) or (type(c[1]) == "table" and c[1].Category)) then
+								pkg = cand
+								cost = c
 								break
 							end
 						end
 					end
-					if not spec then
-						_G._AtlasLastProgCost = nil
-						toysUI.nextitem.Text = "Next item: " .. tostring(firstName)
-						toysUI.itemcosts.Text = "Requirements: ?"
-						if toysUI.itemmissing then toysUI.itemmissing.Text = "Missing: ?" end
-						if _G._AtlasRefreshProgSubTree then pcall(_G._AtlasRefreshProgSubTree) end
-						if toysUI.progfolder and t5.RefreshFolder then t5.RefreshFolder(toysUI.progfolder) end
+					local rawList = (type(cost) == "table" and not cost[1] and cost.Category and {cost}) or (type(cost) == "table" and cost) or {}
+					local listCost = {}
+					for _, cv in ipairs(rawList) do
+						if type(cv) == "table" and cv.Category ~= nil and (tonumber(cv.Amount) or 0) > 0 then
+							table.insert(listCost, cv)
+						end
+					end
+					if #listCost == 0 then
+						-- Keep existing valid data if a transient lookup returns empty for the same item
+						if _G._AtlasLastProgCost and _G._AtlasLastProgCost.itemName == firstName and type(_G._AtlasLastProgCost.list) == "table" and #_G._AtlasLastProgCost.list > 0 then
+							return
+						end
+						local sigEmpty = firstName .. "|__empty__"
+						if _lastProgReqsSig ~= sigEmpty then
+							_lastProgReqsSig = sigEmpty
+							_G._AtlasLastProgCost = nil
+							toysUI.nextitem.Text = "Next item: " .. tostring(firstName)
+							toysUI.itemcosts.Text = "Requirements: ?"
+							if toysUI.itemmissing then toysUI.itemmissing.Text = "Missing: ?" end
+							if _G._AtlasRefreshProgSubTree then pcall(_G._AtlasRefreshProgSubTree) end
+							if toysUI.progfolder and t5.RefreshFolder then t5.RefreshFolder(toysUI.progfolder) end
+						end
 						return
 					end
-					local pkg = {Type = spec[2], Category = spec[1]}
-					if spec[1] == "Planter" then pkg.Amount = 1 end
-					local cost = u60(t11.ItemPackages.GetCost, pkg, st)
 					local honey = (LocalPlayer and LocalPlayer:FindFirstChild("CoreStats") and LocalPlayer.CoreStats:FindFirstChild("Honey") and LocalPlayer.CoreStats.Honey.Value) or 0
 					local eggs = (st and st.Eggs) or {}
 					local bMap = _G._AtlasGetBlenderItemTotals and _G._AtlasGetBlenderItemTotals(st) or nil
 					local reqLines, missLines = {}, {}
-					local listCost = (type(cost) == "table" and not cost[1] and {cost}) or (type(cost) == "table" and cost) or {}
 					_G._AtlasLastProgCost = {itemName = firstName, list = listCost, stats = st}
 					for _, cv in ipairs(listCost) do
 						local need = tonumber(cv.Amount) or 0
@@ -593,13 +631,20 @@
 							end
 						end
 					end
-					toysUI.nextitem.Text = "Next item: " .. tostring(firstName)
-					toysUI.itemcosts.Text = "Requirements:\n" .. (#reqLines > 0 and table.concat(reqLines, "\n") or "?")
-					if toysUI.itemmissing then
-						toysUI.itemmissing.Text = "Missing:\n" .. (#missLines > 0 and table.concat(missLines, "\n") or "?")
+					local nextTxt = "Next item: " .. tostring(firstName)
+					local reqTxt = "Requirements:\n" .. table.concat(reqLines, "\n")
+					local missTxt = "Missing:\n" .. table.concat(missLines, "\n")
+					local newSig = nextTxt .. "\n||" .. reqTxt .. "\n||" .. missTxt
+					if newSig ~= _lastProgReqsSig then
+						_lastProgReqsSig = newSig
+						toysUI.nextitem.Text = nextTxt
+						toysUI.itemcosts.Text = reqTxt
+						if toysUI.itemmissing then
+							toysUI.itemmissing.Text = missTxt
+						end
+						if _G._AtlasRefreshProgSubTree then pcall(_G._AtlasRefreshProgSubTree) end
+						if toysUI.progfolder and t5.RefreshFolder then t5.RefreshFolder(toysUI.progfolder) end
 					end
-					if _G._AtlasRefreshProgSubTree then pcall(_G._AtlasRefreshProgSubTree) end
-					if toysUI.progfolder and t5.RefreshFolder then t5.RefreshFolder(toysUI.progfolder) end
 				end)
 				return okR
 			end
@@ -1042,6 +1087,9 @@
 												break
 											elseif not p394[v2618] then
 												nextItem = v
+												if type(v2649) == "table" then
+													_G._AtlasLastProgCost = {itemName = v, list = (not v2649[1] and v2649.Category and {v2649}) or v2649, stats = p392}
+												end
 												exitTo3 = 3
 												break
 											end
@@ -1064,18 +1112,28 @@
 							end
 							table.insert(v2657, t165)
 						elseif exitTo3 == 3 then
-							if t8.toys.nextitem.Text == "Next item: ?" then
-								t8.toys.nextitem.Text = "Next item: " .. nextItem
-								t8.toys.itemcosts.Text = "Requirements:\n" .. table.concat(t166 or {}, "\n")
-								if t8.toys.itemmissing then
-									t8.toys.itemmissing.Text = "Missing:\n" .. table.concat(t166Miss or {}, "\n")
-								end
-								t5.RefreshFolder(t8.toys.progfolder)
-								task.delay(0.08, function()
-									if t8 and t8.toys and t8.toys.progfolder and t8.toys.progfolder.Open and t5.RefreshFolder then
-										pcall(t5.RefreshFolder, t8.toys.progfolder)
+							if t8 and t8.toys and t8.toys.nextitem then
+								local nextTxt = "Next item: " .. tostring(nextItem)
+								local reqTxt = "Requirements:\n" .. table.concat(t166 or {}, "\n")
+								local missTxt = "Missing:\n" .. table.concat(t166Miss or {}, "\n")
+								local newSig = nextTxt .. "\n||" .. reqTxt .. "\n||" .. missTxt
+								if newSig ~= _lastProgReqsSig then
+									_lastProgReqsSig = newSig
+									t8.toys.nextitem.Text = nextTxt
+									t8.toys.itemcosts.Text = reqTxt
+									if t8.toys.itemmissing then
+										t8.toys.itemmissing.Text = missTxt
 									end
-								end)
+									if _G._AtlasRefreshProgSubTree then pcall(_G._AtlasRefreshProgSubTree) end
+									if t8.toys.progfolder and t5.RefreshFolder then
+										t5.RefreshFolder(t8.toys.progfolder)
+										task.delay(0.08, function()
+											if t8 and t8.toys and t8.toys.progfolder and t8.toys.progfolder.Open and t5.RefreshFolder then
+												pcall(t5.RefreshFolder, t8.toys.progfolder)
+											end
+										end)
+									end
+								end
 							end
 							if p391.blocking then
 								return true
@@ -1089,9 +1147,6 @@
 					end
 					nextwake = nil
 					local v2658 = u60(ClientStatCache.Get)
-					t8.toys.nextitem.Text = "Next item: ?"
-					t8.toys.itemcosts.Text = "Requirements: ?"
-					if t8.toys.itemmissing then t8.toys.itemmissing.Text = "Missing: ?" end
 					local t167 = {}
 					local t168 = {}
 					local t169 = {}

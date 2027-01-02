@@ -253,7 +253,9 @@ do
 		local _gcTitle = nil
 		local function _gcPruneSpawnAlerts(nowTs)
 			for k, info in _spawnAlertsActive do
-				if info.expiresAt and nowTs >= info.expiresAt then
+				if info.inst and typeof(info.inst) == "Instance" and not info.inst.Parent then
+					_spawnAlertsActive[k] = nil
+				elseif not info.sticky and info.expiresAt and nowTs >= info.expiresAt then
 					_spawnAlertsActive[k] = nil
 				end
 			end
@@ -500,34 +502,45 @@ do
 			end)
 		end
 
-		_G._AtlasPushUnifiedAlert = function(kind, subtitle, fieldName, accentColor, ttlSec)
+		_G._AtlasPushUnifiedAlert = function(kind, subtitle, fieldName, accentColor, ttlSec, liveInst)
 			if not (t12 and t12.misc and t12.misc.spawnAlerts ~= false) then return end
 			local nowTs = os.clock()
 			_gcPruneSpawnAlerts(nowTs)
 			_spawnAlertSeq += 1
 			local fStr = tostring(fieldName or "Unknown Field")
 			local subStr = tostring(subtitle or kind or "Alert")
+			local effTtl = tonumber(ttlSec)
+			local isSticky = (effTtl ~= nil and effTtl <= 0)
+			local hasInst = (typeof(liveInst) == "Instance" and liveInst.Parent ~= nil)
 			local key = "sp:" .. tostring(kind or "alert") .. ":" .. fStr .. ":" .. tostring(_spawnAlertSeq)
-			-- Dedupe identical kind+field+subtitle if already active
+			-- Dedupe: match exact live instance when provided, otherwise match subtitle+field
 			for existingKey, existing in _spawnAlertsActive do
-				if existing.subtitle == subStr and existing.field == fStr then
+				if (hasInst and existing.inst == liveInst) or (not hasInst and existing.subtitle == subStr and existing.field == fStr) then
 					existing.seenAt = nowTs
-					existing.expiresAt = nowTs + (tonumber(ttlSec) or 25)
+					if isSticky then
+						existing.sticky = true
+						existing.expiresAt = nil
+					elseif not existing.sticky then
+						existing.expiresAt = nowTs + (effTtl or 25)
+					end
+					if hasInst then existing.inst = liveInst end
 					pcall(_gcSyncUI)
 					return
 				end
 			end
-			-- Keep list bounded to 10 transient alerts
-			local count = 0
+			-- Keep transient alerts bounded to 10 without ever evicting sticky (Epic+) alerts
+			local transCount = 0
 			local oldestKey, oldestTs = nil, math.huge
 			for ek, ev in _spawnAlertsActive do
-				count += 1
-				if (ev.seenAt or 0) < oldestTs then
-					oldestTs = ev.seenAt or 0
-					oldestKey = ek
+				if not ev.sticky then
+					transCount += 1
+					if (ev.seenAt or 0) < oldestTs then
+						oldestTs = ev.seenAt or 0
+						oldestKey = ek
+					end
 				end
 			end
-			if count >= 10 and oldestKey then
+			if not isSticky and transCount >= 10 and oldestKey then
 				_spawnAlertsActive[oldestKey] = nil
 			end
 			_spawnAlertsActive[key] = {
@@ -536,10 +549,26 @@ do
 				field = fStr,
 				color = accentColor or _GC_GOLD_COLOR,
 				seenAt = nowTs,
-				expiresAt = nowTs + (tonumber(ttlSec) or 25),
-				isLive = false,
+				expiresAt = isSticky and nil or (nowTs + (effTtl or 25)),
+				sticky = isSticky,
+				inst = hasInst and liveInst or nil,
+				isLive = isSticky,
 			}
 			pcall(_gcSyncUI)
+		end
+
+		_G._AtlasRemoveAlertByInst = function(inst)
+			if typeof(inst) ~= "Instance" then return end
+			local changed = false
+			for k, info in _spawnAlertsActive do
+				if info.inst == inst then
+					_spawnAlertsActive[k] = nil
+					changed = true
+				end
+			end
+			if changed then
+				pcall(_gcSyncUI)
+			end
 		end
 
 		_G._AtlasRefreshAlertUI = function(clearDismissed)

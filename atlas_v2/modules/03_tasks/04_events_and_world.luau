@@ -365,7 +365,10 @@
 					ignoreheight = true,
 					ignoreflower = true
 				}
-				while not ctx.cancelled and not (st and st.cancel) and t12.autofarm.meteors and not shouldYieldToHigherTask() and (os.clock()- showerStart < 180) do
+				local function _wantMeteors()
+					return (t12.autofarm and t12.autofarm.meteors) or (t12.autoquest and t12.autoquest.enabled and t30 and t30.tasks and t30.tasks.showers)
+				end
+				while not ctx.cancelled and not (st and st.cancel) and _wantMeteors() and not shouldYieldToHigherTask() and (os.clock()- showerStart < 180) do
 					if Humanoid.Health == 0 then
 						return true
 					end
@@ -385,7 +388,7 @@
 					local lastSeenInField = fieldPhaseStart
 					local sawInField = false
 					local yielded = false
-					while not ctx.cancelled and not (st and st.cancel) and t12.autofarm.meteors and (os.clock()- fieldPhaseStart < 90) do
+					while not ctx.cancelled and not (st and st.cancel) and _wantMeteors() and (os.clock()- fieldPhaseStart < 90) do
 						if not RunService.Heartbeat:Wait() or Humanoid.Health == 0 then
 							return true
 						end
@@ -457,6 +460,11 @@
 						end
 						if not hasHere then
 							if not onField then
+								local _nearDrop = target.pos and ((HumanoidRootPart.Position - target.pos).Magnitude <= 90)
+								if not _nearDrop or (loopNow - fieldPhaseStart) >= 6 then
+									break
+								end
+								sawInField = true
 								break
 							end
 							local nextPreview = mu.pickNextField(loopNow, currentField)
@@ -467,7 +475,7 @@
 							end
 						end
 					end
-					if yielded or ctx.cancelled or (st and st.cancel) or not t12.autofarm.meteors then
+					if yielded or ctx.cancelled or (st and st.cancel) or not _wantMeteors() then
 						break
 					end
 					-- Skip the loot phase if no confirmed meteor was actually seen in this field (prevents 0-sec Incoming -> Looting spam)
@@ -485,7 +493,7 @@
 					local backToSameField = false
 					local nextTarget = nil
 					t6.status(nil, "Meteor Shower: Looting", currentField)
-					while not ctx.cancelled and not (st and st.cancel) and t12.autofarm.meteors and (os.clock()- lootStart < 10) do
+					while not ctx.cancelled and not (st and st.cancel) and _wantMeteors() and (os.clock()- lootStart < 10) do
 						if not RunService.Heartbeat:Wait() or Humanoid.Health == 0 then
 							return true
 						end
@@ -517,7 +525,7 @@
 							local leadTime = nextTarget.soonestEnd - loopNow
 							local travelTime = mu.estimateTravelTime(nextTarget.pos)
 							local hasLootNow = mu.hasFieldLoot(currentField)
-							if leadTime <= travelTime or (not hasLootNow and (loopNow - lastLootHit >= 0.5)) then
+							if leadTime <= travelTime or (not hasLootNow and (loopNow - lastLootHit >= 1.2)) then
 								break
 							end
 						end
@@ -978,7 +986,7 @@
 						return false
 					end
 				end
-				if sfCfg and sfCfg.onlyAllowedFields ~= false and type(sfCfg.allowedFields) == "table" and next(sfCfg.allowedFields) ~= nil then
+				if sfCfg and sfCfg.onlyAllowedFields ~= false and type(sfCfg.allowedFields) == "table" then
 					if not fieldName or not sfCfg.allowedFields[fieldName] then
 						return false
 					end
@@ -1106,9 +1114,10 @@
 						if dt >= 0.03 and dt <= 1.2 then
 							local dp = pos - tr.lastPos
 							local rawVx, rawVy, rawVz = dp.X / dt, dp.Y / dt, dp.Z / dt
-							local alpha = 0.65
+							local alpha = math.clamp(1 - math.exp(-dt * 14), 0.25, 0.85)
 							if tr.vy then
-								ay = math.clamp((rawVy - tr.vy) / dt, -18, 6)
+								local rawAy = math.clamp((rawVy - tr.vy) / dt, -18, 6)
+								ay = tr.ay and (tr.ay * (1 - alpha * 0.6) + rawAy * (alpha * 0.6)) or rawAy
 							end
 							vx = tr.vx and (tr.vx * (1 - alpha) + rawVx * alpha) or rawVx
 							vy = tr.vy and (tr.vy * (1 - alpha) + rawVy * alpha) or rawVy
@@ -1119,9 +1128,16 @@
 					end
 					if vy < -0.4 or ay < -0.8 then
 						local fallDist = math.max(0, pos.Y - groundY)
-						-- Include gentle vertical acceleration if falling faster over time
-						local effVy = math.max(1.5, -vy + math.max(0, -ay) * 0.45)
-						local tLand = math.clamp(fallDist / effVy, 0.05, 8.5)
+						-- Exact kinematic time-to-ground: fallDist = v0*t + 0.5*aDown*t^2
+						local vDown = math.max(0, -vy)
+						local aDown = math.max(0, -ay)
+						local tLand
+						if aDown > 0.15 then
+							local disc = vDown * vDown + 2 * aDown * fallDist
+							tLand = math.clamp((math.sqrt(math.max(0, disc)) - vDown) / aDown, 0.05, 8.5)
+						else
+							tLand = math.clamp(fallDist / math.max(1.5, vDown), 0.05, 8.5)
+						end
 						local predX = pos.X + math.clamp(vx * tLand, -34, 34)
 						local predZ = pos.Z + math.clamp(vz * tLand, -34, 34)
 						local predPos = Vector3.new(predX, groundY, predZ)
@@ -1135,7 +1151,13 @@
 							and tr.predGroundY
 							or _raycastSnowGroundY(predX, math.max(pos.Y, baseGroundY + 14), predZ, baseGroundY)
 						landPos = Vector3.new(predX, groundY, predZ)
-						eta = math.clamp(math.max(0, pos.Y - groundY) / effVy, 0.05, 8.5)
+						local finalDist = math.max(0, pos.Y - groundY)
+						if aDown > 0.15 then
+							local discF = vDown * vDown + 2 * aDown * finalDist
+							eta = math.clamp((math.sqrt(math.max(0, discF)) - vDown) / aDown, 0.05, 8.5)
+						else
+							eta = math.clamp(finalDist / math.max(1.5, vDown), 0.05, 8.5)
+						end
 						tr = tr or {}
 						tr.predGroundY = groundY
 						tr.lastPredPos = Vector3.new(predX, 0, predZ)
@@ -1943,6 +1965,9 @@
 					t10:Add("sprouts2", Sprouts.ChildRemoved:Connect(function(T)
 						if T.Name == "Sprout" then
 							t18.sprout[T] = nil
+							if _G._AtlasRemoveAlertByInst then
+								pcall(_G._AtlasRemoveAlertByInst, T)
+							end
 						end
 					end))
 					t9:Add("sprouts", function()
@@ -2505,6 +2530,9 @@
 				end))
 				t10:Add("puffshrooms2", Puffshrooms.ChildRemoved:Connect(function(c)
 					t18.puffshroom[c] = nil
+					if _G._AtlasRemoveAlertByInst then
+						pcall(_G._AtlasRemoveAlertByInst, c)
+					end
 				end))
 				_G._AtlasRescanPuffAlerts = function()
 					if not (Puffshrooms and Puffshrooms.Parent) then return end
@@ -4250,27 +4278,58 @@
 											end
 										end
 										local _mainHealthy = _mainHrs >= 18
+										local _boostOthersFull = math.clamp(tonumber(nectar.boostothersfull) or 22, 16, 24)
+										local _boostTarget = nil
+										local _boostTargetHrs = math.huge
+										if #_scanList >= 2 then
+											for _, _it in ipairs(_scanList) do
+												if nectar[_it.name .. "boost"] == true then
+													local _itBoostLow = math.clamp(tonumber(nectar[_it.name .. "boostlow"]) or 2, 0.25, 16)
+													if _it.nectar < _itBoostLow then
+														local _otherCount = 0
+														local _otherFullCount = 0
+														for _, _oth in ipairs(_scanList) do
+															if _oth.name ~= _it.name then
+																_otherCount += 1
+																if _oth.nectar >= _boostOthersFull then
+																	_otherFullCount += 1
+																end
+															end
+														end
+														if _otherCount >= 1 and _otherFullCount == _otherCount and _it.nectar < _boostTargetHrs then
+															_boostTarget = _it.name
+															_boostTargetHrs = _it.nectar
+														end
+													end
+												end
+											end
+										end
 										for _, _it in ipairs(_scanList) do
 											local _isQuestNectar = _questNectarSet[_it.name] == true
+											local _isBoost3 = (_boostTarget ~= nil and _it.name == _boostTarget and not _isQuestNectar)
 											local _isMain = _mainFieldValid and _it.name == _mainNectar
 											local _effMin = _isMain and math.max(_it.minHrs, _mainTarget) or _it.minHrs
-											local _preferMain = _isMain and not _mainFieldBusy and not _isQuestNectar
+											local _preferMain = _isMain and not _mainFieldBusy and not _isQuestNectar and not (_boostTarget ~= nil and _it.name ~= _boostTarget)
 											local _pinMain = _preferMain and (_it.nectar < _mainTarget or not _anyOtherBelowMin)
 											local _isCrit = _mainFieldValid and _it.nectar < math.min(_it.minHrs, 4) and _it.nectar < _it.minHrs
 											local _eligible
 											local _tier
 											if _isQuestNectar then
 												_tier = -1
-											elseif _isCrit and (_mainHealthy or _isMain) then
+											elseif _isBoost3 then
 												_tier = 0
-											elseif _pinMain then
+											elseif _isCrit and (_mainHealthy or _isMain) then
 												_tier = 1
-											elseif _it.nectar < _effMin then
+											elseif _pinMain then
 												_tier = 2
-											else
+											elseif _it.nectar < _effMin then
 												_tier = 3
+											else
+												_tier = 4
 											end
-											if _isQuestNectar then
+											if _isBoost3 then
+												_eligible = _it.count < 3
+											elseif _isQuestNectar then
 												_eligible = _it.count < 2
 											elseif _isMain then
 												if not _mainFieldBusy then
@@ -4289,6 +4348,7 @@
 													effMin = _effMin,
 													preferMain = _preferMain,
 													pinMain = _pinMain,
+													boost3 = _isBoost3,
 													tier = _tier
 												}
 												table.insert(t163, _entry)
@@ -4298,7 +4358,7 @@
 											end
 										end
 										table.sort(t163, function(p378, p379)
-											if p378.tier == -1 or p379.tier == -1 then
+											if p378.tier == -1 or p379.tier == -1 or p378.boost3 or p379.boost3 then
 												if p378.tier ~= p379.tier then
 													return p378.tier < p379.tier
 												end
@@ -4349,42 +4409,48 @@
 											local v2516
 											local name_3 = v.name
 											local _candFields = v.preferMain and {_mainField} or t20[name_3]
-											local v2518, v2519, v2520 = ipairs(_candFields)
-											for _, v2 in v2518, v2519, v2520 do
-												if t13[v2] then
-													local v2523
-													local v2524, v2525, v2526 = ipairs(p377)
-													local v2527 = geniter(v2524, v2525, v2526)
-													while true do
-														local v2528 = table.pack(v2527())
-														if not v2528[1] then
-															break
+											local _allowDegPasses = (v.boost3 and not v.preferMain and not nectar.ignorefielddeg) and {false, true} or {false}
+											for _, _ignoreDegFallback in ipairs(_allowDegPasses) do
+												local v2518, v2519, v2520 = ipairs(_candFields)
+												for _, v2 in v2518, v2519, v2520 do
+													if t13[v2] then
+														local v2523
+														local v2524, v2525, v2526 = ipairs(p377)
+														local v2527 = geniter(v2524, v2525, v2526)
+														while true do
+															local v2528 = table.pack(v2527())
+															if not v2528[1] then
+																break
+															end
+															local v2529 = v2528[3]
+															if v2529.IsMine and v67(v2529.Pos) == v2 then
+																v2523 = true
+																break
+															end
 														end
-														local v2529 = v2528[3]
-														if v2529.IsMine and v67(v2529.Pos) == v2 then
-															v2523 = true
-															break
-														end
-													end
-													if not v2523 and (v.preferMain or nectar.ignorefielddeg or nectar[name_3 .. "lastfield"] ~= v2) and (not nectar.blacklistedfields or not nectar.blacklistedfields[v2]) then
-														local v2530, v2531, v2532 = pairs(t20.planters)
-														for k, v3 in v2530, v2531, v2532 do
-															local DisplayName = v3.DisplayName
-															if allowedplanters[DisplayName] and t162[k] and not v2310(p377, DisplayName) then
-																local v2536 = v3.NectarTypes[name_3] or 0
-																local v2537 = v3.GrowthFields[v2] or 0
-																if n69 < v2536 + v2537 then
-																	n69 = v2536 + v2537
-																	v2515 = DisplayName
-																	v2516 = v2
+														if not v2523 and (_ignoreDegFallback or v.preferMain or nectar.ignorefielddeg or nectar[name_3 .. "lastfield"] ~= v2) and (not nectar.blacklistedfields or not nectar.blacklistedfields[v2]) then
+															local v2530, v2531, v2532 = pairs(t20.planters)
+															for k, v3 in v2530, v2531, v2532 do
+																local DisplayName = v3.DisplayName
+																if allowedplanters[DisplayName] and t162[k] and not v2310(p377, DisplayName) then
+																	local v2536 = v3.NectarTypes[name_3] or 0
+																	local v2537 = v3.GrowthFields[v2] or 0
+																	if n69 < v2536 + v2537 then
+																		n69 = v2536 + v2537
+																		v2515 = DisplayName
+																		v2516 = v2
+																	end
 																end
 															end
 														end
 													end
 												end
+												if v2515 then
+													break
+												end
 											end
 											if v2515 then
-												local v2538 = v2306(p376, v2515, v2516, name_3)
+												local v2538 = v2306(p376, v2515, v2516, v.boost3 and (name_3 .. " 3x") or name_3)
 												if p376.cancelled then
 													exitTo2 = 1
 													break

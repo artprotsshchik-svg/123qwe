@@ -128,7 +128,8 @@
 								end
 							end
 							if name_3 and u27 and not (t18 and t18._stopped) and not _G._AtlasStopped then
-								v143(name_3)
+								local _pFarmCtx = (name_3 == "planterfield" and t18 and t18._planterFarmCtx) or nil
+								v143(name_3, _pFarmCtx)
 							end
 						elseif u27 and not (t18 and t18._stopped) and not _G._AtlasStopped and Humanoid.Health > 0 and not CameraTools.PlayerFrozen and (
 							(t12.snowflakes and t12.snowflakes.enabled and v1450.tasks.snowflakes)

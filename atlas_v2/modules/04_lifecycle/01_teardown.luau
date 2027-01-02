@@ -43,9 +43,15 @@
 							pcall(function() if v and v.Destroy then v:Destroy() end end)
 						end
 					end
+					if _G._AtlasReleaseBodyGyro then
+						pcall(_G._AtlasReleaseBodyGyro, true)
+					end
 					if u109 then
 						pcall(function() u109:Destroy() end)
 						u109 = nil
+					end
+					if Humanoid and Humanoid.Parent then
+						pcall(function() Humanoid.AutoRotate = true end)
 					end
 					_G.loading = nil
 					_G.AtlasStopTasks = nil

@@ -1663,23 +1663,31 @@
 						return "token"
 					end
 					local expMarginCfg = math.clamp(tonumber(afB.inspireExpiryMargin) or 0.50, 0.10, 1.50)
+					local _inspCommittedValid = false
+					local _inspRunning = (t1 and t1.task2 and t1.task2.name == "inspireext") == true
 					local function _considerInsp(pos, cKey, kind, dKey, tokLeft, isFading, hasExact)
 						if not _srcEnabled(kind) then return end
 						if not (root and hum and hum.Health > 0 and _inScope(pos)) then return end
+						local isPart = (kind == "token" or kind == "star" or kind == "beesmas")
 						local eta = _etaTo(pos)
-						if tokLeft ~= nil and tokLeft < (eta + 0.12) then return end
+						-- Only drop a token if its exact server timer says it's already gone
+						if hasExact and tokLeft ~= nil and tokLeft <= 0.05 then return end
 						local sr = math.clamp(tonumber(srcOrd[kind]) or _defaultInspSrcOrder[kind] or 5, 1, 5)
 						local slack = (tokLeft ~= nil) and (tokLeft - eta) or 3.0
 						if slack < inspUrgentSlack then inspUrgentSlack = slack; inspUrgentPos = pos end
 						local blinkUrg = (isFading == true and not hasExact and tokLeft ~= nil and slack <= (expMarginCfg + 0.35))
 						local urgent = blinkUrg or (tokLeft ~= nil and slack <= expMarginCfg)
-						local score = sr * 3.0 + eta * 0.4 - (urgent and 8.0 or 0)
-						local holdCommit = urgent and 0.55 or 0.35
-						if _commit.inspKey == cKey and (nowC - _commit.inspAt) <= holdCommit then
-							score -= 2.2
+						-- Clean ordering: expiring/blinking first, then source rank, then nearest
+						local score = (urgent and -100.0 or 0) + sr * 3.0 + eta
+						if _commit.inspKey == cKey then
+							_inspCommittedValid = true
+							-- Stay on the chosen live token until it's actually collected/gone
+							if _inspRunning then
+								score = -1000.0
+							end
 						end
 						if (not bestInsp) or score < bestInsp.score then
-							bestInsp = {pos = pos, part = (kind == "token" or kind == "star" or kind == "beesmas") and cKey or nil, key = cKey, kind = kind, dKey = dKey, eta = eta, tokLeft = tokLeft, isFading = isFading == true, hasExact = hasExact == true, blinkUrg = blinkUrg, srcRank = sr, score = score, urgent = urgent}
+							bestInsp = {pos = pos, part = isPart and cKey or nil, key = cKey, kind = kind, dKey = dKey, eta = eta, tokLeft = tokLeft, isFading = isFading == true, hasExact = hasExact == true, blinkUrg = blinkUrg, srcRank = sr, score = score, urgent = urgent}
 						end
 					end
 					if runInsp and root and hum and hum.Health > 0 then
@@ -1957,20 +1965,28 @@
 							trigInsp = (inspStacks > 0) and buffExp or true
 						end
 					end
+					if not _inspCommittedValid then
+						_commit.inspKey = nil
+						_commit.inspAt = 0
+					end
 					if trigInsp and bestInsp and t18 then
 						_applyInspirePriority(afB.inspirePriority)
-						_commit.inspKey = bestInsp.key; _commit.inspAt = nowC; _commit.inspScore = bestInsp.score
+						_commit.inspKey = bestInsp.key
+						_commit.inspAt = nowC
+						_commit.inspScore = bestInsp.score
 						t18.smartInspireTarget = bestInsp.pos
 						t18.smartInspirePart = bestInsp.part
+						t18.smartInspireKey = bestInsp.key
 						t18.smartInspireDupedKey = bestInsp.dKey
 						t18.smartInspireAt = nowC
 						t1.tasks.inspireext = true
-						if t1.task2 and t1.priority.inspireext and t1.priority.inspireext < t1.task2.priority then
+						if t1.task2 and t1.task2.name ~= "inspireext" and t1.priority.inspireext and t1.priority.inspireext < t1.task2.priority then
 							t1.context.cancelled2 = true
 						end
-					elseif t18 and (nowC - (t18.smartInspireAt or 0)) > 0.55 then
+					elseif t18 and not _inspRunning then
 						t18.smartInspireTarget = nil
 						t18.smartInspirePart = nil
+						t18.smartInspireKey = nil
 						t18.smartInspireDupedKey = nil
 						t1.tasks.inspireext = nil
 					end
@@ -2961,7 +2977,11 @@
 	farming.method = v3820("Face Method", faceSettings, {
 		"Shift Lock",
 		"BodyGyro"
-	}, nil, nil, face, "method")
+	}, nil, function(val)
+		if val ~= "BodyGyro" and _G._AtlasReleaseBodyGyro then
+			pcall(_G._AtlasReleaseBodyGyro, true)
+		end
+	end, face, "method")
 	farming.direction = v3820("Shift Lock Direction", faceSettings, {
 		"North",
 		"East",
@@ -4104,6 +4124,29 @@
 			return false
 		end
 
+		local function _isSnowflakeAllowedByCfg(part)
+			if t18 and t18._snowMachineActive then
+				return true
+			end
+			local sfCfg = t12 and t12.snowflakes
+			if not sfCfg or sfCfg.enabled ~= true then
+				return false
+			end
+			local fld = part and v67 and v67(part.Position) or nil
+			if sfCfg.onlyAllowedFields ~= false and type(sfCfg.allowedFields) == "table" then
+				if not fld or not sfCfg.allowedFields[fld] then
+					return false
+				end
+			end
+			if sfCfg.neighborFields ~= true then
+				local activeFld = (type(u65) == "string" and u65 ~= "") and u65 or nil
+				if activeFld and fld and fld ~= activeFld then
+					return false
+				end
+			end
+			return true
+		end
+
 		_G._AtlasClassifyLootToken = function(part)
 			if not (part and part.Parent and part:IsA("BasePart")) then return false, nil, nil end
 			local tex, aid = _extractTokenMedia(part)
@@ -4124,7 +4167,7 @@
 			end
 			local attrName = part:GetAttribute("Token") or part:GetAttribute("Item")
 			if _isSnowflakeToken(part, aid, attrName) then
-				if tespCfg.snowflakeTokens == false then return false, nil, "Snowflake" end
+				if tespCfg.snowflakeTokens == false or not _isSnowflakeAllowedByCfg(part) then return false, nil, "Snowflake" end
 				local cat = _resolveTokenCategory("snowflake", "Prefer")
 				return _isTokenChecked("snowflake") and (cat == "Special" or cat == "Prefer"), cat, "Snowflake"
 			end
@@ -5209,18 +5252,32 @@
 			if rec and rec.expired then return false end
 			if not myPos then return estRem > (0.14 + pingS * 1.0) end
 			local tp = part.Position
-			local dx, dz = tp.X - myPos.X, tp.Z - myPos.Z
+			local dx, dy, dz = tp.X - myPos.X, tp.Y - myPos.Y, tp.Z - myPos.Z
 			local hd = math.sqrt(dx * dx + dz * dz)
-			if hd <= 6.5 then return estRem > math.max(0.05, pingS * 0.6) end
+			if hd <= 6.5 and math.abs(dy) <= 6.0 then return estRem > math.max(0.05, pingS * 0.6) end
 			if estRem <= (0.10 + pingS * 0.85) then return false end
 			local ws = tonumber(walkSpeed) or (Humanoid and Humanoid.WalkSpeed) or 28
 			if ws < 12 then ws = 12 end
 			local effSpd = ws
-			if hd >= 32 and t12 and t12.vars and t12.vars.gliderspeed ~= false then
-				effSpd = math.max(ws, 52)
+			if hd >= 52 and dy <= 3.5 and t12 and t12.vars and t12.vars.gliderspeed ~= false then
+				local gSpd = math.clamp((t18 and t18._gliderSpeedEst) or math.max(ws * 1.35, 52), ws, math.max(ws, 130))
+				effSpd = ws * 0.35 + gSpd * 0.65
 			end
-			local margin = (extraMargin or 0.10) + pingS * 1.1
-			local travelTime = (hd / effSpd) + margin
+			local climbPen = dy > 2.5 and (dy / 18) or 0
+			local turnBias = 0
+			if HumanoidRootPart and hd > 4.0 then
+				local okMv, mv = pcall(function() return HumanoidRootPart.AssemblyLinearVelocity end)
+				if okMv and typeof(mv) == "Vector3" then
+					local hSpd = math.sqrt(mv.X * mv.X + mv.Z * mv.Z)
+					if hSpd > 8 then
+						local dot = (dx * mv.X + dz * mv.Z) / (hd * hSpd)
+						-- Slight penalty when reversing direction, small bonus when already moving toward token
+						turnBias = -math.clamp(dot, -1, 1) * 0.08
+					end
+				end
+			end
+			local margin = math.max(0.04, (extraMargin or 0.10) + pingS * 1.1 + turnBias)
+			local travelTime = (hd / effSpd) + climbPen + margin
 			if isFading or hasExact or (rec and (nowC - rec.seenAt) >= 0.5) then
 				return estRem >= travelTime
 			end
@@ -5456,7 +5513,7 @@
 			else
 				local attrName = part:GetAttribute("Token") or part:GetAttribute("Item")
 				if _isSnowflakeToken(part, aid, attrName) then
-					if tespCfg.snowflakeTokens ~= false and _isTokenChecked("snowflake") then
+					if tespCfg.snowflakeTokens ~= false and _isTokenChecked("snowflake") and _isSnowflakeAllowedByCfg(part) then
 						local cat = _resolveTokenCategory("snowflake", "Prefer")
 						local info = tokenCatalog["snowflake"]
 						res = {key = "snowflake", name = "Snowflake", icon = (info and info.icon ~= "") and info.icon or "rbxassetid://6087969886", cat = cat, tier = (cat == "Special" and 3) or (cat == "Prefer" and 2) or 1}

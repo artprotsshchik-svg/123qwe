@@ -1106,7 +1106,7 @@
 							if not (v <(Position2 - Position3).magnitude) then
 								continue
 							end
-							if (Position3 -(Position2 + v279 * math.clamp((Position3 - Position2):Dot(unit) / magnitude, 0, 1))).magnitude < v then
+							if magnitude > 0.0001 and (Position3 -(Position2 + v279 * math.clamp((Position3 - Position2):Dot(unit) / magnitude, 0, 1))).magnitude < v then
 								return true
 							end
 						end

@@ -2037,7 +2037,7 @@
 									if samples[j].Usable then
 										local jp = samples[j].Position
 										local d = _hDist(sp, jp)
-										local tail = bestT[j] + 0.15
+										local tail = bestT[j] + 0.06
 										if d / MAX_GLIDE_SPEED + OPEN_DELAY + CLOSE_DELAY + tail < best then
 											local fl = _solveFlight(phys, d, jp.Y - sp.Y)
 											if fl and fl.Time + tail < best then
@@ -2566,8 +2566,8 @@
 							_WaitWhile(function()
 								if not (hrp and hrp.Parent) then return false end
 								local v = hrp.AssemblyLinearVelocity
-								return (v.X * v.X + v.Z * v.Z) > 6.25
-							end, 0.28)
+								return (v.X * v.X + v.Z * v.Z) > 16
+							end, 0.06)
 							if not (hrp and hrp.Parent) or (hrp.Position - targetPos).Magnitude > 9 then
 								return false
 							end
@@ -2887,7 +2887,7 @@
 								return
 							end
 							-- Wait for a real stop so brief Move() gaps between Heartbeat/RenderStepped never kill momentum
-							if (nowT - _asZeroSince) < 0.10 then
+							if (nowT - _asZeroSince) < 0.18 then
 								return
 							end
 							if hSq <= 36 then
@@ -2902,11 +2902,11 @@
 							local vPar = vx * dx + vz * dz
 							local pX = vx - vPar * dx
 							local pZ = vz - vPar * dz
-							local newPar = vPar < 0 and (vPar * 0.50) or vPar
-							local nVx = newPar * dx + pX * 0.58
-							local nVz = newPar * dz + pZ * 0.58
+							local newPar = vPar < 0 and (vPar * 0.15) or vPar
+							local nVx = newPar * dx + pX * 0.25
+							local nVz = newPar * dz + pZ * 0.25
 							local dvx, dvz = nVx - vx, nVz - vz
-							if (dvx * dvx + dvz * dvz) > 4.0 then
+							if (dvx * dvx + dvz * dvz) > 2.25 then
 								hrp.AssemblyLinearVelocity = Vector3.new(nVx, vy, nVz)
 							end
 						end

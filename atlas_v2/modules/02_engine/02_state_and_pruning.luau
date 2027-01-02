@@ -5424,11 +5424,11 @@
 							elseif t18 and t18.puffshroom then
 								for _pk in t18.puffshroom do
 									_puffTotal += 1
-									if _puffTotal > 1 then break end
+									if _puffTotal > 5 then break end
 								end
 							end
-							-- If only 1 puffshroom exists, always show it; apply filters when > 1 exist
-							if _puffTotal > 1 then
+							-- If 5 or fewer puffshrooms exist, always show them; apply filters when > 5 exist
+							if _puffTotal > 5 then
 								local rf = m and m.alertPuffRarities
 								if type(rf) == "table" and next(rf) ~= nil then
 									if not rf[_puffRar] then
@@ -5485,7 +5485,12 @@
 							elseif kind == "Puffshroom" then
 								accent = (_puffRar and _puffRarColors[_puffRar]) or Color3.fromRGB(224, 132, 255)
 							end
-							pcall(_G._AtlasPushUnifiedAlert, tostring(kind), subPart, fldPart, accent, 25)
+							local _hasInstArg = (typeof(inst) == "Instance")
+							if _hasInstArg and not inst.Parent then
+								return
+							end
+							local _ttlSec = _hasInstArg and 0 or 25
+							pcall(_G._AtlasPushUnifiedAlert, tostring(kind), subPart, fldPart, accent, _ttlSec, _hasInstArg and inst or nil)
 						elseif u43 then
 							pcall(u43, tostring(kind), tostring(msg))
 						end
@@ -5592,6 +5597,9 @@
 					do
 						t10:Add("monsters", workspace.Monsters.ChildAdded:Connect(v755))
 						t10:Add("monsters2", workspace.Monsters.ChildRemoved:Connect(function(child)
+							if _G._AtlasRemoveAlertByInst then
+								pcall(_G._AtlasRemoveAlertByInst, child)
+							end
 							local Name = child.Name
 							local v767 = t60[Name]
 							if not v767 and string.find(Name, "Coconut Crab", 1, true) then
@@ -5778,7 +5786,7 @@
 						if child.Name ~= "WarningDisk" then return false end
 						if not (child.BrickColor and child.BrickColor.Name == "Royal purple") then return false end
 						if child:FindFirstChild("GuiAttach") then return false end
-						local sx = child.Size.X
+						local sx = math.max(child.Size.X, child.Size.Y, child.Size.Z)
 						if sx < 14 or sx > 36 then return false end
 						if (child.Transparency or 0) >= 0.99 then return false end
 						return true
@@ -5793,13 +5801,13 @@
 						if st.diskSeen then
 							local cnt = 0
 							for inst, ts in st.diskSeen do
-								if (nowTs - ts) > 12 then
+								if not inst or not inst.Parent or (nowTs - ts) > 12 then
 									st.diskSeen[inst] = nil
 								else
 									cnt += 1
 								end
 							end
-							if cnt >= 2 then
+							if cnt >= 1 then
 								return true
 							end
 						end
@@ -5889,11 +5897,17 @@
 						return soonest
 					end
 					local function meteorRegisterFX(payload)
-						if not t18 or typeof(payload) ~= "table" or typeof(payload.Pos) ~= "Vector3" then
+						if not t18 or typeof(payload) ~= "table" then
 							return
 						end
-						local pos = payload.Pos
+						local pos = payload.Pos or payload.EndPos or payload.TargetPos
+						if typeof(pos) ~= "Vector3" then
+							return
+						end
 						local field = v67(pos)
+						if not field and _G._AtlasFindSnowflakeFieldXZ then
+							field = _G._AtlasFindSnowflakeFieldXZ(pos, 10)
+						end
 						if not field then
 							return
 						end
@@ -6110,11 +6124,11 @@
 							agg.dist = dist
 							agg.estTravel = estTravel
 							agg.canReach = canReach
-							-- Skip far fields whose remaining meteor window will expire before we arrive
-							if (not canReach) and dist > 110 then
+							-- Skip far fields only when the meteor window is already essentially gone
+							if (not canReach) and dist > 180 and remTime < 1.2 then
 								continue
 							end
-							if remTime < 1.5 and dist > 45 then
+							if remTime < 0.25 and dist > 90 then
 								continue
 							end
 							local better = false
@@ -6518,41 +6532,47 @@
 									local _sStart = tonumber(p165.StartTime)
 									local _sEndArg = tonumber(p165.EndTime)
 									local _serverEnd = nil
+									local _maxSaneDur = math.max(rawDur + 1.0, 6.0)
 									local _okSrv, _srvNow = pcall(function() return workspace:GetServerTimeNow() end)
 									if _okSrv and type(_srvNow) == "number" then
 										if _sEndArg and _sEndArg > 1e6 then
-											_serverEnd = _sEndArg
-											sDur = _sEndArg - _srvNow
+											local _cand = _sEndArg - _srvNow
+											if _cand >= 0.25 and _cand <= _maxSaneDur then
+												_serverEnd = _sEndArg
+												sDur = _cand
+											end
 										elseif _sStart and _sStart > 1e6 then
-											_serverEnd = _sStart + rawDur
-											sDur = _serverEnd - _srvNow
-										end
-									end
-									if sDur > 0.06 then
-										sDur = math.clamp(sDur, 0.06, 6.0)
-										local _dupStar = false
-										for _ek, _ev in t18.shower do
-											if typeof(_ek) == "Vector3" and type(_ev) == "table" then
-												local _dxS, _dzS = _ek.X - p165.Pos.X, _ek.Z - p165.Pos.Z
-												if (_dxS * _dxS + _dzS * _dzS) < 2.25 and math.abs((_ev.End or 0) - (sNow + sDur)) < 0.25 then
-													_dupStar = true
-													break
-												end
+											local _candEnd = _sStart + rawDur
+											local _cand = _candEnd - _srvNow
+											if _cand >= 0.25 and _cand <= _maxSaneDur then
+												_serverEnd = _candEnd
+												sDur = _cand
 											end
 										end
-										if not _dupStar then
-											local _rawSR = tonumber(p165.Radius or p165.StarRadius)
-											local sRad = (_rawSR and _rawSR > 2 and _rawSR <= 20) and _rawSR or nil
-											local sField = v67 and v67(p165.Pos) or nil
-											t18.shower[p165.Pos] = {
-												Start = sNow,
-												End = sNow + sDur,
-												ServerEnd = _serverEnd,
-												Radius = sRad,
-												Field = sField,
-												Kind = (p164 == "BeesmasLightsFallingStar") and "beesmas" or "star"
-											}
+									end
+									sDur = math.clamp(sDur, 0.15, 6.0)
+									local _dupStar = false
+									for _ek, _ev in t18.shower do
+										if typeof(_ek) == "Vector3" and type(_ev) == "table" then
+											local _dxS, _dzS = _ek.X - p165.Pos.X, _ek.Z - p165.Pos.Z
+											if (_dxS * _dxS + _dzS * _dzS) < 2.25 and math.abs((_ev.End or 0) - (sNow + sDur)) < 0.25 then
+												_dupStar = true
+												break
+											end
 										end
+									end
+									if not _dupStar then
+										local _rawSR = tonumber(p165.Radius or p165.StarRadius)
+										local sRad = (_rawSR and _rawSR > 2 and _rawSR <= 20) and _rawSR or nil
+										local sField = v67 and v67(p165.Pos) or nil
+										t18.shower[p165.Pos] = {
+											Start = sNow,
+											End = sNow + sDur,
+											ServerEnd = _serverEnd,
+											Radius = sRad,
+											Field = sField,
+											Kind = (p164 == "BeesmasLightsFallingStar") and "beesmas" or "star"
+										}
 									end
 									if scriptOn then
 										t1.tasks.showers = true
@@ -7222,7 +7242,7 @@
 								vx, vy, vz = useVx, useVy, useVz
 								hasVel = true
 							elseif useMag <= 260 then
-								local blend = hasVel and 0.62 or 1.0
+								local blend = hasVel and math.clamp(1 - math.exp(-dt * 26), 0.35, 0.92) or 1.0
 								vx = vx * (1 - blend) + useVx * blend
 								vy = vy * (1 - blend) + useVy * blend
 								vz = vz * (1 - blend) + useVz * blend
@@ -7491,7 +7511,7 @@
 						if t1 and t1.context and (t1.status == "farm" or t1.task2 ~= nil or (t1.task1 and t1.task1.name == "crab") or _inCrabCtx) then
 							t1.context.cancelled2 = true
 						end
-					elseif child.BrickColor and child.BrickColor.Name == "Royal purple" and not child:FindFirstChild("GuiAttach") and child.Size.X >= 14 and child.Size.X <= 36 then
+					elseif child.Name == "WarningDisk" and child.BrickColor and child.BrickColor.Name == "Royal purple" and not child:FindFirstChild("GuiAttach") and math.max(child.Size.X, child.Size.Y, child.Size.Z) >= 14 and math.max(child.Size.X, child.Size.Y, child.Size.Z) <= 36 then
 						if t18.meteorUtil then
 							t18.meteorUtil.registerDisk(child)
 						else

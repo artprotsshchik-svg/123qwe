@@ -2627,7 +2627,7 @@ do
 		subToggleBtn.Font = Enum.Font.GothamBold
 		subToggleBtn.TextSize = 10.5
 		subToggleBtn.TextColor3 = Color3.fromRGB(216, 224, 240)
-		subToggleBtn.Text = "Состав ▸"
+		subToggleBtn.Text = "Состав +"
 		subToggleBtn.Parent = subBar
 		local stc = instanceNew("UICorner")
 		stc.CornerRadius = UDim.new(0, 4)
@@ -2826,7 +2826,7 @@ do
 					expBtn.Font = Enum.Font.GothamBold
 					expBtn.TextSize = 10
 					expBtn.TextColor3 = Color3.fromRGB(168, 198, 240)
-					expBtn.Text = subExpanded[node.id] and "▾" or "▸"
+					expBtn.Text = subExpanded[node.id] and "-" or "+"
 					expBtn.Parent = row
 					expBtn.Activated:Connect(function()
 						subExpanded[node.id] = not subExpanded[node.id]
@@ -2906,7 +2906,7 @@ do
 		_G._AtlasRefreshProgSubTree = _renderProgSubTree
 		subToggleBtn.Activated:Connect(function()
 			subOpen = not subOpen
-			subToggleBtn.Text = subOpen and "Состав ▾" or "Состав ▸"
+			subToggleBtn.Text = subOpen and "Состав -" or "Состав +"
 			_renderProgSubTree()
 			if Progression and Progression.Open and t5.RefreshFolder then
 				pcall(t5.RefreshFolder, Progression)

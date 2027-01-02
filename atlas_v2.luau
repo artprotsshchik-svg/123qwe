@@ -1386,7 +1386,9 @@ do
 						background = false,
 						scale = false,
 						color = false,
-						autocontrast = true
+						autocontrast = true,
+						scriptToggleKeybind = "F7",
+						scriptToggleKeybindSound = true
 					},
 					snowflakes = {
 						enabled = false,
@@ -1445,22 +1447,22 @@ do
 							holdNextDepth = 4,
 							maxNodes = 1600,
 							fastWindowSec = 1,
-							catchRadiusPad = -0.25,
-							catchRadiusMin = 3.6,
-							catchRadiusMax = 10.0,
-							edgeRadiusPad = -1.1,
-							edgeRadiusMin = 2.8,
-							edgeRadiusMax = 8.5,
-							defaultCatchRadius = 5.0,
-							defaultEdgeRadius = 3.8,
+							catchRadiusPad = 0.5,
+							catchRadiusMin = 4.2,
+							catchRadiusMax = 10.5,
+							edgeRadiusPad = -0.4,
+							edgeRadiusMin = 3.6,
+							edgeRadiusMax = 9.5,
+							defaultCatchRadius = 5.6,
+							defaultEdgeRadius = 4.9,
 							gliderMinDist = 22,
 							gliderStartDelay = 0.15,
 							gliderFallbackSpeed = 74,
 							gliderMinSpeed = 52,
 							gliderMaxSpeed = 140,
 							gliderSpeedMargin = 4,
-							arriveSlack = 0.02,
-							looseArriveSlack = 0.04,
+							arriveSlack = 0.05,
+							looseArriveSlack = 0.08,
 							strictLeadSec = 1.2,
 							minWalkSpeed = 16,
 							depthScore = 100,
@@ -1702,7 +1704,9 @@ do
 						tokens = false,
 						tokensOverride = false,
 						toggleKeybind = "F6",
-						toggleKeybindSound = true
+						toggleKeybindSound = true,
+						statusHud = true,
+						statusHudPos = false
 					},
 					beesmas = {
 						beesmasfeast = false,
@@ -2013,7 +2017,10 @@ do
 						},
 						nectar = {
 							farmfield = false,
+							farmfieldsauto = false,
 							farmfields = false,
+							farmplanterradiuson = false,
+							farmplanterradius = 30,
 							ignoresmoking = false,
 							ignorefielddeg = true,
 							maxmainfield = false,
@@ -2046,7 +2053,18 @@ do
 							motivatinglastfield = "",
 							satisfyinglastfield = "",
 							refreshinglastfield = "",
-							invigoratinglastfield = ""
+							invigoratinglastfield = "",
+							boostothersfull = 22,
+							comfortingboost = false,
+							motivatingboost = false,
+							satisfyingboost = false,
+							refreshingboost = false,
+							invigoratingboost = false,
+							comfortingboostlow = 2,
+							motivatingboostlow = 2,
+							satisfyingboostlow = 2,
+							refreshingboostlow = 2,
+							invigoratingboostlow = 2
 						},
 						cycles = {
 							lastcycle = false,
@@ -3517,7 +3535,7 @@ do
 							if not (v <(Position2 - Position3).magnitude) then
 								continue
 							end
-							if (Position3 -(Position2 + v279 * math.clamp((Position3 - Position2):Dot(unit) / magnitude, 0, 1))).magnitude < v then
+							if magnitude > 0.0001 and (Position3 -(Position2 + v279 * math.clamp((Position3 - Position2):Dot(unit) / magnitude, 0, 1))).magnitude < v then
 								return true
 							end
 						end
@@ -7365,7 +7383,7 @@ do
 									if samples[j].Usable then
 										local jp = samples[j].Position
 										local d = _hDist(sp, jp)
-										local tail = bestT[j] + 0.15
+										local tail = bestT[j] + 0.06
 										if d / MAX_GLIDE_SPEED + OPEN_DELAY + CLOSE_DELAY + tail < best then
 											local fl = _solveFlight(phys, d, jp.Y - sp.Y)
 											if fl and fl.Time + tail < best then
@@ -7894,8 +7912,8 @@ do
 							_WaitWhile(function()
 								if not (hrp and hrp.Parent) then return false end
 								local v = hrp.AssemblyLinearVelocity
-								return (v.X * v.X + v.Z * v.Z) > 6.25
-							end, 0.28)
+								return (v.X * v.X + v.Z * v.Z) > 16
+							end, 0.06)
 							if not (hrp and hrp.Parent) or (hrp.Position - targetPos).Magnitude > 9 then
 								return false
 							end
@@ -8215,7 +8233,7 @@ do
 								return
 							end
 							-- Wait for a real stop so brief Move() gaps between Heartbeat/RenderStepped never kill momentum
-							if (nowT - _asZeroSince) < 0.10 then
+							if (nowT - _asZeroSince) < 0.18 then
 								return
 							end
 							if hSq <= 36 then
@@ -8230,11 +8248,11 @@ do
 							local vPar = vx * dx + vz * dz
 							local pX = vx - vPar * dx
 							local pZ = vz - vPar * dz
-							local newPar = vPar < 0 and (vPar * 0.50) or vPar
-							local nVx = newPar * dx + pX * 0.58
-							local nVz = newPar * dz + pZ * 0.58
+							local newPar = vPar < 0 and (vPar * 0.15) or vPar
+							local nVx = newPar * dx + pX * 0.25
+							local nVz = newPar * dz + pZ * 0.25
 							local dvx, dvz = nVx - vx, nVz - vz
-							if (dvx * dvx + dvz * dvz) > 4.0 then
+							if (dvx * dvx + dvz * dvz) > 2.25 then
 								hrp.AssemblyLinearVelocity = Vector3.new(nVx, vy, nVz)
 							end
 						end
@@ -13680,11 +13698,11 @@ do
 							elseif t18 and t18.puffshroom then
 								for _pk in t18.puffshroom do
 									_puffTotal += 1
-									if _puffTotal > 1 then break end
+									if _puffTotal > 5 then break end
 								end
 							end
-							-- If only 1 puffshroom exists, always show it; apply filters when > 1 exist
-							if _puffTotal > 1 then
+							-- If 5 or fewer puffshrooms exist, always show them; apply filters when > 5 exist
+							if _puffTotal > 5 then
 								local rf = m and m.alertPuffRarities
 								if type(rf) == "table" and next(rf) ~= nil then
 									if not rf[_puffRar] then
@@ -13741,7 +13759,12 @@ do
 							elseif kind == "Puffshroom" then
 								accent = (_puffRar and _puffRarColors[_puffRar]) or Color3.fromRGB(224, 132, 255)
 							end
-							pcall(_G._AtlasPushUnifiedAlert, tostring(kind), subPart, fldPart, accent, 25)
+							local _hasInstArg = (typeof(inst) == "Instance")
+							if _hasInstArg and not inst.Parent then
+								return
+							end
+							local _ttlSec = _hasInstArg and 0 or 25
+							pcall(_G._AtlasPushUnifiedAlert, tostring(kind), subPart, fldPart, accent, _ttlSec, _hasInstArg and inst or nil)
 						elseif u43 then
 							pcall(u43, tostring(kind), tostring(msg))
 						end
@@ -13848,6 +13871,9 @@ do
 					do
 						t10:Add("monsters", workspace.Monsters.ChildAdded:Connect(v755))
 						t10:Add("monsters2", workspace.Monsters.ChildRemoved:Connect(function(child)
+							if _G._AtlasRemoveAlertByInst then
+								pcall(_G._AtlasRemoveAlertByInst, child)
+							end
 							local Name = child.Name
 							local v767 = t60[Name]
 							if not v767 and string.find(Name, "Coconut Crab", 1, true) then
@@ -14034,7 +14060,7 @@ do
 						if child.Name ~= "WarningDisk" then return false end
 						if not (child.BrickColor and child.BrickColor.Name == "Royal purple") then return false end
 						if child:FindFirstChild("GuiAttach") then return false end
-						local sx = child.Size.X
+						local sx = math.max(child.Size.X, child.Size.Y, child.Size.Z)
 						if sx < 14 or sx > 36 then return false end
 						if (child.Transparency or 0) >= 0.99 then return false end
 						return true
@@ -14049,13 +14075,13 @@ do
 						if st.diskSeen then
 							local cnt = 0
 							for inst, ts in st.diskSeen do
-								if (nowTs - ts) > 12 then
+								if not inst or not inst.Parent or (nowTs - ts) > 12 then
 									st.diskSeen[inst] = nil
 								else
 									cnt += 1
 								end
 							end
-							if cnt >= 2 then
+							if cnt >= 1 then
 								return true
 							end
 						end
@@ -14145,11 +14171,17 @@ do
 						return soonest
 					end
 					local function meteorRegisterFX(payload)
-						if not t18 or typeof(payload) ~= "table" or typeof(payload.Pos) ~= "Vector3" then
+						if not t18 or typeof(payload) ~= "table" then
 							return
 						end
-						local pos = payload.Pos
+						local pos = payload.Pos or payload.EndPos or payload.TargetPos
+						if typeof(pos) ~= "Vector3" then
+							return
+						end
 						local field = v67(pos)
+						if not field and _G._AtlasFindSnowflakeFieldXZ then
+							field = _G._AtlasFindSnowflakeFieldXZ(pos, 10)
+						end
 						if not field then
 							return
 						end
@@ -14366,11 +14398,11 @@ do
 							agg.dist = dist
 							agg.estTravel = estTravel
 							agg.canReach = canReach
-							-- Skip far fields whose remaining meteor window will expire before we arrive
-							if (not canReach) and dist > 110 then
+							-- Skip far fields only when the meteor window is already essentially gone
+							if (not canReach) and dist > 180 and remTime < 1.2 then
 								continue
 							end
-							if remTime < 1.5 and dist > 45 then
+							if remTime < 0.25 and dist > 90 then
 								continue
 							end
 							local better = false
@@ -14774,41 +14806,47 @@ do
 									local _sStart = tonumber(p165.StartTime)
 									local _sEndArg = tonumber(p165.EndTime)
 									local _serverEnd = nil
+									local _maxSaneDur = math.max(rawDur + 1.0, 6.0)
 									local _okSrv, _srvNow = pcall(function() return workspace:GetServerTimeNow() end)
 									if _okSrv and type(_srvNow) == "number" then
 										if _sEndArg and _sEndArg > 1e6 then
-											_serverEnd = _sEndArg
-											sDur = _sEndArg - _srvNow
+											local _cand = _sEndArg - _srvNow
+											if _cand >= 0.25 and _cand <= _maxSaneDur then
+												_serverEnd = _sEndArg
+												sDur = _cand
+											end
 										elseif _sStart and _sStart > 1e6 then
-											_serverEnd = _sStart + rawDur
-											sDur = _serverEnd - _srvNow
-										end
-									end
-									if sDur > 0.06 then
-										sDur = math.clamp(sDur, 0.06, 6.0)
-										local _dupStar = false
-										for _ek, _ev in t18.shower do
-											if typeof(_ek) == "Vector3" and type(_ev) == "table" then
-												local _dxS, _dzS = _ek.X - p165.Pos.X, _ek.Z - p165.Pos.Z
-												if (_dxS * _dxS + _dzS * _dzS) < 2.25 and math.abs((_ev.End or 0) - (sNow + sDur)) < 0.25 then
-													_dupStar = true
-													break
-												end
+											local _candEnd = _sStart + rawDur
+											local _cand = _candEnd - _srvNow
+											if _cand >= 0.25 and _cand <= _maxSaneDur then
+												_serverEnd = _candEnd
+												sDur = _cand
 											end
 										end
-										if not _dupStar then
-											local _rawSR = tonumber(p165.Radius or p165.StarRadius)
-											local sRad = (_rawSR and _rawSR > 2 and _rawSR <= 20) and _rawSR or nil
-											local sField = v67 and v67(p165.Pos) or nil
-											t18.shower[p165.Pos] = {
-												Start = sNow,
-												End = sNow + sDur,
-												ServerEnd = _serverEnd,
-												Radius = sRad,
-												Field = sField,
-												Kind = (p164 == "BeesmasLightsFallingStar") and "beesmas" or "star"
-											}
+									end
+									sDur = math.clamp(sDur, 0.15, 6.0)
+									local _dupStar = false
+									for _ek, _ev in t18.shower do
+										if typeof(_ek) == "Vector3" and type(_ev) == "table" then
+											local _dxS, _dzS = _ek.X - p165.Pos.X, _ek.Z - p165.Pos.Z
+											if (_dxS * _dxS + _dzS * _dzS) < 2.25 and math.abs((_ev.End or 0) - (sNow + sDur)) < 0.25 then
+												_dupStar = true
+												break
+											end
 										end
+									end
+									if not _dupStar then
+										local _rawSR = tonumber(p165.Radius or p165.StarRadius)
+										local sRad = (_rawSR and _rawSR > 2 and _rawSR <= 20) and _rawSR or nil
+										local sField = v67 and v67(p165.Pos) or nil
+										t18.shower[p165.Pos] = {
+											Start = sNow,
+											End = sNow + sDur,
+											ServerEnd = _serverEnd,
+											Radius = sRad,
+											Field = sField,
+											Kind = (p164 == "BeesmasLightsFallingStar") and "beesmas" or "star"
+										}
 									end
 									if scriptOn then
 										t1.tasks.showers = true
@@ -15478,7 +15516,7 @@ do
 								vx, vy, vz = useVx, useVy, useVz
 								hasVel = true
 							elseif useMag <= 260 then
-								local blend = hasVel and 0.62 or 1.0
+								local blend = hasVel and math.clamp(1 - math.exp(-dt * 26), 0.35, 0.92) or 1.0
 								vx = vx * (1 - blend) + useVx * blend
 								vy = vy * (1 - blend) + useVy * blend
 								vz = vz * (1 - blend) + useVz * blend
@@ -15747,7 +15785,7 @@ do
 						if t1 and t1.context and (t1.status == "farm" or t1.task2 ~= nil or (t1.task1 and t1.task1.name == "crab") or _inCrabCtx) then
 							t1.context.cancelled2 = true
 						end
-					elseif child.BrickColor and child.BrickColor.Name == "Royal purple" and not child:FindFirstChild("GuiAttach") and child.Size.X >= 14 and child.Size.X <= 36 then
+					elseif child.Name == "WarningDisk" and child.BrickColor and child.BrickColor.Name == "Royal purple" and not child:FindFirstChild("GuiAttach") and math.max(child.Size.X, child.Size.Y, child.Size.Z) >= 14 and math.max(child.Size.X, child.Size.Y, child.Size.Z) <= 36 then
 						if t18.meteorUtil then
 							t18.meteorUtil.registerDisk(child)
 						else
@@ -17592,7 +17630,7 @@ do
 							stickbug   = { margin = 10.0, tokens = true,  jump = false, allowShieldRisk = true  }, -- avoid traps, spinners, nymphs, body; clear totems while hiding
 							tunnelbear = { margin = 14.5, tokens = false, jump = false, allowShieldRisk = false }, -- ONE-SHOTS: zero damage allowed, large distance
 							kingbeetle = { margin = 8.5,  tokens = true,  jump = false, allowShieldRisk = false }, -- predictive dodge; tokens only if strictly safe
-							mondo      = { margin = 12.0, tokens = true,  jump = false, allowShieldRisk = true  }, -- huge hitbox; tokens + gifted Precise Mark
+							mondo      = { margin = 8.0,  tokens = true,  jump = false, allowShieldRisk = true  }, -- balanced margin so player can circle Mondo without getting pinned in corners
 							crab       = { margin = 10.0, tokens = true,  jump = false, allowShieldRisk = true  }, -- max 1 hit; dodge claws, coconuts, body + Precise Mark
 							stumpsnail = { margin = 5.5,  tokens = true,  jump = false, allowShieldRisk = true  }, -- body dodge + combat tokens + gifted Precise Mark
 							vicious    = { margin = 7.0,  tokens = true,  jump = false, allowShieldRisk = false }, -- small body + spikes + safe combat tokens
@@ -18000,6 +18038,17 @@ do
 							part.Color = _abMobCylCol
 							part.Transparency = 0.72
 						end
+						local _abOrbitSign = 1
+						local _abDodgeStuckAt = 0
+						local _abDodgeStuckPos = nil
+						local _abDodgeRayParams = RaycastParams.new()
+						_abDodgeRayParams.FilterType = Enum.RaycastFilterType.Exclude
+						_abDodgeRayParams.RespectCanCollide = true
+						local _abDodgeRayFilter = {}
+						local _abDodgeRayLastChar = nil
+						local _abDodgeRayLastFld = nil
+						local _abDodgeExclRefs = {}
+						local _abDodgeExclNames = {"Monsters", "Collectibles", "Particles", "FlowerZones", "Balloons"}
 						t10:Add("attackboxes", RunService.Heartbeat:Connect(function()
 							if not _AtlasCore.Active or _G._AtlasStopped or (t18 and t18._stopped) then
 								if #_abPool > 0 or #_abRingPool > 0 or #_abWirePool > 0 or #_abLabelPool > 0 or _abFolder then
@@ -18109,8 +18158,8 @@ do
 							local nowClock = os.clock()
 							local hz = math.clamp(tonumber(cb.attackboxhz) or 30, 5, 60)
 							local dodgingNow = (_abLastDodgeDir ~= nil and (nowClock - _abLastDodgeAt) < 0.6)
-							local hasActiveHazard = dodgingNow or ((_abHazardCount or 0) > 0) or ((_abActiveSpinnerCount or 0) > 0)
-							local tickHz = hasActiveHazard and math.min(math.max(hz, 24), 36) or (autoActive and math.min(hz, 24) or math.min(hz, 6))
+							local hasActiveHazard = dodgingNow or ((_abHazardCount or 0) > 0) or ((_abActiveSpinnerCount or 0) > 0) or (autoActive and (_abDodgePointCount or 0) > 0)
+							local tickHz = hasActiveHazard and math.min(math.max(hz, 36), 60) or (autoActive and math.min(math.max(hz, 24), 36) or math.min(hz, 6))
 							if nowClock - _abLastTick <(1 / tickHz) then
 								return
 							end
@@ -18145,6 +18194,8 @@ do
 							local dodgeX, dodgeZ = 0, 0
 							local dodgeHit = false
 							local dodgeJumpUrgent = false
+							local _mondoCenterPos = nil
+							local _mondoSafeRad = 0
 							_abDodgePointCount = 0
 							_abHazardCount = 0
 							_abPredMobCount = 0
@@ -18750,17 +18801,21 @@ do
 										local dmgR = _abGetRealAttackRadius(t18.mondo, realRad)
 										local fy = _abGetFloorY(t18.mondo, cf, sz, nowClock)
 										local floorCenter = Vector3.new(cf.Position.X, fy, cf.Position.Z)
+										_mondoCenterPos = floorCenter
+										local _mBodyR = math.clamp(dmgR + 2.0, 14.0, 22.0)
+										local _mMargin = (curTask == "mondo" or u65 == "Mountain Top Field") and 7.5 or dodgeMargin
+										_mondoSafeRad = _mBodyR + _mMargin
 										if showHit and allowMobVis then
 											_abDrawCylinderZone(floorCenter, fy, math.clamp(sz.Y * 0.38, 2.2, 4.5), dmgR, edgeAlpha, 0.93, _abColor)
 										end
-										local pp =(showPred or smartDodge or safeTokens) and _abPredict(t18.mondo, floorCenter, math.clamp(dmgR, 3, 14), nowClock, predSec, fillAlpha, edgeAlpha, rootPart, nil, showPred and allowMobVis, 45, 12) or nil
-										_abAddDodge(floorCenter, dmgR + 5, true, false, "Mondo Chick", nil, false, cf)
+										local pp =(showPred or smartDodge or safeTokens) and _abPredict(t18.mondo, floorCenter, math.clamp(dmgR, 3, 14), nowClock, predSec, fillAlpha, edgeAlpha, rootPart, nil, showPred and allowMobVis, 85, 20) or nil
+										_abAddDodge(floorCenter, _mBodyR, true, false, "Mondo Chick", nil, false, cf, _mMargin)
 										if mHitParts and (mBoxSrc == "explicit" or mBoxSrc == "touch" or mBoxSrc == "cantouch") then
-											_abAddLiveHitParts(mHitParts, fy, true, "Mondo Chick")
+											_abAddLiveHitParts(mHitParts, fy, true, "Mondo Chick", math.min(_mMargin, 6.5))
 										end
 										_abApplyCustomParts("Mondo Chick", floorCenter, cf, true)
 										if pp then
-											_abAddDodge(pp, dmgR * 0.85, true, false, "Mondo Chick", nil, false, cf)
+											_abAddDodge(pp, math.clamp(dmgR * 0.85, 11.0, 18.0), true, false, "Mondo Chick", nil, false, cf, math.min(_mMargin, 6.5))
 										end
 										_abRecordPredMob(t18.mondo, floorCenter, dmgR, false)
 									end
@@ -19055,6 +19110,25 @@ do
 								local bestScore = -math.huge
 								local prevEscScore = -math.huge
 								local prevEscDelta = -math.huge
+								local _mOrbitX, _mOrbitZ = 0, 0
+								local _hasMondoOrbit = false
+								if _mondoCenterPos and (_curTaskName == "mondo" or u65 == "Mountain Top Field") then
+									local mrx, mrz = myPos.X - _mondoCenterPos.X, myPos.Z - _mondoCenterPos.Z
+									local md = math.sqrt(mrx * mrx + mrz * mrz)
+									if md > 0.2 and md < (_mondoSafeRad + 14) then
+										local nxM, nzM = mrx / md, mrz / md
+										_mOrbitX, _mOrbitZ = -nzM * _abOrbitSign, nxM * _abOrbitSign
+										if _abLastDodgeDir then
+											local dLeft = (_mOrbitX * _abLastDodgeDir.X + _mOrbitZ * _abLastDodgeDir.Z)
+											if dLeft < -0.35 then
+												_abOrbitSign = -_abOrbitSign
+												_mOrbitX, _mOrbitZ = -_mOrbitX, -_mOrbitZ
+											end
+										end
+										_hasMondoOrbit = true
+									end
+								end
+								local _dodgeCands = {}
 								for si = 0, 15 do
 									local ang = baseAng + si * (math.pi * 0.125)
 									local cx, cz = math.cos(ang), math.sin(ang)
@@ -19102,6 +19176,15 @@ do
 										local dotEsc = cx * _abEscapeDir.X + cz * _abEscapeDir.Z
 										score += dotEsc * 3.2
 									end
+									if _abLastDodgeDir and not insideCore then
+										local dotPrev = cx * _abLastDodgeDir.X + cz * _abLastDodgeDir.Z
+										if dotPrev > 0 and worstClr >= -0.5 then
+											score += dotPrev * 2.4
+										end
+									end
+									if _hasMondoOrbit and not insideCore then
+										score += (cx * _mOrbitX + cz * _mOrbitZ) * 4.2
+									end
 									if not insideAny and safeTokPos and worstClr >= 1.5 then
 										score += (cx * tokDirX + cz * tokDirZ) * 3.5
 									end
@@ -19110,8 +19193,8 @@ do
 										local oz = math.abs(nz3 - fpC.Z) - halfZC
 										if insideAny then
 											-- Soften border penalty while trapped so the player can step past the field edge to exit the circle
-											if ox > 0 then score -= ox * 0.5 + 1.5 end
-											if oz > 0 then score -= oz * 0.5 + 1.5 end
+											if ox > 0 then score -= ox * 0.4 + 1.0 end
+											if oz > 0 then score -= oz * 0.4 + 1.0 end
 										elseif _isCrabFight or _isCombatNow or autoActive then
 											if ox > 0 then score -= ox * 1.2 + 3 end
 											if oz > 0 then score -= oz * 1.2 + 3 end
@@ -19120,10 +19203,72 @@ do
 											if oz > 0 then score -= oz * 2.2 + 8 end
 										end
 									end
+									_dodgeCands[#_dodgeCands + 1] = { x = cx, z = cz, s = score }
 									if score > bestScore then
 										bestScore = score
 										dirX, dirZ = cx, cz
 									end
+								end
+								-- Wall/corner check: avoid running straight into walls/fences while dodging
+								if #_dodgeCands > 1 and (insideAny or _hasMondoOrbit or autoActive) then
+									local rDirty = (_abDodgeRayLastChar ~= Character) or (_abDodgeRayLastFld ~= _abFolder)
+									for ei = 1, 5 do
+										local ref = _abDodgeExclRefs[ei]
+										if not ref or not ref.Parent then
+											ref = workspace:FindFirstChild(_abDodgeExclNames[ei])
+											if ref ~= _abDodgeExclRefs[ei] then
+												_abDodgeExclRefs[ei] = ref
+												rDirty = true
+											end
+										end
+									end
+									if rDirty then
+										_abDodgeRayLastChar = Character
+										_abDodgeRayLastFld = _abFolder
+										table.clear(_abDodgeRayFilter)
+										for ei = 1, 5 do
+											local ref = _abDodgeExclRefs[ei]
+											if ref then _abDodgeRayFilter[#_abDodgeRayFilter + 1] = ref end
+										end
+										if Character then _abDodgeRayFilter[#_abDodgeRayFilter + 1] = Character end
+										if _abFolder then _abDodgeRayFilter[#_abDodgeRayFilter + 1] = _abFolder end
+										_abDodgeRayParams.FilterDescendantsInstances = _abDodgeRayFilter
+									end
+									table.sort(_dodgeCands, function(a, b) return a.s > b.s end)
+									local rayOrig = Vector3.new(myPos.X, myPos.Y + 1.0, myPos.Z)
+									local pickedClear = false
+									for ci = 1, math.min(6, #_dodgeCands) do
+										local cand = _dodgeCands[ci]
+										local okR, hitR = pcall(workspace.Raycast, workspace, rayOrig, Vector3.new(cand.x * 8.0, 0, cand.z * 8.0), _abDodgeRayParams)
+										if not (okR and hitR and hitR.Distance < 5.5) then
+											dirX, dirZ = cand.x, cand.z
+											pickedClear = true
+											break
+										end
+									end
+									if not pickedClear then
+										_abOrbitSign = -_abOrbitSign
+									end
+								end
+								-- Detect stuck against a wall/corner while dodging and flip orbit side immediately
+								if _abWasDodging and Humanoid.FloorMaterial ~= Enum.Material.Air then
+									if not _abDodgeStuckPos then
+										_abDodgeStuckPos = myPos
+										_abDodgeStuckAt = nowClock
+									elseif (nowClock - _abDodgeStuckAt) >= 0.14 then
+										local mvD = Vector3.new(myPos.X - _abDodgeStuckPos.X, 0, myPos.Z - _abDodgeStuckPos.Z).Magnitude
+										_abDodgeStuckPos = myPos
+										_abDodgeStuckAt = nowClock
+										if mvD < 0.35 then
+											_abOrbitSign = -_abOrbitSign
+											_abEscapeDir = nil
+											_abEscapeAt = 0
+											dirX, dirZ = -dirZ, dirX
+										end
+									end
+								else
+									_abDodgeStuckPos = myPos
+									_abDodgeStuckAt = nowClock
 								end
 								if insideAny and _abEscapeDir and (nowClock - _abEscapeAt) < 0.30 then
 									local ex, ez = _abEscapeDir.X, _abEscapeDir.Z
@@ -19224,6 +19369,8 @@ do
 								_abLastDodgeJump = false
 								_abEscapeDir = nil
 								_abEscapeAt = 0
+								_abDodgeStuckPos = nil
+								_abDodgeStuckAt = 0
 								_G.AtlasSmartDodgeActive = false
 								_G.AtlasSmartDodgeDir = nil
 								_G.AtlasSmartDodgeAt = 0
@@ -21910,6 +22057,70 @@ do
 				_cachedEqTool = eq
 				return eq
 			end
+			local _bgOwnsAutoRotate = false
+			local _bgLastHumanoid = nil
+			local _bgName = "AtlasFaceBodyGyro"
+			local function _getActiveHumanoid()
+				if Humanoid and Humanoid.Parent then
+					return Humanoid
+				end
+				local ch = LocalPlayer and LocalPlayer.Character
+				if ch then
+					return ch:FindFirstChildOfClass("Humanoid")
+				end
+				return nil
+			end
+			local function _destroyAtlasBodyGyros(hrp)
+				if u109 then
+					pcall(u109.Destroy, u109)
+					u109 = nil
+				end
+				local ch = LocalPlayer and LocalPlayer.Character
+				local targetHrp = hrp or HumanoidRootPart or (ch and ch:FindFirstChild("HumanoidRootPart"))
+				if targetHrp and targetHrp.Parent then
+					for _, child in ipairs(targetHrp:GetChildren()) do
+						if child.ClassName == "BodyGyro" and (child.Name == _bgName or (child.Name == "BodyGyro" and child.P == 50000 and child.D == 500)) then
+							pcall(child.Destroy, child)
+						end
+					end
+				end
+			end
+			local function _restoreAutoRotate(force)
+				local prevHum = _bgLastHumanoid
+				local curHum = _getActiveHumanoid()
+				if not _bgOwnsAutoRotate and not force then
+					if prevHum and prevHum.Parent then
+						pcall(function() prevHum.AutoRotate = true end)
+					end
+					_bgLastHumanoid = nil
+					return
+				end
+				local restored = false
+				if prevHum and prevHum.Parent then
+					if pcall(function() prevHum.AutoRotate = true end) then
+						restored = true
+					end
+				end
+				if curHum and curHum.Parent then
+					if pcall(function() curHum.AutoRotate = true end) then
+						restored = true
+					end
+				end
+				if restored or ((not prevHum or not prevHum.Parent) and (not curHum or not curHum.Parent)) then
+					_bgOwnsAutoRotate = false
+					_bgLastHumanoid = nil
+				end
+			end
+			local function _releaseBodyGyro(force)
+				_destroyAtlasBodyGyros()
+				_restoreAutoRotate(force)
+			end
+			_G._AtlasReleaseBodyGyro = _releaseBodyGyro
+			if _AtlasCore and _AtlasCore.RegisterCleanup then
+				_AtlasCore.RegisterCleanup(function()
+					_releaseBodyGyro(true)
+				end)
+			end
 			v77 = function(p231)
 				if p231 and not t9:Get("face") then
 					t9:Add("face", function()
@@ -21917,21 +22128,19 @@ do
 						local face = t12.face
 						local lastCorridorAt = 0
 						local cachedCorridorPos, cachedCorridorD2 = nil, nil
-						local _bgOwnsAutoRotate = false
-						local function _restoreAutoRotate()
-							if _bgOwnsAutoRotate then
-								_bgOwnsAutoRotate = false
-								if Humanoid and Humanoid.Parent then
-									Humanoid.AutoRotate = true
+						local function _faceFrameStep(_baSmartNow)
+								local curHum = _getActiveHumanoid()
+								if not (HumanoidRootPart and HumanoidRootPart.Parent and curHum and curHum.Parent and curHum.Health > 0) then
+									_releaseBodyGyro(false)
+									return
 								end
-							end
-						end
-						while true do
-							local _baSmartNow = (t12.assist and t12.assist.enabled and t12.assist.smartToolAim and ((not autofarm.enabled) or (_G._AtlasStopped == true) or (not u27)) and _G._AtlasBoostAssistSmartActive == true and (_AtlasCore and _AtlasCore.Active)) == true
-							if (autofarm.enabled and u27 and t1.status == "farm") or _baSmartNow then
-								RunService.Heartbeat:Wait()
-								if not (HumanoidRootPart and HumanoidRootPart.Parent) then
-									continue
+								if _bgLastHumanoid and _bgLastHumanoid ~= curHum then
+									local oldHum = _bgLastHumanoid
+									_bgLastHumanoid = nil
+									if oldHum.Parent then
+										pcall(function() oldHum.AutoRotate = true end)
+									end
+									_bgOwnsAutoRotate = false
 								end
 								local hrpPos = HumanoidRootPart.Position
 								local v985 = v67(hrpPos)
@@ -22351,41 +22560,36 @@ do
 									end
 								end
 								if face.method == "BodyGyro" then
-									local BodyGyro = u109
-									if not BodyGyro or not BodyGyro.Parent or BodyGyro.Parent ~= HumanoidRootPart then
-										if BodyGyro then pcall(BodyGyro.Destroy, BodyGyro) end
-										BodyGyro = instanceNew("BodyGyro")
-										u109 = BodyGyro
-										BodyGyro.D = 500
-										BodyGyro.P = 50000
-										BodyGyro.Parent = HumanoidRootPart
-									end
-									if Position2 then
-										local dxB = Position2.X - hrpPos.X
-										local dzB = Position2.Z - hrpPos.Z
-										if (dxB * dxB + dzB * dzB) > 0.04 then
-											-- Disable AutoRotate while aiming so WASD movement in Boost Assist does not fight BodyGyro
-											if Humanoid and Humanoid.Parent and Humanoid.AutoRotate then
-												Humanoid.AutoRotate = false
-												_bgOwnsAutoRotate = true
-											end
-											local flatTarget = Vector3.new(Position2.X, hrpPos.Y, Position2.Z)
-											BodyGyro.MaxTorque = Vector3.new(0, math.huge, 0)
-											BodyGyro.CFrame = cFrameNew(hrpPos, flatTarget)
-										else
-											BodyGyro.MaxTorque = Vector3.new(0, 0, 0)
-											_restoreAutoRotate()
+									local dxB = Position2 and (Position2.X - hrpPos.X) or 0
+									local dzB = Position2 and (Position2.Z - hrpPos.Z) or 0
+									local dist2B = dxB * dxB + dzB * dzB
+									if Position2 and dist2B == dist2B and dist2B > 0.04 then
+										local BodyGyro = u109
+										if not BodyGyro or not BodyGyro.Parent or BodyGyro.Parent ~= HumanoidRootPart then
+											_destroyAtlasBodyGyros(HumanoidRootPart)
+											BodyGyro = instanceNew("BodyGyro")
+											BodyGyro.Name = _bgName
+											u109 = BodyGyro
+											BodyGyro.D = 500
+											BodyGyro.P = 50000
+											BodyGyro.Parent = HumanoidRootPart
 										end
+										-- Disable AutoRotate while aiming so WASD movement in Boost Assist does not fight BodyGyro
+										if curHum.AutoRotate then
+											curHum.AutoRotate = false
+										end
+										_bgOwnsAutoRotate = true
+										_bgLastHumanoid = curHum
+										local flatTarget = Vector3.new(Position2.X, hrpPos.Y, Position2.Z)
+										BodyGyro.MaxTorque = Vector3.new(0, math.huge, 0)
+										BodyGyro.CFrame = cFrameNew(hrpPos, flatTarget)
 									else
-										BodyGyro.MaxTorque = Vector3.new(0, 0, 0)
-										_restoreAutoRotate()
+										_destroyAtlasBodyGyros(HumanoidRootPart)
+										_restoreAutoRotate(false)
 									end
 								else
-									if u109 then
-										pcall(u109.Destroy, u109)
-										u109 = nil
-									end
-									_restoreAutoRotate()
+									_destroyAtlasBodyGyros(HumanoidRootPart)
+									_restoreAutoRotate(false)
 									if Position2 then
 										_faceOwnsShiftLock = true
 										v171(true)
@@ -22395,12 +22599,25 @@ do
 										end
 									end
 								end
-							else
-								if u109 then
-									pcall(u109.Destroy, u109)
-									u109 = nil
+						end
+						while true do
+							if not (_AtlasCore and _AtlasCore.Active) then
+								_releaseBodyGyro(true)
+								break
+							end
+							local _baSmartNow = (t12.assist and t12.assist.enabled and t12.assist.smartToolAim and ((not autofarm.enabled) or (_G._AtlasStopped == true) or (not u27)) and _G._AtlasBoostAssistSmartActive == true and (_AtlasCore and _AtlasCore.Active)) == true
+							if (autofarm.enabled and u27 and t1.status == "farm") or _baSmartNow then
+								RunService.Heartbeat:Wait()
+								if not (_AtlasCore and _AtlasCore.Active) then
+									_releaseBodyGyro(true)
+									break
 								end
-								_restoreAutoRotate()
+								local okStep = pcall(_faceFrameStep, _baSmartNow)
+								if not okStep then
+									_releaseBodyGyro(false)
+								end
+							else
+								_releaseBodyGyro(false)
 								u31 = nil
 								_G._AtlasScytheHoldDig = nil
 								if _faceOwnsShiftLock then
@@ -22423,14 +22640,14 @@ do
 						_faceOwnsShiftLock = false
 						v171(false)
 					end
-					if Humanoid and Humanoid.Parent then
-						Humanoid.AutoRotate = true
-					end
 					u31 = nil
 					_G._AtlasScytheHoldDig = nil
-					if u109 then
-						pcall(u109.Destroy, u109)
-						u109 = nil
+					_releaseBodyGyro(true)
+				elseif not p231 then
+					local _keepFarm = t12.autofarm and t12.autofarm.enabled and u27 and t1 and t1.status == "farm"
+					local _keepBa = t12.assist and t12.assist.enabled and t12.assist.smartToolAim and _G._AtlasBoostAssistSmartActive == true
+					if not _keepFarm and not _keepBa then
+						_releaseBodyGyro(true)
 					end
 				end
 			end
@@ -24825,7 +25042,8 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 								end
 							end
 							if name_3 and u27 and not (t18 and t18._stopped) and not _G._AtlasStopped then
-								v143(name_3)
+								local _pFarmCtx = (name_3 == "planterfield" and t18 and t18._planterFarmCtx) or nil
+								v143(name_3, _pFarmCtx)
 							end
 						elseif u27 and not (t18 and t18._stopped) and not _G._AtlasStopped and Humanoid.Health > 0 and not CameraTools.PlayerFrozen and (
 							(t12.snowflakes and t12.snowflakes.enabled and v1450.tasks.snowflakes)
@@ -31984,7 +32202,10 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 					ignoreheight = true,
 					ignoreflower = true
 				}
-				while not ctx.cancelled and not (st and st.cancel) and t12.autofarm.meteors and not shouldYieldToHigherTask() and (os.clock()- showerStart < 180) do
+				local function _wantMeteors()
+					return (t12.autofarm and t12.autofarm.meteors) or (t12.autoquest and t12.autoquest.enabled and t30 and t30.tasks and t30.tasks.showers)
+				end
+				while not ctx.cancelled and not (st and st.cancel) and _wantMeteors() and not shouldYieldToHigherTask() and (os.clock()- showerStart < 180) do
 					if Humanoid.Health == 0 then
 						return true
 					end
@@ -32004,7 +32225,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 					local lastSeenInField = fieldPhaseStart
 					local sawInField = false
 					local yielded = false
-					while not ctx.cancelled and not (st and st.cancel) and t12.autofarm.meteors and (os.clock()- fieldPhaseStart < 90) do
+					while not ctx.cancelled and not (st and st.cancel) and _wantMeteors() and (os.clock()- fieldPhaseStart < 90) do
 						if not RunService.Heartbeat:Wait() or Humanoid.Health == 0 then
 							return true
 						end
@@ -32076,6 +32297,11 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 						end
 						if not hasHere then
 							if not onField then
+								local _nearDrop = target.pos and ((HumanoidRootPart.Position - target.pos).Magnitude <= 90)
+								if not _nearDrop or (loopNow - fieldPhaseStart) >= 6 then
+									break
+								end
+								sawInField = true
 								break
 							end
 							local nextPreview = mu.pickNextField(loopNow, currentField)
@@ -32086,7 +32312,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 							end
 						end
 					end
-					if yielded or ctx.cancelled or (st and st.cancel) or not t12.autofarm.meteors then
+					if yielded or ctx.cancelled or (st and st.cancel) or not _wantMeteors() then
 						break
 					end
 					-- Skip the loot phase if no confirmed meteor was actually seen in this field (prevents 0-sec Incoming -> Looting spam)
@@ -32104,7 +32330,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 					local backToSameField = false
 					local nextTarget = nil
 					t6.status(nil, "Meteor Shower: Looting", currentField)
-					while not ctx.cancelled and not (st and st.cancel) and t12.autofarm.meteors and (os.clock()- lootStart < 10) do
+					while not ctx.cancelled and not (st and st.cancel) and _wantMeteors() and (os.clock()- lootStart < 10) do
 						if not RunService.Heartbeat:Wait() or Humanoid.Health == 0 then
 							return true
 						end
@@ -32136,7 +32362,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 							local leadTime = nextTarget.soonestEnd - loopNow
 							local travelTime = mu.estimateTravelTime(nextTarget.pos)
 							local hasLootNow = mu.hasFieldLoot(currentField)
-							if leadTime <= travelTime or (not hasLootNow and (loopNow - lastLootHit >= 0.5)) then
+							if leadTime <= travelTime or (not hasLootNow and (loopNow - lastLootHit >= 1.2)) then
 								break
 							end
 						end
@@ -32597,7 +32823,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 						return false
 					end
 				end
-				if sfCfg and sfCfg.onlyAllowedFields ~= false and type(sfCfg.allowedFields) == "table" and next(sfCfg.allowedFields) ~= nil then
+				if sfCfg and sfCfg.onlyAllowedFields ~= false and type(sfCfg.allowedFields) == "table" then
 					if not fieldName or not sfCfg.allowedFields[fieldName] then
 						return false
 					end
@@ -32725,9 +32951,10 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 						if dt >= 0.03 and dt <= 1.2 then
 							local dp = pos - tr.lastPos
 							local rawVx, rawVy, rawVz = dp.X / dt, dp.Y / dt, dp.Z / dt
-							local alpha = 0.65
+							local alpha = math.clamp(1 - math.exp(-dt * 14), 0.25, 0.85)
 							if tr.vy then
-								ay = math.clamp((rawVy - tr.vy) / dt, -18, 6)
+								local rawAy = math.clamp((rawVy - tr.vy) / dt, -18, 6)
+								ay = tr.ay and (tr.ay * (1 - alpha * 0.6) + rawAy * (alpha * 0.6)) or rawAy
 							end
 							vx = tr.vx and (tr.vx * (1 - alpha) + rawVx * alpha) or rawVx
 							vy = tr.vy and (tr.vy * (1 - alpha) + rawVy * alpha) or rawVy
@@ -32738,9 +32965,16 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 					end
 					if vy < -0.4 or ay < -0.8 then
 						local fallDist = math.max(0, pos.Y - groundY)
-						-- Include gentle vertical acceleration if falling faster over time
-						local effVy = math.max(1.5, -vy + math.max(0, -ay) * 0.45)
-						local tLand = math.clamp(fallDist / effVy, 0.05, 8.5)
+						-- Exact kinematic time-to-ground: fallDist = v0*t + 0.5*aDown*t^2
+						local vDown = math.max(0, -vy)
+						local aDown = math.max(0, -ay)
+						local tLand
+						if aDown > 0.15 then
+							local disc = vDown * vDown + 2 * aDown * fallDist
+							tLand = math.clamp((math.sqrt(math.max(0, disc)) - vDown) / aDown, 0.05, 8.5)
+						else
+							tLand = math.clamp(fallDist / math.max(1.5, vDown), 0.05, 8.5)
+						end
 						local predX = pos.X + math.clamp(vx * tLand, -34, 34)
 						local predZ = pos.Z + math.clamp(vz * tLand, -34, 34)
 						local predPos = Vector3.new(predX, groundY, predZ)
@@ -32754,7 +32988,13 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 							and tr.predGroundY
 							or _raycastSnowGroundY(predX, math.max(pos.Y, baseGroundY + 14), predZ, baseGroundY)
 						landPos = Vector3.new(predX, groundY, predZ)
-						eta = math.clamp(math.max(0, pos.Y - groundY) / effVy, 0.05, 8.5)
+						local finalDist = math.max(0, pos.Y - groundY)
+						if aDown > 0.15 then
+							local discF = vDown * vDown + 2 * aDown * finalDist
+							eta = math.clamp((math.sqrt(math.max(0, discF)) - vDown) / aDown, 0.05, 8.5)
+						else
+							eta = math.clamp(finalDist / math.max(1.5, vDown), 0.05, 8.5)
+						end
 						tr = tr or {}
 						tr.predGroundY = groundY
 						tr.lastPredPos = Vector3.new(predX, 0, predZ)
@@ -33562,6 +33802,9 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 					t10:Add("sprouts2", Sprouts.ChildRemoved:Connect(function(T)
 						if T.Name == "Sprout" then
 							t18.sprout[T] = nil
+							if _G._AtlasRemoveAlertByInst then
+								pcall(_G._AtlasRemoveAlertByInst, T)
+							end
 						end
 					end))
 					t9:Add("sprouts", function()
@@ -34124,6 +34367,9 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 				end))
 				t10:Add("puffshrooms2", Puffshrooms.ChildRemoved:Connect(function(c)
 					t18.puffshroom[c] = nil
+					if _G._AtlasRemoveAlertByInst then
+						pcall(_G._AtlasRemoveAlertByInst, c)
+					end
 				end))
 				_G._AtlasRescanPuffAlerts = function()
 					if not (Puffshrooms and Puffshrooms.Parent) then return end
@@ -35869,27 +36115,58 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 											end
 										end
 										local _mainHealthy = _mainHrs >= 18
+										local _boostOthersFull = math.clamp(tonumber(nectar.boostothersfull) or 22, 16, 24)
+										local _boostTarget = nil
+										local _boostTargetHrs = math.huge
+										if #_scanList >= 2 then
+											for _, _it in ipairs(_scanList) do
+												if nectar[_it.name .. "boost"] == true then
+													local _itBoostLow = math.clamp(tonumber(nectar[_it.name .. "boostlow"]) or 2, 0.25, 16)
+													if _it.nectar < _itBoostLow then
+														local _otherCount = 0
+														local _otherFullCount = 0
+														for _, _oth in ipairs(_scanList) do
+															if _oth.name ~= _it.name then
+																_otherCount += 1
+																if _oth.nectar >= _boostOthersFull then
+																	_otherFullCount += 1
+																end
+															end
+														end
+														if _otherCount >= 1 and _otherFullCount == _otherCount and _it.nectar < _boostTargetHrs then
+															_boostTarget = _it.name
+															_boostTargetHrs = _it.nectar
+														end
+													end
+												end
+											end
+										end
 										for _, _it in ipairs(_scanList) do
 											local _isQuestNectar = _questNectarSet[_it.name] == true
+											local _isBoost3 = (_boostTarget ~= nil and _it.name == _boostTarget and not _isQuestNectar)
 											local _isMain = _mainFieldValid and _it.name == _mainNectar
 											local _effMin = _isMain and math.max(_it.minHrs, _mainTarget) or _it.minHrs
-											local _preferMain = _isMain and not _mainFieldBusy and not _isQuestNectar
+											local _preferMain = _isMain and not _mainFieldBusy and not _isQuestNectar and not (_boostTarget ~= nil and _it.name ~= _boostTarget)
 											local _pinMain = _preferMain and (_it.nectar < _mainTarget or not _anyOtherBelowMin)
 											local _isCrit = _mainFieldValid and _it.nectar < math.min(_it.minHrs, 4) and _it.nectar < _it.minHrs
 											local _eligible
 											local _tier
 											if _isQuestNectar then
 												_tier = -1
-											elseif _isCrit and (_mainHealthy or _isMain) then
+											elseif _isBoost3 then
 												_tier = 0
-											elseif _pinMain then
+											elseif _isCrit and (_mainHealthy or _isMain) then
 												_tier = 1
-											elseif _it.nectar < _effMin then
+											elseif _pinMain then
 												_tier = 2
-											else
+											elseif _it.nectar < _effMin then
 												_tier = 3
+											else
+												_tier = 4
 											end
-											if _isQuestNectar then
+											if _isBoost3 then
+												_eligible = _it.count < 3
+											elseif _isQuestNectar then
 												_eligible = _it.count < 2
 											elseif _isMain then
 												if not _mainFieldBusy then
@@ -35908,6 +36185,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 													effMin = _effMin,
 													preferMain = _preferMain,
 													pinMain = _pinMain,
+													boost3 = _isBoost3,
 													tier = _tier
 												}
 												table.insert(t163, _entry)
@@ -35917,7 +36195,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 											end
 										end
 										table.sort(t163, function(p378, p379)
-											if p378.tier == -1 or p379.tier == -1 then
+											if p378.tier == -1 or p379.tier == -1 or p378.boost3 or p379.boost3 then
 												if p378.tier ~= p379.tier then
 													return p378.tier < p379.tier
 												end
@@ -35968,42 +36246,48 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 											local v2516
 											local name_3 = v.name
 											local _candFields = v.preferMain and {_mainField} or t20[name_3]
-											local v2518, v2519, v2520 = ipairs(_candFields)
-											for _, v2 in v2518, v2519, v2520 do
-												if t13[v2] then
-													local v2523
-													local v2524, v2525, v2526 = ipairs(p377)
-													local v2527 = geniter(v2524, v2525, v2526)
-													while true do
-														local v2528 = table.pack(v2527())
-														if not v2528[1] then
-															break
+											local _allowDegPasses = (v.boost3 and not v.preferMain and not nectar.ignorefielddeg) and {false, true} or {false}
+											for _, _ignoreDegFallback in ipairs(_allowDegPasses) do
+												local v2518, v2519, v2520 = ipairs(_candFields)
+												for _, v2 in v2518, v2519, v2520 do
+													if t13[v2] then
+														local v2523
+														local v2524, v2525, v2526 = ipairs(p377)
+														local v2527 = geniter(v2524, v2525, v2526)
+														while true do
+															local v2528 = table.pack(v2527())
+															if not v2528[1] then
+																break
+															end
+															local v2529 = v2528[3]
+															if v2529.IsMine and v67(v2529.Pos) == v2 then
+																v2523 = true
+																break
+															end
 														end
-														local v2529 = v2528[3]
-														if v2529.IsMine and v67(v2529.Pos) == v2 then
-															v2523 = true
-															break
-														end
-													end
-													if not v2523 and (v.preferMain or nectar.ignorefielddeg or nectar[name_3 .. "lastfield"] ~= v2) and (not nectar.blacklistedfields or not nectar.blacklistedfields[v2]) then
-														local v2530, v2531, v2532 = pairs(t20.planters)
-														for k, v3 in v2530, v2531, v2532 do
-															local DisplayName = v3.DisplayName
-															if allowedplanters[DisplayName] and t162[k] and not v2310(p377, DisplayName) then
-																local v2536 = v3.NectarTypes[name_3] or 0
-																local v2537 = v3.GrowthFields[v2] or 0
-																if n69 < v2536 + v2537 then
-																	n69 = v2536 + v2537
-																	v2515 = DisplayName
-																	v2516 = v2
+														if not v2523 and (_ignoreDegFallback or v.preferMain or nectar.ignorefielddeg or nectar[name_3 .. "lastfield"] ~= v2) and (not nectar.blacklistedfields or not nectar.blacklistedfields[v2]) then
+															local v2530, v2531, v2532 = pairs(t20.planters)
+															for k, v3 in v2530, v2531, v2532 do
+																local DisplayName = v3.DisplayName
+																if allowedplanters[DisplayName] and t162[k] and not v2310(p377, DisplayName) then
+																	local v2536 = v3.NectarTypes[name_3] or 0
+																	local v2537 = v3.GrowthFields[v2] or 0
+																	if n69 < v2536 + v2537 then
+																		n69 = v2536 + v2537
+																		v2515 = DisplayName
+																		v2516 = v2
+																	end
 																end
 															end
 														end
 													end
 												end
+												if v2515 then
+													break
+												end
 											end
 											if v2515 then
-												local v2538 = v2306(p376, v2515, v2516, name_3)
+												local v2538 = v2306(p376, v2515, v2516, v.boost3 and (name_3 .. " 3x") or name_3)
 												if p376.cancelled then
 													exitTo2 = 1
 													break
@@ -36597,8 +36881,53 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 				t1:Cancel("progression", t12.toys.prog, t1.task1, "cancelled", true)
 			end
 			local _calcMissingProgText
-			_G._AtlasRefreshProgReqs = function()
-				nextwake = nil
+			local _progPlanterAliases = {
+				["Plastic Planter"] = "PlasticPlanter",
+				["Candy Planter"] = "CandyPlanter",
+				["Tacky Planter"] = "TackyPlanter",
+				["Pesticide Planter"] = "PesticidePlanter",
+				["Blue Clay Planter"] = "Blue ClayPlanter",
+				["Red Clay Planter"] = "Red ClayPlanter",
+				["Heat-Treated Planter"] = "Heat-TreatedPlanter",
+				["Hydroponic Planter"] = "HydroponicPlanter",
+				["Petal Planter"] = "PetalPlanter",
+				["Planter Of Plenty"] = "PlentyPlanter",
+				["Planter of Plenty"] = "PlentyPlanter",
+			}
+			local function _resolveProgPkg(itemName)
+				if type(itemName) ~= "string" or itemName == "" then return nil end
+				local alias = _progPlanterAliases[itemName]
+				local norm = alias or itemName
+				local noSpace = norm:gsub("[%s]", "")
+				if t21 and type(t21.items) == "table" then
+					for grp, arr in pairs(t21.items) do
+						if type(arr) == "table" then
+							for _, entry in ipairs(arr) do
+								if entry == itemName or entry == norm or entry == noSpace then
+									local cat
+									if grp == "tools" then cat = "Collector"
+									elseif grp == "sprinklers" then cat = "Sprinkler"
+									elseif grp == "gliders" then cat = "Parachute"
+									elseif grp == "planters" then cat = "Eggs"
+									else cat = "Accessory" end
+									local pkg = {Type = entry, Category = cat}
+									if grp == "planters" then pkg.Amount = 1 end
+									return pkg
+								end
+							end
+						end
+					end
+				end
+				if alias then
+					return {Type = alias, Category = "Eggs", Amount = 1}
+				end
+				return nil
+			end
+			local _lastProgReqsSig = nil
+			_G._AtlasRefreshProgReqs = function(forceWake)
+				if forceWake then
+					nextwake = nil
+				end
 				local okR = pcall(function()
 					local toysUI = t8 and t8.toys
 					if not (toysUI and toysUI.nextitem and toysUI.itemcosts) then return end
@@ -36615,72 +36944,65 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 						end
 					end
 					if not firstName then
-						_G._AtlasLastProgCost = nil
-						toysUI.nextitem.Text = "Next item: ?"
-						toysUI.itemcosts.Text = "Requirements: ?"
-						if toysUI.itemmissing then toysUI.itemmissing.Text = "Missing: ?" end
-						if _G._AtlasRefreshProgSubTree then pcall(_G._AtlasRefreshProgSubTree) end
-						if toysUI.progfolder and t5.RefreshFolder then t5.RefreshFolder(toysUI.progfolder) end
+						if _lastProgReqsSig ~= "__none__" then
+							_lastProgReqsSig = "__none__"
+							_G._AtlasLastProgCost = nil
+							toysUI.nextitem.Text = "Next item: ?"
+							toysUI.itemcosts.Text = "Requirements: ?"
+							if toysUI.itemmissing then toysUI.itemmissing.Text = "Missing: ?" end
+							if _G._AtlasRefreshProgSubTree then pcall(_G._AtlasRefreshProgSubTree) end
+							if toysUI.progfolder and t5.RefreshFolder then t5.RefreshFolder(toysUI.progfolder) end
+						end
 						return
 					end
-					local catMap = {
-						["Petal Wand"] = {"Collector", "PetalWand"},
-						["Dark Scythe"] = {"Collector", "DarkScythe"},
-						["Tide Popper"] = {"Collector", "TidePopper"},
-						["Gummyballer"] = {"Collector", "Gummyballer"},
-						["Porcelain Dipper"] = {"Collector", "PorcelainDipper"},
-						["Spark Staff"] = {"Collector", "SparkStaff"},
-						["Petal Belt"] = {"Belt", "PetalBelt"},
-						["Coconut Belt"] = {"Belt", "CoconutBelt"},
-						["Honeycomb Belt"] = {"Belt", "HoneycombBelt"},
-						["Coconut Canister"] = {"Canister", "CoconutCanister"},
-						["Porcelain Port-O-Hive"] = {"Canister", "PorcelainPortOHive"},
-						["Gummy Mask"] = {"Hat", "GummyMask"},
-						["Demon Mask"] = {"Hat", "DemonMask"},
-						["Diamond Mask"] = {"Hat", "DiamondMask"},
-						["Honey Mask"] = {"Hat", "HoneyMask"},
-						["Bubble Mask"] = {"Hat", "BubbleMask"},
-						["Fire Mask"] = {"Hat", "FireMask"},
-						["Gummy Boots"] = {"Boots", "GummyBoots"},
-						["Coconut Clogs"] = {"Boots", "CoconutClogs"},
-						["Beekeeper's Boots"] = {"Boots", "BeekeepersBoots"},
-						["Crimson Guard"] = {"LeftGuard", "CrimsonGuard"},
-						["Cobalt Guard"] = {"RightGuard", "CobaltGuard"},
-						["Riley Guard"] = {"RightGuard", "RileyGuard"},
-						["Bucko Guard"] = {"LeftGuard", "BuckoGuard"},
-						["Heat-Treated Planter"] = {"Planter", "HeatTreatedPlanter"},
-						["Hydroponic Planter"] = {"Planter", "HydroponicPlanter"},
-						["Petal Planter"] = {"Planter", "PetalPlanter"},
-						["Planter Of Plenty"] = {"Planter", "PlanterOfPlenty"},
-					}
-					local spec = catMap[firstName]
-					if not spec then
+					local pkg = _resolveProgPkg(firstName)
+					local cost = nil
+					if pkg then
+						local okC, c = pcall(u60, t11.ItemPackages.GetCost, pkg, st)
+						if okC and type(c) == "table" then
+							cost = c
+						end
+					end
+					if not cost then
 						local cleanNm = firstName:gsub("[%s'%-]", "")
-						for _, cat in ipairs({"Collector", "Canister", "Belt", "Hat", "Boots", "LeftGuard", "RightGuard", "Planter", "Sprinkler"}) do
-							local okC, c = pcall(u60, t11.ItemPackages.GetCost, {Type = cleanNm, Category = cat, Amount = (cat == "Planter" and 1 or nil)}, st)
-							if okC and type(c) == "table" and (c.Category or c[1]) then
-								spec = {cat, cleanNm}
+						for _, cat in ipairs({"Collector", "Accessory", "Sprinkler", "Parachute", "Eggs"}) do
+							local cand = {Type = (cat == "Eggs" and (_progPlanterAliases[firstName] or cleanNm) or firstName), Category = cat, Amount = (cat == "Eggs" and 1 or nil)}
+							local okC, c = pcall(u60, t11.ItemPackages.GetCost, cand, st)
+							if okC and type(c) == "table" and ((c.Category and c.Amount) or (type(c[1]) == "table" and c[1].Category)) then
+								pkg = cand
+								cost = c
 								break
 							end
 						end
 					end
-					if not spec then
-						_G._AtlasLastProgCost = nil
-						toysUI.nextitem.Text = "Next item: " .. tostring(firstName)
-						toysUI.itemcosts.Text = "Requirements: ?"
-						if toysUI.itemmissing then toysUI.itemmissing.Text = "Missing: ?" end
-						if _G._AtlasRefreshProgSubTree then pcall(_G._AtlasRefreshProgSubTree) end
-						if toysUI.progfolder and t5.RefreshFolder then t5.RefreshFolder(toysUI.progfolder) end
+					local rawList = (type(cost) == "table" and not cost[1] and cost.Category and {cost}) or (type(cost) == "table" and cost) or {}
+					local listCost = {}
+					for _, cv in ipairs(rawList) do
+						if type(cv) == "table" and cv.Category ~= nil and (tonumber(cv.Amount) or 0) > 0 then
+							table.insert(listCost, cv)
+						end
+					end
+					if #listCost == 0 then
+						-- Keep existing valid data if a transient lookup returns empty for the same item
+						if _G._AtlasLastProgCost and _G._AtlasLastProgCost.itemName == firstName and type(_G._AtlasLastProgCost.list) == "table" and #_G._AtlasLastProgCost.list > 0 then
+							return
+						end
+						local sigEmpty = firstName .. "|__empty__"
+						if _lastProgReqsSig ~= sigEmpty then
+							_lastProgReqsSig = sigEmpty
+							_G._AtlasLastProgCost = nil
+							toysUI.nextitem.Text = "Next item: " .. tostring(firstName)
+							toysUI.itemcosts.Text = "Requirements: ?"
+							if toysUI.itemmissing then toysUI.itemmissing.Text = "Missing: ?" end
+							if _G._AtlasRefreshProgSubTree then pcall(_G._AtlasRefreshProgSubTree) end
+							if toysUI.progfolder and t5.RefreshFolder then t5.RefreshFolder(toysUI.progfolder) end
+						end
 						return
 					end
-					local pkg = {Type = spec[2], Category = spec[1]}
-					if spec[1] == "Planter" then pkg.Amount = 1 end
-					local cost = u60(t11.ItemPackages.GetCost, pkg, st)
 					local honey = (LocalPlayer and LocalPlayer:FindFirstChild("CoreStats") and LocalPlayer.CoreStats:FindFirstChild("Honey") and LocalPlayer.CoreStats.Honey.Value) or 0
 					local eggs = (st and st.Eggs) or {}
 					local bMap = _G._AtlasGetBlenderItemTotals and _G._AtlasGetBlenderItemTotals(st) or nil
 					local reqLines, missLines = {}, {}
-					local listCost = (type(cost) == "table" and not cost[1] and {cost}) or (type(cost) == "table" and cost) or {}
 					_G._AtlasLastProgCost = {itemName = firstName, list = listCost, stats = st}
 					for _, cv in ipairs(listCost) do
 						local need = tonumber(cv.Amount) or 0
@@ -36722,13 +37044,20 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 							end
 						end
 					end
-					toysUI.nextitem.Text = "Next item: " .. tostring(firstName)
-					toysUI.itemcosts.Text = "Requirements:\n" .. (#reqLines > 0 and table.concat(reqLines, "\n") or "?")
-					if toysUI.itemmissing then
-						toysUI.itemmissing.Text = "Missing:\n" .. (#missLines > 0 and table.concat(missLines, "\n") or "?")
+					local nextTxt = "Next item: " .. tostring(firstName)
+					local reqTxt = "Requirements:\n" .. table.concat(reqLines, "\n")
+					local missTxt = "Missing:\n" .. table.concat(missLines, "\n")
+					local newSig = nextTxt .. "\n||" .. reqTxt .. "\n||" .. missTxt
+					if newSig ~= _lastProgReqsSig then
+						_lastProgReqsSig = newSig
+						toysUI.nextitem.Text = nextTxt
+						toysUI.itemcosts.Text = reqTxt
+						if toysUI.itemmissing then
+							toysUI.itemmissing.Text = missTxt
+						end
+						if _G._AtlasRefreshProgSubTree then pcall(_G._AtlasRefreshProgSubTree) end
+						if toysUI.progfolder and t5.RefreshFolder then t5.RefreshFolder(toysUI.progfolder) end
 					end
-					if _G._AtlasRefreshProgSubTree then pcall(_G._AtlasRefreshProgSubTree) end
-					if toysUI.progfolder and t5.RefreshFolder then t5.RefreshFolder(toysUI.progfolder) end
 				end)
 				return okR
 			end
@@ -37171,6 +37500,9 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 												break
 											elseif not p394[v2618] then
 												nextItem = v
+												if type(v2649) == "table" then
+													_G._AtlasLastProgCost = {itemName = v, list = (not v2649[1] and v2649.Category and {v2649}) or v2649, stats = p392}
+												end
 												exitTo3 = 3
 												break
 											end
@@ -37193,18 +37525,28 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 							end
 							table.insert(v2657, t165)
 						elseif exitTo3 == 3 then
-							if t8.toys.nextitem.Text == "Next item: ?" then
-								t8.toys.nextitem.Text = "Next item: " .. nextItem
-								t8.toys.itemcosts.Text = "Requirements:\n" .. table.concat(t166 or {}, "\n")
-								if t8.toys.itemmissing then
-									t8.toys.itemmissing.Text = "Missing:\n" .. table.concat(t166Miss or {}, "\n")
-								end
-								t5.RefreshFolder(t8.toys.progfolder)
-								task.delay(0.08, function()
-									if t8 and t8.toys and t8.toys.progfolder and t8.toys.progfolder.Open and t5.RefreshFolder then
-										pcall(t5.RefreshFolder, t8.toys.progfolder)
+							if t8 and t8.toys and t8.toys.nextitem then
+								local nextTxt = "Next item: " .. tostring(nextItem)
+								local reqTxt = "Requirements:\n" .. table.concat(t166 or {}, "\n")
+								local missTxt = "Missing:\n" .. table.concat(t166Miss or {}, "\n")
+								local newSig = nextTxt .. "\n||" .. reqTxt .. "\n||" .. missTxt
+								if newSig ~= _lastProgReqsSig then
+									_lastProgReqsSig = newSig
+									t8.toys.nextitem.Text = nextTxt
+									t8.toys.itemcosts.Text = reqTxt
+									if t8.toys.itemmissing then
+										t8.toys.itemmissing.Text = missTxt
 									end
-								end)
+									if _G._AtlasRefreshProgSubTree then pcall(_G._AtlasRefreshProgSubTree) end
+									if t8.toys.progfolder and t5.RefreshFolder then
+										t5.RefreshFolder(t8.toys.progfolder)
+										task.delay(0.08, function()
+											if t8 and t8.toys and t8.toys.progfolder and t8.toys.progfolder.Open and t5.RefreshFolder then
+												pcall(t5.RefreshFolder, t8.toys.progfolder)
+											end
+										end)
+									end
+								end
 							end
 							if p391.blocking then
 								return true
@@ -37218,9 +37560,6 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 					end
 					nextwake = nil
 					local v2658 = u60(ClientStatCache.Get)
-					t8.toys.nextitem.Text = "Next item: ?"
-					t8.toys.itemcosts.Text = "Requirements: ?"
-					if t8.toys.itemmissing then t8.toys.itemmissing.Text = "Missing: ?" end
 					local t167 = {}
 					local t168 = {}
 					local t169 = {}
@@ -42805,10 +43144,19 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 			end
 			u3003 = os.clock() + 300
 		end, nil, "stumpsnail")
+		local _lastAutoPlanterFieldsRefresh = 0
 		t1:Add("planterfield", function()
 			local v3015 = debug.getupvalue(CheckForNearbyHarvestablePlanters, 1)
+			t18._planterFarmCtx = nil
 			if t12.planters.method == "Nectar" then
 				local nectarCfg = t12.planters.nectar or {}
+				if nectarCfg.farmfieldsauto == true and _G._AtlasRefreshPlanterFarmFields then
+					local _nowPf = os.clock()
+					if (_nowPf - _lastAutoPlanterFieldsRefresh) >= 1.5 then
+						_lastAutoPlanterFieldsRefresh = _nowPf
+						pcall(_G._AtlasRefreshPlanterFarmFields)
+					end
+				end
 				local filterTbl = (type(nectarCfg.farmfields) == "table" and next(nectarCfg.farmfields) ~= nil) and nectarCfg.farmfields or nil
 				local bestV, bestFld = nil, nil
 				for _, v in ipairs(v3015) do
@@ -42822,6 +43170,13 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 					end
 				end
 				if bestV and bestFld then
+					if nectarCfg.farmplanterradiuson == true and bestV.Pos then
+						t18._planterFarmCtx = {
+							origin = bestV.Pos,
+							range = math.clamp(tonumber(nectarCfg.farmplanterradius) or 30, 15, 60),
+							_planterFarmRadius = true,
+						}
+					end
 					if bestFld ~= u65 then
 						v123(bestFld, true)
 					end
@@ -43976,7 +44331,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 			p455._farmPosApplied = nil
 		end
 		local savedPos = nil
-		if not p455.ignorefield and not p455.avoid and not p455.loot and not p455.xflame and not p455.combofield then
+		if not p455.ignorefield and not p455.avoid and not p455.loot and not p455.xflame and not p455.combofield and not p455._planterFarmRadius then
 			savedPos = _getSavedFarmPos(u65)
 		end
 		local v3095, v3096, v3097 = ipairs(t26)
@@ -44035,7 +44390,8 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 	end, true, nil, {"ignorefield"})
 	t1:Add("avoidmondo", function(p456)
 		if u65 == "Mountain Top Field" then
-			local HumanoidRootPart2 = t18.mondo:FindFirstChild("HumanoidRootPart")
+			local mondoInst = t18 and t18.mondo
+			local HumanoidRootPart2 = mondoInst and mondoInst.Parent and mondoInst:FindFirstChild("HumanoidRootPart")
 			if HumanoidRootPart2 then
 				local combat = t12.combat
 				local mondoChick = combat.stingers and combat.stingers2 and combat.stingers2["Mondo Chick"]
@@ -44050,7 +44406,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 				if not p456.avoid then
 					p456.avoid = {}
 				end
-				p456.avoid[HumanoidRootPart2] = 40
+				p456.avoid[HumanoidRootPart2] = 26
 				p456.range = nil
 				p456.ignoremask = true
 				p456.ignoremats = true
@@ -44251,8 +44607,9 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 					local v3142 = k.X - HumanoidRootPart.Position.X
 					local v3143 = k.Z - HumanoidRootPart.Position.Z
 					local v3144 = v3142 * v3142 + v3143 * v3143
-					local walkspeed2 = Humanoid.WalkSpeed
-					if v.End -(os.clock() + v3144 /(walkspeed2 * walkspeed2)) > 1 then
+					local walkspeed2 = math.max(12, (Humanoid and Humanoid.WalkSpeed) or 28)
+					local _pingCC = ((_G._AtlasGetPingSec and _G._AtlasGetPingSec()) or 0.06) * 0.5
+					if v.End - (os.clock() + (math.sqrt(v3144) / walkspeed2) + _pingCC) > 1 then
 						continue
 					end
 				end
@@ -44446,7 +44803,9 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 					local v3187 = Position2.X - HumanoidRootPart.Position.X
 					local v3188 = Position2.Z - HumanoidRootPart.Position.Z
 					local v3189 = v3187 * v3187 + v3188 * v3188
-					if not (v.End - os.clock()- 0.5 < v3189 /(Humanoid.WalkSpeed * Humanoid.WalkSpeed)) and (not v3182 or v3189 < v3183) and (not p467.avoid or not v122(Position2, p467.avoid)) then
+					local _wsP1 = math.max(12, (Humanoid and Humanoid.WalkSpeed) or 28)
+					local _pingP1 = ((_G._AtlasGetPingSec and _G._AtlasGetPingSec()) or 0.06) * 0.6
+					if not (v.End - os.clock() - 0.5 < (math.sqrt(v3189) / _wsP1 + _pingP1)) and (not v3182 or v3189 < v3183) and (not p467.avoid or not v122(Position2, p467.avoid)) then
 						v3183 = v3189
 						v3182 = Position2
 						v3181 = k
@@ -44564,7 +44923,11 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 						local v3227 = Position2.X - p468.origin.X
 						local v3228 = Position2.Z - p468.origin.Z
 						local v3229 = v3227 * v3227 + v3228 * v3228
-						if not (v.End - os.clock()- 0.5 < v3229 /(Humanoid.WalkSpeed * Humanoid.WalkSpeed)) and (not v3222 or v3229 < v3223) and v3229 < p468.range * p468.range then
+						local _pdx2 = Position2.X - HumanoidRootPart.Position.X
+						local _pdz2 = Position2.Z - HumanoidRootPart.Position.Z
+						local _wsP2 = math.max(12, (Humanoid and Humanoid.WalkSpeed) or 28)
+						local _pingP2 = ((_G._AtlasGetPingSec and _G._AtlasGetPingSec()) or 0.06) * 0.6
+						if not (v.End - os.clock() - 0.5 < (math.sqrt(_pdx2 * _pdx2 + _pdz2 * _pdz2) / _wsP2 + _pingP2)) and (not v3222 or v3229 < v3223) and v3229 < p468.range * p468.range then
 							if p468.avoid then
 								if v122(Position2, p468.avoid) then
 									continue
@@ -44662,8 +45025,10 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 				local v3253 = Position2.X - HumanoidRootPart.Position.X
 				local v3254 = Position2.Z - HumanoidRootPart.Position.Z
 				local v3255 = v3253 * v3253 + v3254 * v3254
-				if not (v.End - os.clock()- 0.5 < v3255 /(Humanoid.WalkSpeed * Humanoid.WalkSpeed)) and (not v3240 or not (v3241 <= v3255)) then
-					if p469.xflame and p469.range then
+				local _wsP3 = math.max(12, (Humanoid and Humanoid.WalkSpeed) or 28)
+				local _pingP3 = ((_G._AtlasGetPingSec and _G._AtlasGetPingSec()) or 0.06) * 0.6
+				if not (v.End - os.clock() - 0.5 < (math.sqrt(v3255) / _wsP3 + _pingP3)) and (not v3240 or not (v3241 <= v3255)) then
+					if (p469.xflame or p469._planterFarmRadius) and p469.range then
 						local v3256 = Position2.X - p469.origin.X
 						local v3257 = Position2.Z - p469.origin.Z
 						if p469.range * p469.range < v3256 * v3256 + v3257 * v3257 then
@@ -44747,18 +45112,21 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 		local function _syncServerEnd(entry, nowTs, srvNow)
 			if srvNow and entry and entry.ServerEnd then
 				local rem = entry.ServerEnd - srvNow
-				entry.End = nowTs + rem
-				return rem
+				if rem >= -0.5 and rem <= 6.5 then
+					entry.End = nowTs + rem
+					return rem
+				end
+				entry.ServerEnd = nil
 			end
 			return (tonumber(entry and entry.End) or 0) - nowTs
 		end
 		local function getRadii(entry)
 			local r = entry and entry.Radius
 			if r and r > 2 then
-				return math.clamp(r + sNum("catchRadiusPad", -0.25), sNum("catchRadiusMin", 3.6), sNum("catchRadiusMax", 10.0)),
-					math.clamp(r + sNum("edgeRadiusPad", -1.1), sNum("edgeRadiusMin", 2.8), sNum("edgeRadiusMax", 8.5))
+				return math.clamp(r + sNum("catchRadiusPad", 0.5), sNum("catchRadiusMin", 4.2), sNum("catchRadiusMax", 10.5)),
+					math.clamp(r + sNum("edgeRadiusPad", -0.4), sNum("edgeRadiusMin", 3.6), sNum("edgeRadiusMax", 9.5))
 			end
-			return sNum("defaultCatchRadius", 5.0), sNum("defaultEdgeRadius", 3.8)
+			return sNum("defaultCatchRadius", 5.6), sNum("defaultEdgeRadius", 4.9)
 		end
 		local function hasPlayerGlider()
 			if t12 and t12.vars and t12.vars.gliderspeed == false then return false end
@@ -44789,7 +45157,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 			return ok
 		end
 		local function isSafePoint(pt)
-			if p471.xflame and p471.range then
+			if (p471.xflame or p471._planterFarmRadius) and p471.range then
 				local ox = pt.X - p471.origin.X
 				local oz = pt.Z - p471.origin.Z
 				if p471.range * p471.range < ox * ox + oz * oz then
@@ -44831,8 +45199,6 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 			end
 			return nil
 		end
-		local _shCandPool = {}
-		local _shCandCount = 0
 		local _shSortFn = function(a, b)
 			local aEnd, bEnd = tonumber(a.data and a.data.End) or 0, tonumber(b.data and b.data.End) or 0
 			if aEnd ~= bEnd then
@@ -44842,8 +45208,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 		end
 		local function collectCands(now, respectFastFilter)
 			local hasAny = false
-			local prevN = _shCandCount
-			local n = 0
+			local cands = {}
 			local _okSrv, _srvNow = pcall(function() return workspace:GetServerTimeNow() end)
 			local srvNow = (_okSrv and type(_srvNow) == "number") and _srvNow or nil
 			for k, v in shower do
@@ -44864,29 +45229,21 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 					if not respectFastFilter or not t12.detected.fastshower or not (remS > fastWin) then
 						if isSafePoint(k) then
 							local catchR, edgeR = getRadii(v)
-							n += 1
-							local slot = _shCandPool[n]
-							if not slot then
-								slot = {}
-								_shCandPool[n] = slot
-							end
-							slot.key = k
-							slot.pos = k
-							slot.data = v
-							slot.catchR = catchR
-							slot.edgeR = edgeR
+							table.insert(cands, {
+								key = k,
+								pos = k,
+								data = v,
+								catchR = catchR,
+								edgeR = edgeR,
+							})
 						end
 					end
 				end
 			end
-			for i = n + 1, prevN do
-				_shCandPool[i] = nil
+			if #cands > 1 then
+				table.sort(cands, _shSortFn)
 			end
-			_shCandCount = n
-			if n > 1 then
-				table.sort(_shCandPool, _shSortFn)
-			end
-			return hasAny, _shCandPool, false
+			return hasAny, cands, false
 		end
 		local function _turnAccelPenalty(curVel, fromPos, toPos)
 			if not curVel then return 0 end
@@ -44922,9 +45279,9 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 				if (p472 and (c.data.End - arrive > sNum("strictLeadSec", 1.2))) then
 					return false
 				end
-				return arrive <= (c.data.End + sNum("arriveSlack", 0.02))
+				return arrive <= (c.data.End + sNum("arriveSlack", 0.05))
 			end
-			return arrive <= (c.data.End + sNum("looseArriveSlack", 0.04))
+			return arrive <= (c.data.End + sNum("looseArriveSlack", 0.08))
 		end
 		local function planChain(cands, startPos, startTime, ws, prevStar, requireStartGate, strictWindow, maxDepth, curVel)
 			-- Optimal time-windowed route planner using actual WalkSpeed ETA, zero-travel overlap bonus,
@@ -44942,7 +45299,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 			local nodes = 0
 			local MAX_NODES = math.max(50, math.floor(sNum("maxNodes", 1600)))
 			local effSpd = _effectiveMoveSpeed(ws)
-			local arriveSlack = sNum("arriveSlack", 0.02)
+			local arriveSlack = sNum("arriveSlack", 0.05)
 			local planPing = getPingLead(startTime)
 			local depthScore = sNum("depthScore", 100)
 			local weightScore = sNum("weightScore", 10)
@@ -44959,8 +45316,8 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 				if d <= 0 then
 					return 0, 0
 				end
-				local extra = isFirst and _turnAccelPenalty(curVel, a, b) or 0
-				return d, d / effSpd + extra + planPing
+				local extra = isFirst and (_turnAccelPenalty(curVel, a, b) + planPing) or 0
+				return d, d / effSpd + extra
 			end
 			local function starWeight(c)
 				if c and c.data and c.data.Kind == "beesmas" then return beesmasW end
@@ -45294,8 +45651,8 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 			local curWsNow = math.max(minWs0, Humanoid.WalkSpeed or minWs0)
 			if (curNow - lastReplan) >= replanInt then
 				lastReplan = curNow
-				-- Bail out immediately if star1 became unreachable after speed drop
-				if not t12.detected.fastshower and (dCenter - star1.catchR) / curWsNow + pingLead > (star1.data.End - curNow) + 0.12 then
+				-- Bail out only if star1 is clearly unreachable even with grace
+				if not t12.detected.fastshower and (dCenter - star1.catchR) / curWsNow > (star1.data.End - curNow) + 0.25 then
 					exitTo = 1
 					break
 				end
@@ -45501,7 +45858,9 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 							local v3315 = v.Position.X - HumanoidRootPart.Position.X
 							local v3316 = v.Position.Z - HumanoidRootPart.Position.Z
 							local v3317 = v3315 * v3315 + v3316 * v3316
-							if not (v.End - os.clock()- 0.5 < v3317 /(Humanoid.WalkSpeed * Humanoid.WalkSpeed)) then
+							local _wsPm = math.max(12, (Humanoid and Humanoid.WalkSpeed) or 28)
+							local _pingPm = ((_G._AtlasGetPingSec and _G._AtlasGetPingSec()) or 0.06) * 0.6
+							if not (v.End - os.clock() - 0.5 < (math.sqrt(v3317) / _wsPm + _pingPm)) then
 								n82 += 1
 								if not Position2 or v3317 < v3312 then
 									Position2 = v.Position
@@ -45680,7 +46039,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 			return false
 		end
 		for _, ch in ipairs(col:GetChildren()) do
-			if ch:IsA("BasePart") and ch.Transparency < 0.85 and v67(ch.Position) == fieldName then
+			if ch:IsA("BasePart") and ch.Transparency < 0.85 and not (_G._AtlasCollectedParts and _G._AtlasCollectedParts[ch]) and v67(ch.Position) == fieldName then
 				local fd = ch:FindFirstChild("FrontDecal") or ch:FindFirstChildOfClass("Decal")
 				local tex = fd and tostring(fd.Texture) or ""
 				local d = (ch.Position - cur).Magnitude
@@ -45715,7 +46074,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 		return true
 	end
 	t1:Add("meteors", function(ctx)
-		if not t12.autofarm.meteors or not u65 then
+		if not ((t12.autofarm and t12.autofarm.meteors) or (t12.autoquest and t12.autoquest.enabled and t30 and t30.tasks and t30.tasks.showers)) or not u65 then
 			return
 		end
 		if t18.meteorUtil then
@@ -45920,7 +46279,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 					local v3364 = Position2.Z - HumanoidRootPart.Position.Z
 					local v3365 = v3363 * v3363 + v3364 * v3364
 					if not v3358 or not (v3359 <= v3365) then
-						if p474.xflame and p474.range then
+						if (p474.xflame or p474._planterFarmRadius) and p474.range then
 							local v3366 = Position2.X - p474.origin.X
 							local v3367 = Position2.Z - p474.origin.Z
 							if p474.range * p474.range < v3366 * v3366 + v3367 * v3367 then
@@ -46201,7 +46560,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 				local v3414 = k.Z - HumanoidRootPart.Position.Z
 				local v3415 = v3413 * v3413 + v3414 * v3414
 				if not v3410 or not (v3411 <= v3415) then
-					if p476.xflame and p476.range then
+					if (p476.xflame or p476._planterFarmRadius) and p476.range then
 						local v3416 = k.X - p476.origin.X
 						local v3417 = k.Z - p476.origin.Z
 						if p476.range * p476.range < v3416 * v3416 + v3417 * v3417 then
@@ -46230,44 +46589,55 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 				return
 			end
 			local tgt = t18.smartInspireTarget
-			local at = t18.smartInspireAt or 0
-			if not tgt or (os.clock()- at) > 0.6 then
+			local partRef = t18.smartInspirePart
+			local tgtKey = t18.smartInspireKey or partRef
+			local function _clearOwned()
+				if t18.smartInspireTarget == tgt and (t18.smartInspireKey == tgtKey or t18.smartInspireKey == nil) then
+					t18.smartInspireTarget = nil
+					t18.smartInspirePart = nil
+					t18.smartInspireKey = nil
+					t18.smartInspireDupedKey = nil
+					t1.tasks.inspireext = nil
+				end
+			end
+			if not tgt then
 				t1.tasks.inspireext = nil
 				return
 			end
 			if u65 and v67(tgt) ~= u65 then
-				t18.smartInspireTarget = nil
-				t18.smartInspireDupedKey = nil
-				t1.tasks.inspireext = nil
+				_clearOwned()
 				return
 			end
 			if ctx.avoid and v122(tgt, ctx.avoid) then
+				_clearOwned()
 				return
 			end
-			if t18.smartInspirePart and _G._AtlasCanReachToken and HumanoidRootPart then
-				if not _G._AtlasCanReachToken(t18.smartInspirePart, HumanoidRootPart.Position, os.clock(), Humanoid and Humanoid.WalkSpeed, false, 0.08) then
-					t18.smartInspireTarget = nil
-					t18.smartInspirePart = nil
-					t18.smartInspireDupedKey = nil
-					t1.tasks.inspireext = nil
+			local movePos = tgt
+			if partRef then
+				if (not partRef.Parent) or (_G._AtlasCollectedParts and _G._AtlasCollectedParts[partRef]) then
+					_clearOwned()
 					return
 				end
+				local trNow = math.max(tonumber(partRef.Transparency) or 0, tonumber(partRef.LocalTransparencyModifier) or 0)
+				if trNow >= 0.85 then
+					_clearOwned()
+					return
+				end
+				movePos = partRef.Position
 			end
 			local dKey = t18.smartInspireDupedKey
-			u134(nil, ctx, tgt, 4)
+			u134(nil, ctx, movePos, 4)
 			if dKey and t18.dupedtokens and t18.dupedtokens[dKey] then
 				local dt = t18.dupedtokens[dKey]
 				while not (ctx.cancelled or ctx.cancelled2) do
-					if dt and dt.ChargeStart and os.clock()- dt.ChargeStart < 1 then
+					if dt and dt.ChargeStart and os.clock() - dt.ChargeStart < 1 then
 						RunService.Heartbeat:Wait()
 						continue
 					end
 					break
 				end
 			end
-			t18.smartInspireTarget = nil
-			t18.smartInspireDupedKey = nil
-			t1.tasks.inspireext = nil
+			_clearOwned()
 			return true
 		end, true, "inspireext", {"loot"})
 		t1:Add("boostext", function(ctx)
@@ -46574,10 +46944,14 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 					end
 				end
 				if t18 and t18.predictedLobs then
+					local _pingLp = (_G._AtlasGetPingSec and _G._AtlasGetPingSec()) or 0.06
 					for k, info in t18.predictedLobs do
 						if k ~= activeLobKey and (not excludeKeys or not excludeKeys[k]) and info and info.LandPos and (not info.ExpireAt or info.ExpireAt > nowT) then
 							local eta = math.max(0, (info.LandAt or nowT) - nowT)
-							if eta <= maxDetourTime + 0.15 and u65 and info.Field == u65 then
+							local ldx, ldz = info.LandPos.X - hp.X, info.LandPos.Z - hp.Z
+							local lEtaWalk = math.sqrt(ldx * ldx + ldz * ldz) / ws
+							local remLife = info.ExpireAt and (info.ExpireAt - nowT) or math.huge
+							if eta <= maxDetourTime + 0.15 and remLife >= (lEtaWalk + _pingLp * 0.8 + 0.08) and u65 and info.Field == u65 then
 								_tryPt(info.LandPos, 11.5, k, "lob")
 							end
 						end
@@ -46901,7 +47275,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 							local v3427 = Position2.Z - HumanoidRootPart.Position.Z
 							local v3428 = v3426 * v3426 + v3427 * v3427
 							if not v3421 or not (v3422 <= v3428) then
-								if p477.xflame and p477.range then
+								if (p477.xflame or p477._planterFarmRadius) and p477.range then
 									local v3429 = Position2.X - p477.origin.X
 									local v3430 = Position2.Z - p477.origin.Z
 									if p477.range * p477.range < v3429 * v3429 + v3430 * v3430 then
@@ -46989,7 +47363,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 						end
 					end
 					if v.Field == u65 and not (v.End - os.clock() > 1) and (not v3440 or not (Start <= v.Start)) then
-						if p478.xflame and p478.range then
+						if (p478.xflame or p478._planterFarmRadius) and p478.range then
 							local v3445 = k.X - p478.origin.X
 							local v3446 = k.Z - p478.origin.Z
 							if p478.range * p478.range < v3445 * v3445 + v3446 * v3446 then
@@ -47020,13 +47394,14 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 						local v3450 = k.Z - HumanoidRootPart.Position.Z
 						local v3451 = v3449 * v3449 + v3450 * v3450
 						local Start2 = v.Start
-						local walkspeed2 = Humanoid.WalkSpeed
-						local v3454 = v3451 /(walkspeed2 * walkspeed2)
+						local walkspeed2 = math.max(12, (Humanoid and Humanoid.WalkSpeed) or 28)
+						local _pingCo = ((_G._AtlasGetPingSec and _G._AtlasGetPingSec()) or 0.06) * 0.5
+						local v3454 = (math.sqrt(v3451) / walkspeed2) + _pingCo
 						local v3455 = os.clock() + v3454
 						if v3455 < Start2 + 2.5 then
-							local v3456 = Start2 + v3454 +(Start2 + 2.5 - v3455)
+							local v3456 = Start2 + v3454 + (Start2 + 2.5 - v3455)
 							if not v3440 or not (v3441 <= v3456) then
-								if p478.xflame and p478.range then
+								if (p478.xflame or p478._planterFarmRadius) and p478.range then
 									local v3457 = k.X - p478.origin.X
 									local v3458 = k.Z - p478.origin.Z
 									if p478.range * p478.range < v3457 * v3457 + v3458 * v3458 then
@@ -47127,7 +47502,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 					local v3477 = v.Z - hrpPos.Z
 					local v3478 = v3476 * v3476 + v3477 * v3477
 					if not v3472 or v3478 < v3473 then
-						if p479.xflame and p479.range then
+						if (p479.xflame or p479._planterFarmRadius) and p479.range then
 							local v3479 = v.X - p479.origin.X
 							local v3480 = v.Z - p479.origin.Z
 							if p479.range * p479.range < v3479 * v3479 + v3480 * v3480 then
@@ -47195,7 +47570,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 					end
 					local Position2 = v.Position
 					if p480.ignoreheight or math.abs(Position2.Y - hrpPos.Y) < 6 then
-						if p480.xflame and p480.range then
+						if (p480.xflame or p480._planterFarmRadius) and p480.range then
 							local rx = Position2.X - p480.origin.X
 							local rz = Position2.Z - p480.origin.Z
 							if p480.range * p480.range < rx * rx + rz * rz then
@@ -47241,7 +47616,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 						local isQL = (qLoot and qLoot[k] ~= nil)
 						local effD2 = isQL and math.max(0, d2 * 0.45 - 64) or d2
 						if effD2 < bestEffD2 then
-							if p480.xflame and p480.range then
+							if (p480.xflame or p480._planterFarmRadius) and p480.range then
 								local rx = v.X - p480.origin.X
 								local rz = v.Z - p480.origin.Z
 								if p480.range * p480.range < rx * rx + rz * rz then
@@ -47269,7 +47644,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 						local dz = v.Z - hrpPos.Z
 						local d2 = dx * dx + dz * dz
 						if d2 < bestD2 then
-							if p480.xflame and p480.range then
+							if (p480.xflame or p480._planterFarmRadius) and p480.range then
 								local rx = v.X - p480.origin.X
 								local rz = v.Z - p480.origin.Z
 								if p480.range * p480.range < rx * rx + rz * rz then
@@ -48166,7 +48541,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 						))
 					if _better then
 						if not (_isSparkle and spOn) then
-							if p493.xflame and p493.range then
+							if (p493.xflame or p493._planterFarmRadius) and p493.range then
 								local v3704 = Position2.X - p493.origin.X
 								local v3705 = Position2.Z - p493.origin.Z
 								if p493.range * p493.range < v3704 * v3704 + v3705 * v3705 then
@@ -48325,14 +48700,51 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 								end
 							end
 						end
-						local waitEnd = os.clock() + 0.08
+						if Humanoid and Humanoid.Parent and HumanoidRootPart and HumanoidRootPart.Parent and p494.avoid then
+							local mp = HumanoidRootPart.Position
+							local escX, escZ = 0, 0
+							for ak, ar in p494.avoid do
+								local ap = (typeof(ak) == "Vector3") and ak or (typeof(ak) == "Instance" and ak.Parent and ak.Position) or nil
+								if ap then
+									local rx, rz = mp.X - ap.X, mp.Z - ap.Z
+									local rd = math.sqrt(rx * rx + rz * rz)
+									local rad = tonumber(ar) or 20
+									if rd < rad + 18 then
+										if rd > 0.1 then
+											local w = math.max(0.4, (rad + 18 - rd) / math.max(rad, 1))
+											escX += (rx / rd) * w
+											escZ += (rz / rd) * w
+										else
+											escX += 1
+										end
+									end
+								end
+							end
+							local em = math.sqrt(escX * escX + escZ * escZ)
+							if em > 0.05 then
+								local ux, uz = escX / em, escZ / em
+								Humanoid:Move(Vector3.new(ux, 0, uz), false)
+								RunService.PreRender:Wait()
+								return true
+							end
+						end
+						local waitEnd = os.clock() + 0.04
 						while not (p494.cancelled or p494.cancelled2 or os.clock() >= waitEnd) do
 							RunService.Heartbeat:Wait()
 						end
 						return true
 					elseif p494.range then
+						-- When anchored to a planter, head straight back if drifted outside radius
+						if p494._planterFarmRadius and p494.origin then
+							local _pdx = HumanoidRootPart.Position.X - p494.origin.X
+							local _pdz = HumanoidRootPart.Position.Z - p494.origin.Z
+							if (_pdx * _pdx + _pdz * _pdz) > (p494.range * p494.range) then
+								v3717 = p494.origin.X
+								v3718 = p494.origin.Z
+							end
+						end
 						-- Improved Atlas ranged pattern: prefer safe reachable lob inside range first
-						if _G._AtlasLobPlanner and _G._AtlasLobPlanner.pickBest then
+						if not v3717 and _G._AtlasLobPlanner and _G._AtlasLobPlanner.pickBest then
 							local bestRL = _G._AtlasLobPlanner.pickBest(HumanoidRootPart.Position, p494.avoid, u65, (u65 == "Ant Field"), p494.range, p494.origin, os.clock())
 							if bestRL then
 								v3717 = bestRL.landPos.X
@@ -48355,7 +48767,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 								break
 							end
 						end
-						if not v3717 and p494._farmPosApplied and p494.origin then
+						if not v3717 and (p494._farmPosApplied or p494._planterFarmRadius) and p494.origin then
 							v3717 = p494.origin.X + math.random(-4, 4)
 							v3718 = p494.origin.Z + math.random(-4, 4)
 						end
@@ -48567,9 +48979,15 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 							pcall(function() if v and v.Destroy then v:Destroy() end end)
 						end
 					end
+					if _G._AtlasReleaseBodyGyro then
+						pcall(_G._AtlasReleaseBodyGyro, true)
+					end
 					if u109 then
 						pcall(function() u109:Destroy() end)
 						u109 = nil
+					end
+					if Humanoid and Humanoid.Parent then
+						pcall(function() Humanoid.AutoRotate = true end)
 					end
 					_G.loading = nil
 					_G.AtlasStopTasks = nil
@@ -55125,6 +55543,10 @@ do
 				end
 			end
 			_atlasHardStopMovement()
+			if _G._AtlasReleaseBodyGyro then
+				local _baKeepingAim = t12 and t12.assist and t12.assist.enabled and t12.assist.smartToolAim
+				pcall(_G._AtlasReleaseBodyGyro, not _baKeepingAim)
+			end
 			if not silentToggle and home.stop_everything then
 				pcall(t5.ToggleSwitch, home.stop_everything, true, true)
 			end
@@ -55195,6 +55617,87 @@ do
 				end
 			end
 		end)
+		do
+			local _vars = t12 and t12.vars
+			if _vars then
+				if _vars.scriptToggleKeybind == nil then _vars.scriptToggleKeybind = "F7" end
+				if _vars.scriptToggleKeybindSound == nil then _vars.scriptToggleKeybindSound = true end
+			end
+			local _scRebinding = false
+			local _scBindBtn
+			local function _playScriptToggleSound(isOn)
+				local v = t12 and t12.vars
+				if v and v.scriptToggleKeybindSound == false then return end
+				pcall(function()
+					local ss = game:GetService("SoundService")
+					local snd = Instance.new("Sound")
+					snd.Name = "AtlasScriptToggleCue"
+					snd.SoundId = "rbxasset://sounds/electronicpingshort.wav"
+					snd.Volume = 0.45
+					snd.PlaybackSpeed = isOn and 1.25 or 0.78
+					snd.Parent = ss
+					snd:Play()
+					task.delay(0.8, function()
+						pcall(snd.Destroy, snd)
+					end)
+				end)
+			end
+			local function _scFormatBindText()
+				if _scRebinding then
+					return "Script Bind: Press key... (Esc = clear)"
+				end
+				local kName = tostring((t12 and t12.vars and t12.vars.scriptToggleKeybind) or "")
+				return "Script Bind: " .. (kName ~= "" and kName or "None")
+			end
+			local function _scUpdateBindBtn()
+				if _scBindBtn and _scBindBtn.Instance then
+					local txt = _scFormatBindText()
+					_scBindBtn.Instance.Text = txt
+					local w = TextService:GetTextSize(txt, 13, Enum.Font.GothamBold, Vector2.new(320, 200)).X + 20
+					_scBindBtn.Instance.Size = UDim2.fromOffset(w, 20)
+				end
+			end
+			_scBindBtn = v3817(_scFormatBindText(), Home2, function()
+				_scRebinding = not _scRebinding
+				_scUpdateBindBtn()
+			end)
+			home.scriptToggleBind = _scBindBtn
+			if _vars then
+				home.scriptToggleBindSound = v3818("Script Bind Sound", Home2, nil, _vars, "scriptToggleKeybindSound", {
+					Tooltip = "Plays a short ON/OFF sound cue when toggling the main script with the keybind."
+				})
+			end
+			t10:Add("scriptToggleKeybind", UserInputService.InputBegan:Connect(function(inp, gpe)
+				if not (_AtlasCore and _AtlasCore.Active) then return end
+				if UserInputService:GetFocusedTextBox() then return end
+				if inp.UserInputType ~= Enum.UserInputType.Keyboard then return end
+				local v = t12 and t12.vars
+				if not v then return end
+				if _scRebinding then
+					if inp.KeyCode == Enum.KeyCode.Escape or inp.KeyCode == Enum.KeyCode.Backspace then
+						v.scriptToggleKeybind = ""
+					elseif inp.KeyCode ~= Enum.KeyCode.Unknown then
+						v.scriptToggleKeybind = inp.KeyCode.Name
+					else
+						return
+					end
+					_scRebinding = false
+					_scUpdateBindBtn()
+					_playScriptToggleSound(true)
+					if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) end
+					return
+				end
+				if gpe then return end
+				local bindName = tostring(v.scriptToggleKeybind or "")
+				if bindName ~= "" and inp.KeyCode.Name == bindName then
+					local isStopped = (_G._AtlasStopped == true) or (t18 and t18._stopped == true) or (u27 ~= true)
+					local nextStopped = not isStopped
+					t5.ToggleSwitch(home.stop_everything, nextStopped)
+					_playScriptToggleSound(not nextStopped)
+				end
+			end))
+			_G._AtlasUpdateScriptBindUI = _scUpdateBindBtn
+		end
 		t5.ToggleFolder(Home2, true)
 		do(function()
 				local server = v3816("Server", Home)
@@ -69140,23 +69643,31 @@ do
 						return "token"
 					end
 					local expMarginCfg = math.clamp(tonumber(afB.inspireExpiryMargin) or 0.50, 0.10, 1.50)
+					local _inspCommittedValid = false
+					local _inspRunning = (t1 and t1.task2 and t1.task2.name == "inspireext") == true
 					local function _considerInsp(pos, cKey, kind, dKey, tokLeft, isFading, hasExact)
 						if not _srcEnabled(kind) then return end
 						if not (root and hum and hum.Health > 0 and _inScope(pos)) then return end
+						local isPart = (kind == "token" or kind == "star" or kind == "beesmas")
 						local eta = _etaTo(pos)
-						if tokLeft ~= nil and tokLeft < (eta + 0.12) then return end
+						-- Only drop a token if its exact server timer says it's already gone
+						if hasExact and tokLeft ~= nil and tokLeft <= 0.05 then return end
 						local sr = math.clamp(tonumber(srcOrd[kind]) or _defaultInspSrcOrder[kind] or 5, 1, 5)
 						local slack = (tokLeft ~= nil) and (tokLeft - eta) or 3.0
 						if slack < inspUrgentSlack then inspUrgentSlack = slack; inspUrgentPos = pos end
 						local blinkUrg = (isFading == true and not hasExact and tokLeft ~= nil and slack <= (expMarginCfg + 0.35))
 						local urgent = blinkUrg or (tokLeft ~= nil and slack <= expMarginCfg)
-						local score = sr * 3.0 + eta * 0.4 - (urgent and 8.0 or 0)
-						local holdCommit = urgent and 0.55 or 0.35
-						if _commit.inspKey == cKey and (nowC - _commit.inspAt) <= holdCommit then
-							score -= 2.2
+						-- Clean ordering: expiring/blinking first, then source rank, then nearest
+						local score = (urgent and -100.0 or 0) + sr * 3.0 + eta
+						if _commit.inspKey == cKey then
+							_inspCommittedValid = true
+							-- Stay on the chosen live token until it's actually collected/gone
+							if _inspRunning then
+								score = -1000.0
+							end
 						end
 						if (not bestInsp) or score < bestInsp.score then
-							bestInsp = {pos = pos, part = (kind == "token" or kind == "star" or kind == "beesmas") and cKey or nil, key = cKey, kind = kind, dKey = dKey, eta = eta, tokLeft = tokLeft, isFading = isFading == true, hasExact = hasExact == true, blinkUrg = blinkUrg, srcRank = sr, score = score, urgent = urgent}
+							bestInsp = {pos = pos, part = isPart and cKey or nil, key = cKey, kind = kind, dKey = dKey, eta = eta, tokLeft = tokLeft, isFading = isFading == true, hasExact = hasExact == true, blinkUrg = blinkUrg, srcRank = sr, score = score, urgent = urgent}
 						end
 					end
 					if runInsp and root and hum and hum.Health > 0 then
@@ -69434,20 +69945,28 @@ do
 							trigInsp = (inspStacks > 0) and buffExp or true
 						end
 					end
+					if not _inspCommittedValid then
+						_commit.inspKey = nil
+						_commit.inspAt = 0
+					end
 					if trigInsp and bestInsp and t18 then
 						_applyInspirePriority(afB.inspirePriority)
-						_commit.inspKey = bestInsp.key; _commit.inspAt = nowC; _commit.inspScore = bestInsp.score
+						_commit.inspKey = bestInsp.key
+						_commit.inspAt = nowC
+						_commit.inspScore = bestInsp.score
 						t18.smartInspireTarget = bestInsp.pos
 						t18.smartInspirePart = bestInsp.part
+						t18.smartInspireKey = bestInsp.key
 						t18.smartInspireDupedKey = bestInsp.dKey
 						t18.smartInspireAt = nowC
 						t1.tasks.inspireext = true
-						if t1.task2 and t1.priority.inspireext and t1.priority.inspireext < t1.task2.priority then
+						if t1.task2 and t1.task2.name ~= "inspireext" and t1.priority.inspireext and t1.priority.inspireext < t1.task2.priority then
 							t1.context.cancelled2 = true
 						end
-					elseif t18 and (nowC - (t18.smartInspireAt or 0)) > 0.55 then
+					elseif t18 and not _inspRunning then
 						t18.smartInspireTarget = nil
 						t18.smartInspirePart = nil
+						t18.smartInspireKey = nil
 						t18.smartInspireDupedKey = nil
 						t1.tasks.inspireext = nil
 					end
@@ -70438,7 +70957,11 @@ do
 	farming.method = v3820("Face Method", faceSettings, {
 		"Shift Lock",
 		"BodyGyro"
-	}, nil, nil, face, "method")
+	}, nil, function(val)
+		if val ~= "BodyGyro" and _G._AtlasReleaseBodyGyro then
+			pcall(_G._AtlasReleaseBodyGyro, true)
+		end
+	end, face, "method")
 	farming.direction = v3820("Shift Lock Direction", faceSettings, {
 		"North",
 		"East",
@@ -71581,6 +72104,29 @@ do
 			return false
 		end
 
+		local function _isSnowflakeAllowedByCfg(part)
+			if t18 and t18._snowMachineActive then
+				return true
+			end
+			local sfCfg = t12 and t12.snowflakes
+			if not sfCfg or sfCfg.enabled ~= true then
+				return false
+			end
+			local fld = part and v67 and v67(part.Position) or nil
+			if sfCfg.onlyAllowedFields ~= false and type(sfCfg.allowedFields) == "table" then
+				if not fld or not sfCfg.allowedFields[fld] then
+					return false
+				end
+			end
+			if sfCfg.neighborFields ~= true then
+				local activeFld = (type(u65) == "string" and u65 ~= "") and u65 or nil
+				if activeFld and fld and fld ~= activeFld then
+					return false
+				end
+			end
+			return true
+		end
+
 		_G._AtlasClassifyLootToken = function(part)
 			if not (part and part.Parent and part:IsA("BasePart")) then return false, nil, nil end
 			local tex, aid = _extractTokenMedia(part)
@@ -71601,7 +72147,7 @@ do
 			end
 			local attrName = part:GetAttribute("Token") or part:GetAttribute("Item")
 			if _isSnowflakeToken(part, aid, attrName) then
-				if tespCfg.snowflakeTokens == false then return false, nil, "Snowflake" end
+				if tespCfg.snowflakeTokens == false or not _isSnowflakeAllowedByCfg(part) then return false, nil, "Snowflake" end
 				local cat = _resolveTokenCategory("snowflake", "Prefer")
 				return _isTokenChecked("snowflake") and (cat == "Special" or cat == "Prefer"), cat, "Snowflake"
 			end
@@ -72686,18 +73232,32 @@ do
 			if rec and rec.expired then return false end
 			if not myPos then return estRem > (0.14 + pingS * 1.0) end
 			local tp = part.Position
-			local dx, dz = tp.X - myPos.X, tp.Z - myPos.Z
+			local dx, dy, dz = tp.X - myPos.X, tp.Y - myPos.Y, tp.Z - myPos.Z
 			local hd = math.sqrt(dx * dx + dz * dz)
-			if hd <= 6.5 then return estRem > math.max(0.05, pingS * 0.6) end
+			if hd <= 6.5 and math.abs(dy) <= 6.0 then return estRem > math.max(0.05, pingS * 0.6) end
 			if estRem <= (0.10 + pingS * 0.85) then return false end
 			local ws = tonumber(walkSpeed) or (Humanoid and Humanoid.WalkSpeed) or 28
 			if ws < 12 then ws = 12 end
 			local effSpd = ws
-			if hd >= 32 and t12 and t12.vars and t12.vars.gliderspeed ~= false then
-				effSpd = math.max(ws, 52)
+			if hd >= 52 and dy <= 3.5 and t12 and t12.vars and t12.vars.gliderspeed ~= false then
+				local gSpd = math.clamp((t18 and t18._gliderSpeedEst) or math.max(ws * 1.35, 52), ws, math.max(ws, 130))
+				effSpd = ws * 0.35 + gSpd * 0.65
 			end
-			local margin = (extraMargin or 0.10) + pingS * 1.1
-			local travelTime = (hd / effSpd) + margin
+			local climbPen = dy > 2.5 and (dy / 18) or 0
+			local turnBias = 0
+			if HumanoidRootPart and hd > 4.0 then
+				local okMv, mv = pcall(function() return HumanoidRootPart.AssemblyLinearVelocity end)
+				if okMv and typeof(mv) == "Vector3" then
+					local hSpd = math.sqrt(mv.X * mv.X + mv.Z * mv.Z)
+					if hSpd > 8 then
+						local dot = (dx * mv.X + dz * mv.Z) / (hd * hSpd)
+						-- Slight penalty when reversing direction, small bonus when already moving toward token
+						turnBias = -math.clamp(dot, -1, 1) * 0.08
+					end
+				end
+			end
+			local margin = math.max(0.04, (extraMargin or 0.10) + pingS * 1.1 + turnBias)
+			local travelTime = (hd / effSpd) + climbPen + margin
 			if isFading or hasExact or (rec and (nowC - rec.seenAt) >= 0.5) then
 				return estRem >= travelTime
 			end
@@ -72933,7 +73493,7 @@ do
 			else
 				local attrName = part:GetAttribute("Token") or part:GetAttribute("Item")
 				if _isSnowflakeToken(part, aid, attrName) then
-					if tespCfg.snowflakeTokens ~= false and _isTokenChecked("snowflake") then
+					if tespCfg.snowflakeTokens ~= false and _isTokenChecked("snowflake") and _isSnowflakeAllowedByCfg(part) then
 						local cat = _resolveTokenCategory("snowflake", "Prefer")
 						local info = tokenCatalog["snowflake"]
 						res = {key = "snowflake", name = "Snowflake", icon = (info and info.icon ~= "") and info.icon or "rbxassetid://6087969886", cat = cat, tier = (cat == "Special" and 3) or (cat == "Prefer" and 2) or 1}
@@ -75202,16 +75762,42 @@ do
 	local nectar2 = planters2.nectar
 	nectar.folder = Nectar
 	nectar.farmfield = v3818("Farm In Field", Nectar, t3.planters, nectar2, "farmfield")
+	if nectar2.farmfieldsauto == nil then nectar2.farmfieldsauto = false end
 	if nectar2.farmfields == nil then nectar2.farmfields = false end
+	if nectar2.farmplanterradiuson == nil then nectar2.farmplanterradiuson = false end
+	if tonumber(nectar2.farmplanterradius) == nil then nectar2.farmplanterradius = 30 end
 	local _farmFieldIconMap = {}
+	local _refreshFarmFieldsDropdown
+	nectar.farmfieldsauto = v3818("Farm Fields: Auto", Nectar, function(on)
+		if on and _refreshFarmFieldsDropdown then
+			pcall(_refreshFarmFieldsDropdown, true)
+		end
+		if t3.planters then t3.planters() end
+		if _G.AtlasSavePreset then _G.AtlasSavePreset() end
+	end, nectar2, "farmfieldsauto", {
+		Tooltip = "Automatically checks all currently active planters in Farm Fields and keeps them synced when planters are harvested or replanted."
+	})
 	nectar.farmfields = v3820("Farm Fields", Nectar, {}, nil, t3.planters, nectar2, "farmfields", {
 		Multiple = true,
 		Width = 250,
 		IconMap = _farmFieldIconMap,
 		Tooltip = "Shows only the 3 active planters currently on fields (planter icon + field). Leave empty to farm any planted field."
 	})
+	nectar.farmplanterradiuson = v3818("Farm In Planter Radius", Nectar, function()
+		if t3.planters then t3.planters() end
+		if _G.AtlasSavePreset then _G.AtlasSavePreset() end
+	end, nectar2, "farmplanterradiuson", {
+		Tooltip = "Keeps farming and token collection within the configured stud radius around the active planter."
+	})
+	nectar.farmplanterradius = v3821("Planter Radius (studs)", Nectar, function()
+		if _G.AtlasSavePreset then _G.AtlasSavePreset() end
+	end, 15, 60, nectar2, "farmplanterradius", {
+		Left = true,
+		Res = 1,
+		Tooltip = "Max distance from the farmed planter (recommended 20-40 studs)."
+	})
 	local _farmFieldsSig = nil
-	local function _refreshFarmFieldsDropdown()
+	_refreshFarmFieldsDropdown = function(force)
 		if not (nectar.farmfields and nectar.farmfields.Instance and nectar.farmfields.Instance.Parent) then return end
 		local entries, seen = {}, {}
 		local okUp, plist = pcall(debug.getupvalue, CheckForNearbyHarvestablePlanters, 1)
@@ -75234,7 +75820,30 @@ do
 			table.insert(sigParts, e.field .. "|" .. e.icon .. "|" .. e.pName)
 		end
 		local sig = table.concat(sigParts, ";")
-		if sig == _farmFieldsSig then return end
+		local autoChanged = false
+		if nectar2.farmfieldsauto == true then
+			local autoTbl = {}
+			for _, e in ipairs(entries) do
+				autoTbl[e.field] = true
+			end
+			if type(nectar2.farmfields) ~= "table" then
+				autoChanged = next(autoTbl) ~= nil
+			else
+				for k, v in nectar2.farmfields do
+					if v and not autoTbl[k] then autoChanged = true; break end
+				end
+				if not autoChanged then
+					for k in autoTbl do
+						if nectar2.farmfields[k] ~= true then autoChanged = true; break end
+					end
+				end
+			end
+			if autoChanged or force then
+				nectar2.farmfields = next(autoTbl) and autoTbl or false
+				if autoChanged and _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) end
+			end
+		end
+		if not force and not autoChanged and sig == _farmFieldsSig then return end
 		_farmFieldsSig = sig
 		local wasOpen = nectar.farmfields.Open == true
 		table.clear(_farmFieldIconMap)
@@ -75247,6 +75856,8 @@ do
 		end
 		if type(nectar2.farmfields) == "table" then
 			t5.SetDropdown(nectar.farmfields, nectar2.farmfields)
+		else
+			t5.SetDropdown(nectar.farmfields, false)
 		end
 		if wasOpen then
 			if #entries > 0 then
@@ -75259,11 +75870,11 @@ do
 	_G._AtlasRefreshPlanterFarmFields = _refreshFarmFieldsDropdown
 	if nectar.farmfields and nectar.farmfields.Button then
 		nectar.farmfields.Button.MouseButton1Down:Connect(function()
-			pcall(_refreshFarmFieldsDropdown)
+			pcall(_refreshFarmFieldsDropdown, true)
 		end)
 	end
 	task.defer(function()
-		pcall(_refreshFarmFieldsDropdown)
+		pcall(_refreshFarmFieldsDropdown, true)
 	end)
 	nectar.ignoresmoking = v3818("Don't Harvest Smoking", Nectar, t3.planters, nectar2, "ignoresmoking")
 	local function _fmt15m(hrs)
@@ -75475,6 +76086,107 @@ do
 		end
 		_syncNectarVisual()
 		v3814("icon: on/off  •  1-5: priority  •  slider: min", Nectar)
+		v3813(Nectar, 4)
+		if tonumber(nectar2.boostothersfull) == nil then nectar2.boostothersfull = 22 end
+		for _, nm in ipairs(_nectarMeta) do
+			if nectar2[nm.key .. "boost"] == nil then nectar2[nm.key .. "boost"] = false end
+			if tonumber(nectar2[nm.key .. "boostlow"]) == nil then nectar2[nm.key .. "boostlow"] = 2 end
+		end
+		v3814("3× Fill (when other enabled nectars are full)", Nectar)
+		nectar.boostothersfull = v3821("Others Full At", Nectar, function()
+			if t3.planters then t3.planters() end
+			if _G.AtlasSavePreset then _G.AtlasSavePreset() end
+		end, 16, 24, nectar2, "boostothersfull", {
+			Left = true,
+			Res = 0.25,
+			Format = _fmt15m,
+			Tooltip = "All other enabled nectars must be at or above this value to use all 3 planters on the low nectar."
+		})
+		local _bRows = {}
+		local _boostListFrame = instanceNew("Frame")
+		_boostListFrame.Size, _boostListFrame.BackgroundTransparency = UDim2.new(1, - 2, 0, 5 * 30), 1
+		_boostListFrame.Parent = Nectar.Box
+		local _blLayout = instanceNew("UIListLayout")
+		_blLayout.SortOrder, _blLayout.Padding = Enum.SortOrder.LayoutOrder, UDim.new(0, 3)
+		_blLayout.Parent = _boostListFrame
+		local function _syncBoostVisual()
+			for idx, nm in ipairs(_nectarMeta) do
+				local k = nm.key
+				local rw = _bRows[k]
+				if rw then
+					local on = nectar2[k .. "boost"] == true
+					rw.frame.LayoutOrder = idx
+					rw.frame.BackgroundColor3 = on and Color3.fromRGB(24, 30, 42) or Color3.fromRGB(16, 17, 20)
+					rw.frame.BackgroundTransparency = on and 0.05 or 0.35
+					if rw.stroke then
+						rw.stroke.Color = on and rw.color or Color3.fromRGB(56, 40, 42)
+						rw.stroke.Transparency = on and 0.55 or 0.45
+					end
+					rw.badge.Text = on and "3×" or "×"
+					rw.badge.BackgroundColor3 = on and Color3.fromRGB(40, 52, 74) or Color3.fromRGB(46, 26, 28)
+					rw.badge.TextColor3 = on and Color3.new(1, 1, 1) or Color3.fromRGB(168, 92, 98)
+					rw.icon.ImageColor3 = on and rw.color or Color3.fromRGB(82, 86, 94)
+					rw.icon.ImageTransparency = on and 0 or 0.68
+					if rw.slider and rw.slider.Indicator then
+						rw.slider.Indicator.BackgroundTransparency = on and 0 or 0.72
+					end
+					if rw.slider and rw.slider.Text then
+						rw.slider.Text.TextColor3 = on and Color3.fromRGB(236, 240, 248) or Color3.fromRGB(112, 114, 122)
+					end
+					if rw.slider and rw.slider.Value then
+						rw.slider.Value.TextColor3 = on and Color3.fromRGB(236, 240, 248) or Color3.fromRGB(112, 114, 122)
+					end
+					local val = math.clamp(tonumber(nectar2[k .. "boostlow"]) or 2, 0.25, 12)
+					local disp = math.floor(math.floor(val / 0.25 + 0.5) * 0.25 * 100) / 100
+					rw.slider.Indicator.Size = UDim2.new((val - 0.25) / 11.75, 0, 0, 20)
+					rw.slider.Value.Text = on and ("<" .. _fmt15m(disp)) or "OFF"
+				end
+			end
+		end
+		nectar.syncBoostVisual = _syncBoostVisual
+		for _, nm in ipairs(_nectarMeta) do
+			local k = nm.key
+			local rf = instanceNew("Frame")
+			rf.Size, rf.BackgroundColor3, rf.BorderSizePixel = UDim2.new(1, 0, 0, 27), Color3.fromRGB(24, 30, 42), 0
+			rf.Parent = _boostListFrame
+			local rc = instanceNew("UICorner")
+			rc.CornerRadius = UDim.new(0, 5)
+			rc.Parent = rf
+			local rs = instanceNew("UIStroke")
+			rs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+			rs.Thickness = 1
+			rs.Transparency = 0.55
+			rs.Color = nm.color
+			rs.Parent = rf
+			local ic = instanceNew("ImageButton")
+			ic.Size, ic.Position, ic.Image = UDim2.fromOffset(18, 18), UDim2.new(0, 6, 0.5, - 9), nm.icon
+			ic.BackgroundTransparency, ic.ScaleType, ic.AutoButtonColor, ic.BorderSizePixel = 1, Enum.ScaleType.Fit, false, 0
+			ic.Parent = rf
+			local function _toggleBoost()
+				nectar2[k .. "boost"] = not (nectar2[k .. "boost"] == true)
+				_syncBoostVisual()
+				if t3.planters then t3.planters() end
+				if _G.AtlasSavePreset then _G.AtlasSavePreset() end
+			end
+			ic.MouseButton1Click:Connect(_toggleBoost)
+			local sl = v3821(nm.name, {Box = rf}, function()
+				_syncBoostVisual()
+				if t3.planters then t3.planters() end
+				if _G.AtlasSavePreset then _G.AtlasSavePreset() end
+			end, 0.25, 12, nectar2, k .. "boostlow", {Left = true, Scale = true, Res = 0.25, Format = function(h) return "<" .. _fmt15m(h) end})
+			sl.Instance.Position, sl.Instance.Size = UDim2.new(0, 29, 0.5, - 10), UDim2.new(1, - 61, 0, 20)
+			nectar[nm.name .. "boostlow"] = sl
+			local bg = instanceNew("TextButton")
+			bg.Size, bg.Position = UDim2.fromOffset(24, 20), UDim2.new(1, - 28, 0.5, - 10)
+			bg.BackgroundColor3, bg.TextColor3, bg.BorderSizePixel = Color3.fromRGB(40, 50, 70), Color3.new(1, 1, 1), 0
+			bg.Font, bg.TextSize, bg.AutoButtonColor = Enum.Font.GothamBold, 10, false
+			bg.Parent = rf
+			local bgc = instanceNew("UICorner") bgc.CornerRadius = UDim.new(0, 4) bgc.Parent = bg
+			bg.MouseButton1Click:Connect(_toggleBoost)
+			_bRows[k] = {frame = rf, stroke = rs, icon = ic, slider = sl, badge = bg, color = nm.color}
+		end
+		_syncBoostVisual()
+		v3814("icon / 3×: on/off  •  slider: trigger below", Nectar)
 	end
 	if v98 then
 		t5.ToggleFolder(Nectar, true)
@@ -78938,7 +79650,7 @@ do
 		subToggleBtn.Font = Enum.Font.GothamBold
 		subToggleBtn.TextSize = 10.5
 		subToggleBtn.TextColor3 = Color3.fromRGB(216, 224, 240)
-		subToggleBtn.Text = "Состав ▸"
+		subToggleBtn.Text = "Состав +"
 		subToggleBtn.Parent = subBar
 		local stc = instanceNew("UICorner")
 		stc.CornerRadius = UDim.new(0, 4)
@@ -79137,7 +79849,7 @@ do
 					expBtn.Font = Enum.Font.GothamBold
 					expBtn.TextSize = 10
 					expBtn.TextColor3 = Color3.fromRGB(168, 198, 240)
-					expBtn.Text = subExpanded[node.id] and "▾" or "▸"
+					expBtn.Text = subExpanded[node.id] and "-" or "+"
 					expBtn.Parent = row
 					expBtn.Activated:Connect(function()
 						subExpanded[node.id] = not subExpanded[node.id]
@@ -79217,7 +79929,7 @@ do
 		_G._AtlasRefreshProgSubTree = _renderProgSubTree
 		subToggleBtn.Activated:Connect(function()
 			subOpen = not subOpen
-			subToggleBtn.Text = subOpen and "Состав ▾" or "Состав ▸"
+			subToggleBtn.Text = subOpen and "Состав -" or "Состав +"
 			_renderProgSubTree()
 			if Progression and Progression.Open and t5.RefreshFolder then
 				pcall(t5.RefreshFolder, Progression)
@@ -81626,7 +82338,9 @@ do
 		local _gcTitle = nil
 		local function _gcPruneSpawnAlerts(nowTs)
 			for k, info in _spawnAlertsActive do
-				if info.expiresAt and nowTs >= info.expiresAt then
+				if info.inst and typeof(info.inst) == "Instance" and not info.inst.Parent then
+					_spawnAlertsActive[k] = nil
+				elseif not info.sticky and info.expiresAt and nowTs >= info.expiresAt then
 					_spawnAlertsActive[k] = nil
 				end
 			end
@@ -81873,34 +82587,45 @@ do
 			end)
 		end
 
-		_G._AtlasPushUnifiedAlert = function(kind, subtitle, fieldName, accentColor, ttlSec)
+		_G._AtlasPushUnifiedAlert = function(kind, subtitle, fieldName, accentColor, ttlSec, liveInst)
 			if not (t12 and t12.misc and t12.misc.spawnAlerts ~= false) then return end
 			local nowTs = os.clock()
 			_gcPruneSpawnAlerts(nowTs)
 			_spawnAlertSeq += 1
 			local fStr = tostring(fieldName or "Unknown Field")
 			local subStr = tostring(subtitle or kind or "Alert")
+			local effTtl = tonumber(ttlSec)
+			local isSticky = (effTtl ~= nil and effTtl <= 0)
+			local hasInst = (typeof(liveInst) == "Instance" and liveInst.Parent ~= nil)
 			local key = "sp:" .. tostring(kind or "alert") .. ":" .. fStr .. ":" .. tostring(_spawnAlertSeq)
-			-- Dedupe identical kind+field+subtitle if already active
+			-- Dedupe: match exact live instance when provided, otherwise match subtitle+field
 			for existingKey, existing in _spawnAlertsActive do
-				if existing.subtitle == subStr and existing.field == fStr then
+				if (hasInst and existing.inst == liveInst) or (not hasInst and existing.subtitle == subStr and existing.field == fStr) then
 					existing.seenAt = nowTs
-					existing.expiresAt = nowTs + (tonumber(ttlSec) or 25)
+					if isSticky then
+						existing.sticky = true
+						existing.expiresAt = nil
+					elseif not existing.sticky then
+						existing.expiresAt = nowTs + (effTtl or 25)
+					end
+					if hasInst then existing.inst = liveInst end
 					pcall(_gcSyncUI)
 					return
 				end
 			end
-			-- Keep list bounded to 10 transient alerts
-			local count = 0
+			-- Keep transient alerts bounded to 10 without ever evicting sticky (Epic+) alerts
+			local transCount = 0
 			local oldestKey, oldestTs = nil, math.huge
 			for ek, ev in _spawnAlertsActive do
-				count += 1
-				if (ev.seenAt or 0) < oldestTs then
-					oldestTs = ev.seenAt or 0
-					oldestKey = ek
+				if not ev.sticky then
+					transCount += 1
+					if (ev.seenAt or 0) < oldestTs then
+						oldestTs = ev.seenAt or 0
+						oldestKey = ek
+					end
 				end
 			end
-			if count >= 10 and oldestKey then
+			if not isSticky and transCount >= 10 and oldestKey then
 				_spawnAlertsActive[oldestKey] = nil
 			end
 			_spawnAlertsActive[key] = {
@@ -81909,10 +82634,26 @@ do
 				field = fStr,
 				color = accentColor or _GC_GOLD_COLOR,
 				seenAt = nowTs,
-				expiresAt = nowTs + (tonumber(ttlSec) or 25),
-				isLive = false,
+				expiresAt = isSticky and nil or (nowTs + (effTtl or 25)),
+				sticky = isSticky,
+				inst = hasInst and liveInst or nil,
+				isLive = isSticky,
 			}
 			pcall(_gcSyncUI)
+		end
+
+		_G._AtlasRemoveAlertByInst = function(inst)
+			if typeof(inst) ~= "Instance" then return end
+			local changed = false
+			for k, info in _spawnAlertsActive do
+				if info.inst == inst then
+					_spawnAlertsActive[k] = nil
+					changed = true
+				end
+			end
+			if changed then
+				pcall(_gcSyncUI)
+			end
 		end
 
 		_G._AtlasRefreshAlertUI = function(clearDismissed)
@@ -86344,7 +87085,7 @@ Are you sure you want to enable it?]]
 		if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) end
 	end, misc2, "alertPuffRarities", {
 		Multiple = true,
-		Tooltip = "Filter Puffshroom spawn alerts by rarity.\nLeave empty to alert on ALL rarities.\nIf only 1 Puffshroom exists, it is always shown."
+		Tooltip = "Filter Puffshroom spawn alerts by rarity.\nLeave empty to alert on ALL rarities.\nIf 5 or fewer Puffshrooms exist, they are always shown.\nLive spawn alerts stay in the menu until removed."
 	})
 	debug_.alertPuffMinLvl = v3821("Alert: Puff Min Level", spawnAlertsFolder, function()
 		if _G._AtlasRescanPuffAlerts then pcall(_G._AtlasRescanPuffAlerts) end
@@ -87126,6 +87867,7 @@ Are you sure you want to enable it?]]
 	if assist.tokensOverride == nil then assist.tokensOverride = false end
 	if assist.toggleKeybind == nil then assist.toggleKeybind = "F6" end
 	if assist.toggleKeybindSound == nil then assist.toggleKeybindSound = true end
+	if assist.statusHud == nil then assist.statusHud = true end
 	local boostAssist = v3816("Boost Assist", Debug)
 	local _playBaToggleSound = function(isOn)
 		if assist.toggleKeybindSound == false then return end
@@ -87466,6 +88208,9 @@ Are you sure you want to enable it?]]
 				_baWatchAlive = false
 				_G._AtlasBoostAssistSmartActive = nil
 				_G._AtlasScytheHoldDig = nil
+				if _G._AtlasReleaseBodyGyro and not (t12 and t12.autofarm and t12.autofarm.enabled and u27 and t1 and t1.status == "farm") then
+					pcall(_G._AtlasReleaseBodyGyro, true)
+				end
 				_baDisconnect()
 				if t1.task1 == task1 then t1.task1 = nil end
 				if t1.task2 == task1 then t1.task2 = nil end
@@ -87486,6 +88231,7 @@ Are you sure you want to enable it?]]
 			if v77 then pcall(v77, false) end
 			if t10 and t10.balloons then pcall(t10.balloons, false) end
 		end
+		if _G._AtlasUpdateBoostAssistHud then pcall(_G._AtlasUpdateBoostAssistHud) end
 	end, assist, "enabled")
 	debug_.sprinkler = v3818("Auto Sprinkler (Center)", boostAssist, nil, assist, "sprinkler", {
 		Tooltip = "Places your Saturator/Sprinkler at field center if none is on the current field."
@@ -87566,6 +88312,7 @@ Are you sure you want to enable it?]]
 			local w = TextService:GetTextSize(txt, 13, Enum.Font.GothamBold, Vector2.new(320, 200)).X + 20
 			_baBindBtn.Instance.Size = UDim2.fromOffset(w, 20)
 		end
+		if _G._AtlasUpdateBoostAssistHud then pcall(_G._AtlasUpdateBoostAssistHud) end
 	end
 	_baBindBtn = v3817(_baFormatBindText(), boostAssist, function()
 		_baRebinding = not _baRebinding
@@ -87576,6 +88323,7 @@ Are you sure you want to enable it?]]
 		Tooltip = "Plays a short ON/OFF sound cue when toggling Boost Assist with the keybind."
 	})
 	t10:Add("boostAssistKeybind", UserInputService.InputBegan:Connect(function(inp, gpe)
+		if not (_AtlasCore and _AtlasCore.Active) then return end
 		if UserInputService:GetFocusedTextBox() then return end
 		if inp.UserInputType ~= Enum.UserInputType.Keyboard then return end
 		if _baRebinding then
@@ -87601,6 +88349,241 @@ Are you sure you want to enable it?]]
 		end
 	end))
 	_G._AtlasUpdateBoostAssistBindUI = _baUpdateBindBtn
+	do
+		local _HUD_W, _HUD_H = 192, 34
+		local _baHudGui, _baHudCard, _baHudRail, _baHudStroke, _baHudDot, _baHudState, _baHudBind = nil, nil, nil, nil, nil, nil, nil
+		local _baHudConns = {}
+		local _baHudDragging = false
+
+		local function _baHudParent()
+			return gethui and gethui() or (v13 and v13("CoreGui") or game:GetService("CoreGui"))
+		end
+		pcall(function()
+			local prevP = _baHudParent()
+			local old = prevP and prevP:FindFirstChild("AtlasBoostAssistHudGui")
+			if old then old:Destroy() end
+		end)
+		local function _baHudClamp(x, y, sg)
+			local cam = workspace.CurrentCamera
+			local vp = (cam and cam.ViewportSize and cam.ViewportSize.X > 0 and cam.ViewportSize)
+				or (sg and sg.AbsoluteSize and sg.AbsoluteSize.X > 0 and sg.AbsoluteSize)
+				or Vector2.new(1280, 720)
+			return math.clamp(math.floor(x), 8, math.max(8, math.floor(vp.X - _HUD_W - 8))),
+			       math.clamp(math.floor(y), 8, math.max(8, math.floor(vp.Y - _HUD_H - 8)))
+		end
+		local function _baHudClearConns()
+			for _, c in ipairs(_baHudConns) do
+				pcall(function() c:Disconnect() end)
+			end
+			table.clear(_baHudConns)
+			_baHudDragging = false
+		end
+		local function _baHudUpdate()
+			local show = (assist.statusHud ~= false)
+			if not show then
+				if _baHudCard and _baHudCard.Parent then
+					_baHudCard.Visible = false
+				end
+				return
+			end
+			if not (_baHudGui and _baHudGui.Parent and _baHudCard) then
+				pcall(function()
+					_baHudClearConns()
+					local parent = _baHudParent()
+					if not parent then return end
+					local sg = instanceNew("ScreenGui")
+					sg.Name = "AtlasBoostAssistHudGui"
+					sg.ResetOnSpawn = false
+					sg.DisplayOrder = 950
+					sg.IgnoreGuiInset = true
+					sg.Parent = parent
+					_baHudGui = sg
+
+					local cam = workspace.CurrentCamera
+					local vp = (cam and cam.ViewportSize and cam.ViewportSize.X > 0 and cam.ViewportSize) or Vector2.new(1280, 720)
+					local sx = math.floor((vp.X - _HUD_W) * 0.5)
+					local sy = 16
+					if type(assist.statusHudPos) == "table" and tonumber(assist.statusHudPos.x) and tonumber(assist.statusHudPos.y) then
+						sx = tonumber(assist.statusHudPos.x)
+						sy = tonumber(assist.statusHudPos.y)
+					end
+					sx, sy = _baHudClamp(sx, sy, sg)
+
+					local card = instanceNew("TextButton")
+					card.Name = "BoostAssistHudCard"
+					card.Text = ""
+					card.AutoButtonColor = false
+					card.AnchorPoint = Vector2.new(0, 0)
+					card.Position = UDim2.fromOffset(sx, sy)
+					card.Size = UDim2.fromOffset(_HUD_W, _HUD_H)
+					card.BackgroundColor3 = Color3.fromRGB(21, 22, 23)
+					card.BorderSizePixel = 0
+					card.ClipsDescendants = true
+					card.Active = true
+					card.Parent = sg
+					_baHudCard = card
+
+					local cc = instanceNew("UICorner")
+					cc.CornerRadius = UDim.new(0, 6)
+					cc.Parent = card
+
+					local cs = instanceNew("UIStroke")
+					cs.Color = Color3.fromRGB(65, 67, 71)
+					cs.Transparency = 0.25
+					cs.Thickness = 1
+					cs.Parent = card
+					_baHudStroke = cs
+
+					local rail = instanceNew("Frame")
+					rail.BorderSizePixel = 0
+					rail.Size = UDim2.new(1, 0, 0, 2)
+					rail.ZIndex = 3
+					rail.Parent = card
+					_baHudRail = rail
+
+					local dot = instanceNew("Frame")
+					dot.AnchorPoint = Vector2.new(0, 0.5)
+					dot.Position = UDim2.new(0, 10, 0.5, 1)
+					dot.Size = UDim2.fromOffset(8, 8)
+					dot.BorderSizePixel = 0
+					dot.Parent = card
+					local dc = instanceNew("UICorner")
+					dc.CornerRadius = UDim.new(1, 0)
+					dc.Parent = dot
+					_baHudDot = dot
+
+					local title = instanceNew("TextLabel")
+					title.BackgroundTransparency = 1
+					title.Position = UDim2.new(0, 24, 0, 2)
+					title.Size = UDim2.new(0, 92, 1, -2)
+					title.Font = Enum.Font.GothamBold
+					title.TextSize = 11
+					title.TextXAlignment = Enum.TextXAlignment.Left
+					title.TextColor3 = Color3.fromRGB(237, 237, 237)
+					title.Text = "BOOST ASSIST"
+					title.Parent = card
+
+					local stateLbl = instanceNew("TextLabel")
+					stateLbl.BackgroundTransparency = 1
+					stateLbl.Position = UDim2.new(1, -74, 0, 2)
+					stateLbl.Size = UDim2.new(0, 32, 1, -2)
+					stateLbl.Font = Enum.Font.GothamBold
+					stateLbl.TextSize = 11
+					stateLbl.TextXAlignment = Enum.TextXAlignment.Right
+					stateLbl.Text = "OFF"
+					stateLbl.Parent = card
+					_baHudState = stateLbl
+
+					local bindLbl = instanceNew("TextLabel")
+					bindLbl.BackgroundTransparency = 1
+					bindLbl.Position = UDim2.new(1, -40, 0, 2)
+					bindLbl.Size = UDim2.new(0, 32, 1, -2)
+					bindLbl.Font = Enum.Font.GothamBold
+					bindLbl.TextSize = 10
+					bindLbl.TextXAlignment = Enum.TextXAlignment.Right
+					bindLbl.TextColor3 = Color3.fromRGB(165, 165, 165)
+					bindLbl.Text = "[F6]"
+					bindLbl.Parent = card
+					_baHudBind = bindLbl
+
+					local dragStart, startPos, dragInput, moved = nil, nil, nil, false
+					table.insert(_baHudConns, card.InputBegan:Connect(function(inp)
+						if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+							_baHudDragging = true
+							moved = false
+							dragStart = inp.Position
+							startPos = card.Position
+							dragInput = inp
+						end
+					end))
+					table.insert(_baHudConns, UserInputService.InputChanged:Connect(function(inp)
+						if not _baHudDragging or not dragStart or not startPos then return end
+						if inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch then
+							local d = inp.Position - dragStart
+							if not moved and d.Magnitude > 5 then
+								moved = true
+							end
+							if moved then
+								local cw = (card.AbsoluteSize and card.AbsoluteSize.X > 0) and card.AbsoluteSize.X or card.Size.X.Offset
+								local cam = workspace.CurrentCamera
+								local vp = (cam and cam.ViewportSize and cam.ViewportSize.X > 0 and cam.ViewportSize)
+									or (sg and sg.AbsoluteSize and sg.AbsoluteSize.X > 0 and sg.AbsoluteSize)
+									or Vector2.new(1280, 720)
+								local nx = math.clamp(math.floor(startPos.X.Offset + d.X), 8, math.max(8, math.floor(vp.X - cw - 8)))
+								local ny = math.clamp(math.floor(startPos.Y.Offset + d.Y), 8, math.max(8, math.floor(vp.Y - _HUD_H - 8)))
+								card.Position = UDim2.fromOffset(nx, ny)
+							end
+						end
+					end))
+					table.insert(_baHudConns, UserInputService.InputEnded:Connect(function(inp)
+						if not _baHudDragging then return end
+						if inp == dragInput or inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+							_baHudDragging = false
+							if moved then
+								assist.statusHudPos = {
+									x = card.Position.X.Offset,
+									y = card.Position.Y.Offset,
+								}
+								if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) end
+							else
+								local nextOn = not assist.enabled
+								t5.ToggleSwitch(debug_.enabled, nextOn)
+								_playBaToggleSound(nextOn)
+							end
+							dragStart, startPos, dragInput = nil, nil, nil
+						end
+					end))
+				end)
+			end
+			if _baHudCard and _baHudCard.Parent then
+				local isOn = (assist.enabled == true)
+				local accent = isOn and Color3.fromRGB(94, 196, 139) or Color3.fromRGB(234, 107, 112)
+				local kName = tostring(assist.toggleKeybind or "")
+				local bindTxt = kName ~= "" and ("[" .. kName .. "]") or ""
+				local bindW = 0
+				if bindTxt ~= "" then
+					bindW = math.ceil(TextService:GetTextSize(bindTxt, 10, Enum.Font.GothamBold, Vector2.new(200, 30)).X) + 4
+				end
+				local totalW = math.max(158, 24 + 86 + 8 + 28 + (bindW > 0 and (6 + bindW) or 0) + 10)
+				_baHudCard.Size = UDim2.fromOffset(totalW, _HUD_H)
+				_baHudCard.Visible = true
+				if _baHudRail then _baHudRail.BackgroundColor3 = accent end
+				if _baHudDot then _baHudDot.BackgroundColor3 = accent end
+				if _baHudState then
+					_baHudState.Text = isOn and "ON" or "OFF"
+					_baHudState.TextColor3 = accent
+					_baHudState.Size = UDim2.new(0, 28, 1, -2)
+					_baHudState.Position = UDim2.new(1, -(10 + (bindW > 0 and (bindW + 6) or 0) + 28), 0, 2)
+				end
+				if _baHudStroke then
+					_baHudStroke.Color = isOn and Color3.fromRGB(72, 138, 102) or Color3.fromRGB(65, 67, 71)
+				end
+				if _baHudBind then
+					_baHudBind.Visible = bindW > 0
+					_baHudBind.Text = bindTxt
+					_baHudBind.Size = UDim2.new(0, bindW, 1, -2)
+					_baHudBind.Position = UDim2.new(1, -(10 + bindW), 0, 2)
+				end
+			end
+		end
+		if _AtlasCore and _AtlasCore.RegisterCleanup then
+			_AtlasCore.RegisterCleanup(function()
+				_baHudClearConns()
+				if _baHudGui then
+					pcall(function() _baHudGui:Destroy() end)
+					_baHudGui, _baHudCard, _baHudRail, _baHudStroke, _baHudDot, _baHudState, _baHudBind = nil, nil, nil, nil, nil, nil, nil
+				end
+			end)
+		end
+		_G._AtlasUpdateBoostAssistHud = _baHudUpdate
+		debug_.statusHud = v3818("Show Status Window", boostAssist, function(on)
+			assist.statusHud = (on == true)
+			_baHudUpdate()
+		end, assist, "statusHud", {
+			Tooltip = "Shows a compact draggable floating window displaying Boost Assist ON/OFF state.\nClick to toggle, drag to move."
+		})
+		_baHudUpdate()
+	end
 end
 _G.loading = nil
 u79(true)
@@ -88138,7 +89121,10 @@ if built ~= 1 then
 		local nectar = planters.nectar
 		local nectar2 = planters2.nectar
 		t5.ToggleSwitch(nectar.farmfield, nectar2.farmfield)
+		if nectar.farmfieldsauto then t5.ToggleSwitch(nectar.farmfieldsauto, nectar2.farmfieldsauto == true) end
 		if nectar.farmfields then t5.SetDropdown(nectar.farmfields, nectar2.farmfields or false) end
+		if nectar.farmplanterradiuson then t5.ToggleSwitch(nectar.farmplanterradiuson, nectar2.farmplanterradiuson == true) end
+		if nectar.farmplanterradius then t5.SetSlider(nectar.farmplanterradius, tonumber(nectar2.farmplanterradius) or 30, true) end
 		t5.ToggleSwitch(nectar.ignoresmoking, nectar2.ignoresmoking)
 		t5.ToggleSwitch(nectar.ignorefielddeg, nectar2.ignorefielddeg)
 		if nectar.maxmainfield then t5.ToggleSwitch(nectar.maxmainfield, nectar2.maxmainfield == true) end
@@ -88160,6 +89146,8 @@ if built ~= 1 then
 				if nectar[v .. "min"] then t5.SetSlider(nectar[v .. "min"], nectar2[string.lower(v) .. "min"], true) end
 			end
 		end
+		if nectar.boostothersfull then t5.SetSlider(nectar.boostothersfull, tonumber(nectar2.boostothersfull) or 22, true) end
+		if nectar.syncBoostVisual then pcall(nectar.syncBoostVisual) end
 		local cycles = planters.cycles
 		for i_ = 1, 5 do
 			local v5111 = planters2.cycles["cycle" .. i_]
@@ -88555,11 +89543,14 @@ if built ~= 1 then
 		if debug_2.tokens then t5.ToggleSwitch(debug_2.tokens, assist.tokens == true) end
 		if debug_2.tokensOverride then t5.ToggleSwitch(debug_2.tokensOverride, assist.tokensOverride == true) end
 		if debug_2.toggleKeybindSound then t5.ToggleSwitch(debug_2.toggleKeybindSound, assist.toggleKeybindSound ~= false) end
+		if debug_2.statusHud then t5.ToggleSwitch(debug_2.statusHud, assist.statusHud ~= false) end
 		if _G._AtlasUpdateBoostAssistBindUI then pcall(_G._AtlasUpdateBoostAssistBindUI) end
+		if _G._AtlasUpdateBoostAssistHud then pcall(_G._AtlasUpdateBoostAssistHud) end
 		if assist.enabled and (assist.smartInspire or assist.smartBoostExt or assist.dupedtokens) and t10 and t10.duped then
 			pcall(t10.duped, true)
 		end
 		t5.ToggleSwitch(p818.home.stop_everything, not v5074, true)
+		if _G._AtlasUpdateScriptBindUI then pcall(_G._AtlasUpdateScriptBindUI) end
 		u27 = v5074
 		_G._AtlasStopped = not v5074
 		if t18 then t18._stopped = not v5074 end

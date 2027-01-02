@@ -2352,6 +2352,70 @@
 				_cachedEqTool = eq
 				return eq
 			end
+			local _bgOwnsAutoRotate = false
+			local _bgLastHumanoid = nil
+			local _bgName = "AtlasFaceBodyGyro"
+			local function _getActiveHumanoid()
+				if Humanoid and Humanoid.Parent then
+					return Humanoid
+				end
+				local ch = LocalPlayer and LocalPlayer.Character
+				if ch then
+					return ch:FindFirstChildOfClass("Humanoid")
+				end
+				return nil
+			end
+			local function _destroyAtlasBodyGyros(hrp)
+				if u109 then
+					pcall(u109.Destroy, u109)
+					u109 = nil
+				end
+				local ch = LocalPlayer and LocalPlayer.Character
+				local targetHrp = hrp or HumanoidRootPart or (ch and ch:FindFirstChild("HumanoidRootPart"))
+				if targetHrp and targetHrp.Parent then
+					for _, child in ipairs(targetHrp:GetChildren()) do
+						if child.ClassName == "BodyGyro" and (child.Name == _bgName or (child.Name == "BodyGyro" and child.P == 50000 and child.D == 500)) then
+							pcall(child.Destroy, child)
+						end
+					end
+				end
+			end
+			local function _restoreAutoRotate(force)
+				local prevHum = _bgLastHumanoid
+				local curHum = _getActiveHumanoid()
+				if not _bgOwnsAutoRotate and not force then
+					if prevHum and prevHum.Parent then
+						pcall(function() prevHum.AutoRotate = true end)
+					end
+					_bgLastHumanoid = nil
+					return
+				end
+				local restored = false
+				if prevHum and prevHum.Parent then
+					if pcall(function() prevHum.AutoRotate = true end) then
+						restored = true
+					end
+				end
+				if curHum and curHum.Parent then
+					if pcall(function() curHum.AutoRotate = true end) then
+						restored = true
+					end
+				end
+				if restored or ((not prevHum or not prevHum.Parent) and (not curHum or not curHum.Parent)) then
+					_bgOwnsAutoRotate = false
+					_bgLastHumanoid = nil
+				end
+			end
+			local function _releaseBodyGyro(force)
+				_destroyAtlasBodyGyros()
+				_restoreAutoRotate(force)
+			end
+			_G._AtlasReleaseBodyGyro = _releaseBodyGyro
+			if _AtlasCore and _AtlasCore.RegisterCleanup then
+				_AtlasCore.RegisterCleanup(function()
+					_releaseBodyGyro(true)
+				end)
+			end
 			v77 = function(p231)
 				if p231 and not t9:Get("face") then
 					t9:Add("face", function()
@@ -2359,21 +2423,19 @@
 						local face = t12.face
 						local lastCorridorAt = 0
 						local cachedCorridorPos, cachedCorridorD2 = nil, nil
-						local _bgOwnsAutoRotate = false
-						local function _restoreAutoRotate()
-							if _bgOwnsAutoRotate then
-								_bgOwnsAutoRotate = false
-								if Humanoid and Humanoid.Parent then
-									Humanoid.AutoRotate = true
+						local function _faceFrameStep(_baSmartNow)
+								local curHum = _getActiveHumanoid()
+								if not (HumanoidRootPart and HumanoidRootPart.Parent and curHum and curHum.Parent and curHum.Health > 0) then
+									_releaseBodyGyro(false)
+									return
 								end
-							end
-						end
-						while true do
-							local _baSmartNow = (t12.assist and t12.assist.enabled and t12.assist.smartToolAim and ((not autofarm.enabled) or (_G._AtlasStopped == true) or (not u27)) and _G._AtlasBoostAssistSmartActive == true and (_AtlasCore and _AtlasCore.Active)) == true
-							if (autofarm.enabled and u27 and t1.status == "farm") or _baSmartNow then
-								RunService.Heartbeat:Wait()
-								if not (HumanoidRootPart and HumanoidRootPart.Parent) then
-									continue
+								if _bgLastHumanoid and _bgLastHumanoid ~= curHum then
+									local oldHum = _bgLastHumanoid
+									_bgLastHumanoid = nil
+									if oldHum.Parent then
+										pcall(function() oldHum.AutoRotate = true end)
+									end
+									_bgOwnsAutoRotate = false
 								end
 								local hrpPos = HumanoidRootPart.Position
 								local v985 = v67(hrpPos)
@@ -2793,41 +2855,36 @@
 									end
 								end
 								if face.method == "BodyGyro" then
-									local BodyGyro = u109
-									if not BodyGyro or not BodyGyro.Parent or BodyGyro.Parent ~= HumanoidRootPart then
-										if BodyGyro then pcall(BodyGyro.Destroy, BodyGyro) end
-										BodyGyro = instanceNew("BodyGyro")
-										u109 = BodyGyro
-										BodyGyro.D = 500
-										BodyGyro.P = 50000
-										BodyGyro.Parent = HumanoidRootPart
-									end
-									if Position2 then
-										local dxB = Position2.X - hrpPos.X
-										local dzB = Position2.Z - hrpPos.Z
-										if (dxB * dxB + dzB * dzB) > 0.04 then
-											-- Disable AutoRotate while aiming so WASD movement in Boost Assist does not fight BodyGyro
-											if Humanoid and Humanoid.Parent and Humanoid.AutoRotate then
-												Humanoid.AutoRotate = false
-												_bgOwnsAutoRotate = true
-											end
-											local flatTarget = Vector3.new(Position2.X, hrpPos.Y, Position2.Z)
-											BodyGyro.MaxTorque = Vector3.new(0, math.huge, 0)
-											BodyGyro.CFrame = cFrameNew(hrpPos, flatTarget)
-										else
-											BodyGyro.MaxTorque = Vector3.new(0, 0, 0)
-											_restoreAutoRotate()
+									local dxB = Position2 and (Position2.X - hrpPos.X) or 0
+									local dzB = Position2 and (Position2.Z - hrpPos.Z) or 0
+									local dist2B = dxB * dxB + dzB * dzB
+									if Position2 and dist2B == dist2B and dist2B > 0.04 then
+										local BodyGyro = u109
+										if not BodyGyro or not BodyGyro.Parent or BodyGyro.Parent ~= HumanoidRootPart then
+											_destroyAtlasBodyGyros(HumanoidRootPart)
+											BodyGyro = instanceNew("BodyGyro")
+											BodyGyro.Name = _bgName
+											u109 = BodyGyro
+											BodyGyro.D = 500
+											BodyGyro.P = 50000
+											BodyGyro.Parent = HumanoidRootPart
 										end
+										-- Disable AutoRotate while aiming so WASD movement in Boost Assist does not fight BodyGyro
+										if curHum.AutoRotate then
+											curHum.AutoRotate = false
+										end
+										_bgOwnsAutoRotate = true
+										_bgLastHumanoid = curHum
+										local flatTarget = Vector3.new(Position2.X, hrpPos.Y, Position2.Z)
+										BodyGyro.MaxTorque = Vector3.new(0, math.huge, 0)
+										BodyGyro.CFrame = cFrameNew(hrpPos, flatTarget)
 									else
-										BodyGyro.MaxTorque = Vector3.new(0, 0, 0)
-										_restoreAutoRotate()
+										_destroyAtlasBodyGyros(HumanoidRootPart)
+										_restoreAutoRotate(false)
 									end
 								else
-									if u109 then
-										pcall(u109.Destroy, u109)
-										u109 = nil
-									end
-									_restoreAutoRotate()
+									_destroyAtlasBodyGyros(HumanoidRootPart)
+									_restoreAutoRotate(false)
 									if Position2 then
 										_faceOwnsShiftLock = true
 										v171(true)
@@ -2837,12 +2894,25 @@
 										end
 									end
 								end
-							else
-								if u109 then
-									pcall(u109.Destroy, u109)
-									u109 = nil
+						end
+						while true do
+							if not (_AtlasCore and _AtlasCore.Active) then
+								_releaseBodyGyro(true)
+								break
+							end
+							local _baSmartNow = (t12.assist and t12.assist.enabled and t12.assist.smartToolAim and ((not autofarm.enabled) or (_G._AtlasStopped == true) or (not u27)) and _G._AtlasBoostAssistSmartActive == true and (_AtlasCore and _AtlasCore.Active)) == true
+							if (autofarm.enabled and u27 and t1.status == "farm") or _baSmartNow then
+								RunService.Heartbeat:Wait()
+								if not (_AtlasCore and _AtlasCore.Active) then
+									_releaseBodyGyro(true)
+									break
 								end
-								_restoreAutoRotate()
+								local okStep = pcall(_faceFrameStep, _baSmartNow)
+								if not okStep then
+									_releaseBodyGyro(false)
+								end
+							else
+								_releaseBodyGyro(false)
 								u31 = nil
 								_G._AtlasScytheHoldDig = nil
 								if _faceOwnsShiftLock then
@@ -2865,14 +2935,14 @@
 						_faceOwnsShiftLock = false
 						v171(false)
 					end
-					if Humanoid and Humanoid.Parent then
-						Humanoid.AutoRotate = true
-					end
 					u31 = nil
 					_G._AtlasScytheHoldDig = nil
-					if u109 then
-						pcall(u109.Destroy, u109)
-						u109 = nil
+					_releaseBodyGyro(true)
+				elseif not p231 then
+					local _keepFarm = t12.autofarm and t12.autofarm.enabled and u27 and t1 and t1.status == "farm"
+					local _keepBa = t12.assist and t12.assist.enabled and t12.assist.smartToolAim and _G._AtlasBoostAssistSmartActive == true
+					if not _keepFarm and not _keepBa then
+						_releaseBodyGyro(true)
 					end
 				end
 			end

@@ -247,6 +247,10 @@
 				end
 			end
 			_atlasHardStopMovement()
+			if _G._AtlasReleaseBodyGyro then
+				local _baKeepingAim = t12 and t12.assist and t12.assist.enabled and t12.assist.smartToolAim
+				pcall(_G._AtlasReleaseBodyGyro, not _baKeepingAim)
+			end
 			if not silentToggle and home.stop_everything then
 				pcall(t5.ToggleSwitch, home.stop_everything, true, true)
 			end
@@ -317,6 +321,87 @@
 				end
 			end
 		end)
+		do
+			local _vars = t12 and t12.vars
+			if _vars then
+				if _vars.scriptToggleKeybind == nil then _vars.scriptToggleKeybind = "F7" end
+				if _vars.scriptToggleKeybindSound == nil then _vars.scriptToggleKeybindSound = true end
+			end
+			local _scRebinding = false
+			local _scBindBtn
+			local function _playScriptToggleSound(isOn)
+				local v = t12 and t12.vars
+				if v and v.scriptToggleKeybindSound == false then return end
+				pcall(function()
+					local ss = game:GetService("SoundService")
+					local snd = Instance.new("Sound")
+					snd.Name = "AtlasScriptToggleCue"
+					snd.SoundId = "rbxasset://sounds/electronicpingshort.wav"
+					snd.Volume = 0.45
+					snd.PlaybackSpeed = isOn and 1.25 or 0.78
+					snd.Parent = ss
+					snd:Play()
+					task.delay(0.8, function()
+						pcall(snd.Destroy, snd)
+					end)
+				end)
+			end
+			local function _scFormatBindText()
+				if _scRebinding then
+					return "Script Bind: Press key... (Esc = clear)"
+				end
+				local kName = tostring((t12 and t12.vars and t12.vars.scriptToggleKeybind) or "")
+				return "Script Bind: " .. (kName ~= "" and kName or "None")
+			end
+			local function _scUpdateBindBtn()
+				if _scBindBtn and _scBindBtn.Instance then
+					local txt = _scFormatBindText()
+					_scBindBtn.Instance.Text = txt
+					local w = TextService:GetTextSize(txt, 13, Enum.Font.GothamBold, Vector2.new(320, 200)).X + 20
+					_scBindBtn.Instance.Size = UDim2.fromOffset(w, 20)
+				end
+			end
+			_scBindBtn = v3817(_scFormatBindText(), Home2, function()
+				_scRebinding = not _scRebinding
+				_scUpdateBindBtn()
+			end)
+			home.scriptToggleBind = _scBindBtn
+			if _vars then
+				home.scriptToggleBindSound = v3818("Script Bind Sound", Home2, nil, _vars, "scriptToggleKeybindSound", {
+					Tooltip = "Plays a short ON/OFF sound cue when toggling the main script with the keybind."
+				})
+			end
+			t10:Add("scriptToggleKeybind", UserInputService.InputBegan:Connect(function(inp, gpe)
+				if not (_AtlasCore and _AtlasCore.Active) then return end
+				if UserInputService:GetFocusedTextBox() then return end
+				if inp.UserInputType ~= Enum.UserInputType.Keyboard then return end
+				local v = t12 and t12.vars
+				if not v then return end
+				if _scRebinding then
+					if inp.KeyCode == Enum.KeyCode.Escape or inp.KeyCode == Enum.KeyCode.Backspace then
+						v.scriptToggleKeybind = ""
+					elseif inp.KeyCode ~= Enum.KeyCode.Unknown then
+						v.scriptToggleKeybind = inp.KeyCode.Name
+					else
+						return
+					end
+					_scRebinding = false
+					_scUpdateBindBtn()
+					_playScriptToggleSound(true)
+					if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) end
+					return
+				end
+				if gpe then return end
+				local bindName = tostring(v.scriptToggleKeybind or "")
+				if bindName ~= "" and inp.KeyCode.Name == bindName then
+					local isStopped = (_G._AtlasStopped == true) or (t18 and t18._stopped == true) or (u27 ~= true)
+					local nextStopped = not isStopped
+					t5.ToggleSwitch(home.stop_everything, nextStopped)
+					_playScriptToggleSound(not nextStopped)
+				end
+			end))
+			_G._AtlasUpdateScriptBindUI = _scUpdateBindBtn
+		end
 		t5.ToggleFolder(Home2, true)
 		do(function()
 				local server = v3816("Server", Home)

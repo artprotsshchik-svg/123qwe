@@ -551,10 +551,19 @@
 			end
 			u3003 = os.clock() + 300
 		end, nil, "stumpsnail")
+		local _lastAutoPlanterFieldsRefresh = 0
 		t1:Add("planterfield", function()
 			local v3015 = debug.getupvalue(CheckForNearbyHarvestablePlanters, 1)
+			t18._planterFarmCtx = nil
 			if t12.planters.method == "Nectar" then
 				local nectarCfg = t12.planters.nectar or {}
+				if nectarCfg.farmfieldsauto == true and _G._AtlasRefreshPlanterFarmFields then
+					local _nowPf = os.clock()
+					if (_nowPf - _lastAutoPlanterFieldsRefresh) >= 1.5 then
+						_lastAutoPlanterFieldsRefresh = _nowPf
+						pcall(_G._AtlasRefreshPlanterFarmFields)
+					end
+				end
 				local filterTbl = (type(nectarCfg.farmfields) == "table" and next(nectarCfg.farmfields) ~= nil) and nectarCfg.farmfields or nil
 				local bestV, bestFld = nil, nil
 				for _, v in ipairs(v3015) do
@@ -568,6 +577,13 @@
 					end
 				end
 				if bestV and bestFld then
+					if nectarCfg.farmplanterradiuson == true and bestV.Pos then
+						t18._planterFarmCtx = {
+							origin = bestV.Pos,
+							range = math.clamp(tonumber(nectarCfg.farmplanterradius) or 30, 15, 60),
+							_planterFarmRadius = true,
+						}
+					end
 					if bestFld ~= u65 then
 						v123(bestFld, true)
 					end
@@ -1722,7 +1738,7 @@
 			p455._farmPosApplied = nil
 		end
 		local savedPos = nil
-		if not p455.ignorefield and not p455.avoid and not p455.loot and not p455.xflame and not p455.combofield then
+		if not p455.ignorefield and not p455.avoid and not p455.loot and not p455.xflame and not p455.combofield and not p455._planterFarmRadius then
 			savedPos = _getSavedFarmPos(u65)
 		end
 		local v3095, v3096, v3097 = ipairs(t26)
@@ -1781,7 +1797,8 @@
 	end, true, nil, {"ignorefield"})
 	t1:Add("avoidmondo", function(p456)
 		if u65 == "Mountain Top Field" then
-			local HumanoidRootPart2 = t18.mondo:FindFirstChild("HumanoidRootPart")
+			local mondoInst = t18 and t18.mondo
+			local HumanoidRootPart2 = mondoInst and mondoInst.Parent and mondoInst:FindFirstChild("HumanoidRootPart")
 			if HumanoidRootPart2 then
 				local combat = t12.combat
 				local mondoChick = combat.stingers and combat.stingers2 and combat.stingers2["Mondo Chick"]
@@ -1796,7 +1813,7 @@
 				if not p456.avoid then
 					p456.avoid = {}
 				end
-				p456.avoid[HumanoidRootPart2] = 40
+				p456.avoid[HumanoidRootPart2] = 26
 				p456.range = nil
 				p456.ignoremask = true
 				p456.ignoremats = true
@@ -1997,8 +2014,9 @@
 					local v3142 = k.X - HumanoidRootPart.Position.X
 					local v3143 = k.Z - HumanoidRootPart.Position.Z
 					local v3144 = v3142 * v3142 + v3143 * v3143
-					local walkspeed2 = Humanoid.WalkSpeed
-					if v.End -(os.clock() + v3144 /(walkspeed2 * walkspeed2)) > 1 then
+					local walkspeed2 = math.max(12, (Humanoid and Humanoid.WalkSpeed) or 28)
+					local _pingCC = ((_G._AtlasGetPingSec and _G._AtlasGetPingSec()) or 0.06) * 0.5
+					if v.End - (os.clock() + (math.sqrt(v3144) / walkspeed2) + _pingCC) > 1 then
 						continue
 					end
 				end
@@ -2192,7 +2210,9 @@
 					local v3187 = Position2.X - HumanoidRootPart.Position.X
 					local v3188 = Position2.Z - HumanoidRootPart.Position.Z
 					local v3189 = v3187 * v3187 + v3188 * v3188
-					if not (v.End - os.clock()- 0.5 < v3189 /(Humanoid.WalkSpeed * Humanoid.WalkSpeed)) and (not v3182 or v3189 < v3183) and (not p467.avoid or not v122(Position2, p467.avoid)) then
+					local _wsP1 = math.max(12, (Humanoid and Humanoid.WalkSpeed) or 28)
+					local _pingP1 = ((_G._AtlasGetPingSec and _G._AtlasGetPingSec()) or 0.06) * 0.6
+					if not (v.End - os.clock() - 0.5 < (math.sqrt(v3189) / _wsP1 + _pingP1)) and (not v3182 or v3189 < v3183) and (not p467.avoid or not v122(Position2, p467.avoid)) then
 						v3183 = v3189
 						v3182 = Position2
 						v3181 = k
@@ -2310,7 +2330,11 @@
 						local v3227 = Position2.X - p468.origin.X
 						local v3228 = Position2.Z - p468.origin.Z
 						local v3229 = v3227 * v3227 + v3228 * v3228
-						if not (v.End - os.clock()- 0.5 < v3229 /(Humanoid.WalkSpeed * Humanoid.WalkSpeed)) and (not v3222 or v3229 < v3223) and v3229 < p468.range * p468.range then
+						local _pdx2 = Position2.X - HumanoidRootPart.Position.X
+						local _pdz2 = Position2.Z - HumanoidRootPart.Position.Z
+						local _wsP2 = math.max(12, (Humanoid and Humanoid.WalkSpeed) or 28)
+						local _pingP2 = ((_G._AtlasGetPingSec and _G._AtlasGetPingSec()) or 0.06) * 0.6
+						if not (v.End - os.clock() - 0.5 < (math.sqrt(_pdx2 * _pdx2 + _pdz2 * _pdz2) / _wsP2 + _pingP2)) and (not v3222 or v3229 < v3223) and v3229 < p468.range * p468.range then
 							if p468.avoid then
 								if v122(Position2, p468.avoid) then
 									continue
@@ -2408,8 +2432,10 @@
 				local v3253 = Position2.X - HumanoidRootPart.Position.X
 				local v3254 = Position2.Z - HumanoidRootPart.Position.Z
 				local v3255 = v3253 * v3253 + v3254 * v3254
-				if not (v.End - os.clock()- 0.5 < v3255 /(Humanoid.WalkSpeed * Humanoid.WalkSpeed)) and (not v3240 or not (v3241 <= v3255)) then
-					if p469.xflame and p469.range then
+				local _wsP3 = math.max(12, (Humanoid and Humanoid.WalkSpeed) or 28)
+				local _pingP3 = ((_G._AtlasGetPingSec and _G._AtlasGetPingSec()) or 0.06) * 0.6
+				if not (v.End - os.clock() - 0.5 < (math.sqrt(v3255) / _wsP3 + _pingP3)) and (not v3240 or not (v3241 <= v3255)) then
+					if (p469.xflame or p469._planterFarmRadius) and p469.range then
 						local v3256 = Position2.X - p469.origin.X
 						local v3257 = Position2.Z - p469.origin.Z
 						if p469.range * p469.range < v3256 * v3256 + v3257 * v3257 then
@@ -2493,18 +2519,21 @@
 		local function _syncServerEnd(entry, nowTs, srvNow)
 			if srvNow and entry and entry.ServerEnd then
 				local rem = entry.ServerEnd - srvNow
-				entry.End = nowTs + rem
-				return rem
+				if rem >= -0.5 and rem <= 6.5 then
+					entry.End = nowTs + rem
+					return rem
+				end
+				entry.ServerEnd = nil
 			end
 			return (tonumber(entry and entry.End) or 0) - nowTs
 		end
 		local function getRadii(entry)
 			local r = entry and entry.Radius
 			if r and r > 2 then
-				return math.clamp(r + sNum("catchRadiusPad", -0.25), sNum("catchRadiusMin", 3.6), sNum("catchRadiusMax", 10.0)),
-					math.clamp(r + sNum("edgeRadiusPad", -1.1), sNum("edgeRadiusMin", 2.8), sNum("edgeRadiusMax", 8.5))
+				return math.clamp(r + sNum("catchRadiusPad", 0.5), sNum("catchRadiusMin", 4.2), sNum("catchRadiusMax", 10.5)),
+					math.clamp(r + sNum("edgeRadiusPad", -0.4), sNum("edgeRadiusMin", 3.6), sNum("edgeRadiusMax", 9.5))
 			end
-			return sNum("defaultCatchRadius", 5.0), sNum("defaultEdgeRadius", 3.8)
+			return sNum("defaultCatchRadius", 5.6), sNum("defaultEdgeRadius", 4.9)
 		end
 		local function hasPlayerGlider()
 			if t12 and t12.vars and t12.vars.gliderspeed == false then return false end
@@ -2535,7 +2564,7 @@
 			return ok
 		end
 		local function isSafePoint(pt)
-			if p471.xflame and p471.range then
+			if (p471.xflame or p471._planterFarmRadius) and p471.range then
 				local ox = pt.X - p471.origin.X
 				local oz = pt.Z - p471.origin.Z
 				if p471.range * p471.range < ox * ox + oz * oz then
@@ -2577,8 +2606,6 @@
 			end
 			return nil
 		end
-		local _shCandPool = {}
-		local _shCandCount = 0
 		local _shSortFn = function(a, b)
 			local aEnd, bEnd = tonumber(a.data and a.data.End) or 0, tonumber(b.data and b.data.End) or 0
 			if aEnd ~= bEnd then
@@ -2588,8 +2615,7 @@
 		end
 		local function collectCands(now, respectFastFilter)
 			local hasAny = false
-			local prevN = _shCandCount
-			local n = 0
+			local cands = {}
 			local _okSrv, _srvNow = pcall(function() return workspace:GetServerTimeNow() end)
 			local srvNow = (_okSrv and type(_srvNow) == "number") and _srvNow or nil
 			for k, v in shower do
@@ -2610,29 +2636,21 @@
 					if not respectFastFilter or not t12.detected.fastshower or not (remS > fastWin) then
 						if isSafePoint(k) then
 							local catchR, edgeR = getRadii(v)
-							n += 1
-							local slot = _shCandPool[n]
-							if not slot then
-								slot = {}
-								_shCandPool[n] = slot
-							end
-							slot.key = k
-							slot.pos = k
-							slot.data = v
-							slot.catchR = catchR
-							slot.edgeR = edgeR
+							table.insert(cands, {
+								key = k,
+								pos = k,
+								data = v,
+								catchR = catchR,
+								edgeR = edgeR,
+							})
 						end
 					end
 				end
 			end
-			for i = n + 1, prevN do
-				_shCandPool[i] = nil
+			if #cands > 1 then
+				table.sort(cands, _shSortFn)
 			end
-			_shCandCount = n
-			if n > 1 then
-				table.sort(_shCandPool, _shSortFn)
-			end
-			return hasAny, _shCandPool, false
+			return hasAny, cands, false
 		end
 		local function _turnAccelPenalty(curVel, fromPos, toPos)
 			if not curVel then return 0 end
@@ -2668,9 +2686,9 @@
 				if (p472 and (c.data.End - arrive > sNum("strictLeadSec", 1.2))) then
 					return false
 				end
-				return arrive <= (c.data.End + sNum("arriveSlack", 0.02))
+				return arrive <= (c.data.End + sNum("arriveSlack", 0.05))
 			end
-			return arrive <= (c.data.End + sNum("looseArriveSlack", 0.04))
+			return arrive <= (c.data.End + sNum("looseArriveSlack", 0.08))
 		end
 		local function planChain(cands, startPos, startTime, ws, prevStar, requireStartGate, strictWindow, maxDepth, curVel)
 			-- Optimal time-windowed route planner using actual WalkSpeed ETA, zero-travel overlap bonus,
@@ -2688,7 +2706,7 @@
 			local nodes = 0
 			local MAX_NODES = math.max(50, math.floor(sNum("maxNodes", 1600)))
 			local effSpd = _effectiveMoveSpeed(ws)
-			local arriveSlack = sNum("arriveSlack", 0.02)
+			local arriveSlack = sNum("arriveSlack", 0.05)
 			local planPing = getPingLead(startTime)
 			local depthScore = sNum("depthScore", 100)
 			local weightScore = sNum("weightScore", 10)
@@ -2705,8 +2723,8 @@
 				if d <= 0 then
 					return 0, 0
 				end
-				local extra = isFirst and _turnAccelPenalty(curVel, a, b) or 0
-				return d, d / effSpd + extra + planPing
+				local extra = isFirst and (_turnAccelPenalty(curVel, a, b) + planPing) or 0
+				return d, d / effSpd + extra
 			end
 			local function starWeight(c)
 				if c and c.data and c.data.Kind == "beesmas" then return beesmasW end
@@ -3040,8 +3058,8 @@
 			local curWsNow = math.max(minWs0, Humanoid.WalkSpeed or minWs0)
 			if (curNow - lastReplan) >= replanInt then
 				lastReplan = curNow
-				-- Bail out immediately if star1 became unreachable after speed drop
-				if not t12.detected.fastshower and (dCenter - star1.catchR) / curWsNow + pingLead > (star1.data.End - curNow) + 0.12 then
+				-- Bail out only if star1 is clearly unreachable even with grace
+				if not t12.detected.fastshower and (dCenter - star1.catchR) / curWsNow > (star1.data.End - curNow) + 0.25 then
 					exitTo = 1
 					break
 				end
@@ -3247,7 +3265,9 @@
 							local v3315 = v.Position.X - HumanoidRootPart.Position.X
 							local v3316 = v.Position.Z - HumanoidRootPart.Position.Z
 							local v3317 = v3315 * v3315 + v3316 * v3316
-							if not (v.End - os.clock()- 0.5 < v3317 /(Humanoid.WalkSpeed * Humanoid.WalkSpeed)) then
+							local _wsPm = math.max(12, (Humanoid and Humanoid.WalkSpeed) or 28)
+							local _pingPm = ((_G._AtlasGetPingSec and _G._AtlasGetPingSec()) or 0.06) * 0.6
+							if not (v.End - os.clock() - 0.5 < (math.sqrt(v3317) / _wsPm + _pingPm)) then
 								n82 += 1
 								if not Position2 or v3317 < v3312 then
 									Position2 = v.Position
@@ -3426,7 +3446,7 @@
 			return false
 		end
 		for _, ch in ipairs(col:GetChildren()) do
-			if ch:IsA("BasePart") and ch.Transparency < 0.85 and v67(ch.Position) == fieldName then
+			if ch:IsA("BasePart") and ch.Transparency < 0.85 and not (_G._AtlasCollectedParts and _G._AtlasCollectedParts[ch]) and v67(ch.Position) == fieldName then
 				local fd = ch:FindFirstChild("FrontDecal") or ch:FindFirstChildOfClass("Decal")
 				local tex = fd and tostring(fd.Texture) or ""
 				local d = (ch.Position - cur).Magnitude
@@ -3461,7 +3481,7 @@
 		return true
 	end
 	t1:Add("meteors", function(ctx)
-		if not t12.autofarm.meteors or not u65 then
+		if not ((t12.autofarm and t12.autofarm.meteors) or (t12.autoquest and t12.autoquest.enabled and t30 and t30.tasks and t30.tasks.showers)) or not u65 then
 			return
 		end
 		if t18.meteorUtil then
@@ -3666,7 +3686,7 @@
 					local v3364 = Position2.Z - HumanoidRootPart.Position.Z
 					local v3365 = v3363 * v3363 + v3364 * v3364
 					if not v3358 or not (v3359 <= v3365) then
-						if p474.xflame and p474.range then
+						if (p474.xflame or p474._planterFarmRadius) and p474.range then
 							local v3366 = Position2.X - p474.origin.X
 							local v3367 = Position2.Z - p474.origin.Z
 							if p474.range * p474.range < v3366 * v3366 + v3367 * v3367 then
@@ -3947,7 +3967,7 @@
 				local v3414 = k.Z - HumanoidRootPart.Position.Z
 				local v3415 = v3413 * v3413 + v3414 * v3414
 				if not v3410 or not (v3411 <= v3415) then
-					if p476.xflame and p476.range then
+					if (p476.xflame or p476._planterFarmRadius) and p476.range then
 						local v3416 = k.X - p476.origin.X
 						local v3417 = k.Z - p476.origin.Z
 						if p476.range * p476.range < v3416 * v3416 + v3417 * v3417 then
@@ -3976,44 +3996,55 @@
 				return
 			end
 			local tgt = t18.smartInspireTarget
-			local at = t18.smartInspireAt or 0
-			if not tgt or (os.clock()- at) > 0.6 then
+			local partRef = t18.smartInspirePart
+			local tgtKey = t18.smartInspireKey or partRef
+			local function _clearOwned()
+				if t18.smartInspireTarget == tgt and (t18.smartInspireKey == tgtKey or t18.smartInspireKey == nil) then
+					t18.smartInspireTarget = nil
+					t18.smartInspirePart = nil
+					t18.smartInspireKey = nil
+					t18.smartInspireDupedKey = nil
+					t1.tasks.inspireext = nil
+				end
+			end
+			if not tgt then
 				t1.tasks.inspireext = nil
 				return
 			end
 			if u65 and v67(tgt) ~= u65 then
-				t18.smartInspireTarget = nil
-				t18.smartInspireDupedKey = nil
-				t1.tasks.inspireext = nil
+				_clearOwned()
 				return
 			end
 			if ctx.avoid and v122(tgt, ctx.avoid) then
+				_clearOwned()
 				return
 			end
-			if t18.smartInspirePart and _G._AtlasCanReachToken and HumanoidRootPart then
-				if not _G._AtlasCanReachToken(t18.smartInspirePart, HumanoidRootPart.Position, os.clock(), Humanoid and Humanoid.WalkSpeed, false, 0.08) then
-					t18.smartInspireTarget = nil
-					t18.smartInspirePart = nil
-					t18.smartInspireDupedKey = nil
-					t1.tasks.inspireext = nil
+			local movePos = tgt
+			if partRef then
+				if (not partRef.Parent) or (_G._AtlasCollectedParts and _G._AtlasCollectedParts[partRef]) then
+					_clearOwned()
 					return
 				end
+				local trNow = math.max(tonumber(partRef.Transparency) or 0, tonumber(partRef.LocalTransparencyModifier) or 0)
+				if trNow >= 0.85 then
+					_clearOwned()
+					return
+				end
+				movePos = partRef.Position
 			end
 			local dKey = t18.smartInspireDupedKey
-			u134(nil, ctx, tgt, 4)
+			u134(nil, ctx, movePos, 4)
 			if dKey and t18.dupedtokens and t18.dupedtokens[dKey] then
 				local dt = t18.dupedtokens[dKey]
 				while not (ctx.cancelled or ctx.cancelled2) do
-					if dt and dt.ChargeStart and os.clock()- dt.ChargeStart < 1 then
+					if dt and dt.ChargeStart and os.clock() - dt.ChargeStart < 1 then
 						RunService.Heartbeat:Wait()
 						continue
 					end
 					break
 				end
 			end
-			t18.smartInspireTarget = nil
-			t18.smartInspireDupedKey = nil
-			t1.tasks.inspireext = nil
+			_clearOwned()
 			return true
 		end, true, "inspireext", {"loot"})
 		t1:Add("boostext", function(ctx)
@@ -4320,10 +4351,14 @@
 					end
 				end
 				if t18 and t18.predictedLobs then
+					local _pingLp = (_G._AtlasGetPingSec and _G._AtlasGetPingSec()) or 0.06
 					for k, info in t18.predictedLobs do
 						if k ~= activeLobKey and (not excludeKeys or not excludeKeys[k]) and info and info.LandPos and (not info.ExpireAt or info.ExpireAt > nowT) then
 							local eta = math.max(0, (info.LandAt or nowT) - nowT)
-							if eta <= maxDetourTime + 0.15 and u65 and info.Field == u65 then
+							local ldx, ldz = info.LandPos.X - hp.X, info.LandPos.Z - hp.Z
+							local lEtaWalk = math.sqrt(ldx * ldx + ldz * ldz) / ws
+							local remLife = info.ExpireAt and (info.ExpireAt - nowT) or math.huge
+							if eta <= maxDetourTime + 0.15 and remLife >= (lEtaWalk + _pingLp * 0.8 + 0.08) and u65 and info.Field == u65 then
 								_tryPt(info.LandPos, 11.5, k, "lob")
 							end
 						end
@@ -4647,7 +4682,7 @@
 							local v3427 = Position2.Z - HumanoidRootPart.Position.Z
 							local v3428 = v3426 * v3426 + v3427 * v3427
 							if not v3421 or not (v3422 <= v3428) then
-								if p477.xflame and p477.range then
+								if (p477.xflame or p477._planterFarmRadius) and p477.range then
 									local v3429 = Position2.X - p477.origin.X
 									local v3430 = Position2.Z - p477.origin.Z
 									if p477.range * p477.range < v3429 * v3429 + v3430 * v3430 then
@@ -4735,7 +4770,7 @@
 						end
 					end
 					if v.Field == u65 and not (v.End - os.clock() > 1) and (not v3440 or not (Start <= v.Start)) then
-						if p478.xflame and p478.range then
+						if (p478.xflame or p478._planterFarmRadius) and p478.range then
 							local v3445 = k.X - p478.origin.X
 							local v3446 = k.Z - p478.origin.Z
 							if p478.range * p478.range < v3445 * v3445 + v3446 * v3446 then
@@ -4766,13 +4801,14 @@
 						local v3450 = k.Z - HumanoidRootPart.Position.Z
 						local v3451 = v3449 * v3449 + v3450 * v3450
 						local Start2 = v.Start
-						local walkspeed2 = Humanoid.WalkSpeed
-						local v3454 = v3451 /(walkspeed2 * walkspeed2)
+						local walkspeed2 = math.max(12, (Humanoid and Humanoid.WalkSpeed) or 28)
+						local _pingCo = ((_G._AtlasGetPingSec and _G._AtlasGetPingSec()) or 0.06) * 0.5
+						local v3454 = (math.sqrt(v3451) / walkspeed2) + _pingCo
 						local v3455 = os.clock() + v3454
 						if v3455 < Start2 + 2.5 then
-							local v3456 = Start2 + v3454 +(Start2 + 2.5 - v3455)
+							local v3456 = Start2 + v3454 + (Start2 + 2.5 - v3455)
 							if not v3440 or not (v3441 <= v3456) then
-								if p478.xflame and p478.range then
+								if (p478.xflame or p478._planterFarmRadius) and p478.range then
 									local v3457 = k.X - p478.origin.X
 									local v3458 = k.Z - p478.origin.Z
 									if p478.range * p478.range < v3457 * v3457 + v3458 * v3458 then
@@ -4873,7 +4909,7 @@
 					local v3477 = v.Z - hrpPos.Z
 					local v3478 = v3476 * v3476 + v3477 * v3477
 					if not v3472 or v3478 < v3473 then
-						if p479.xflame and p479.range then
+						if (p479.xflame or p479._planterFarmRadius) and p479.range then
 							local v3479 = v.X - p479.origin.X
 							local v3480 = v.Z - p479.origin.Z
 							if p479.range * p479.range < v3479 * v3479 + v3480 * v3480 then
@@ -4941,7 +4977,7 @@
 					end
 					local Position2 = v.Position
 					if p480.ignoreheight or math.abs(Position2.Y - hrpPos.Y) < 6 then
-						if p480.xflame and p480.range then
+						if (p480.xflame or p480._planterFarmRadius) and p480.range then
 							local rx = Position2.X - p480.origin.X
 							local rz = Position2.Z - p480.origin.Z
 							if p480.range * p480.range < rx * rx + rz * rz then
@@ -4987,7 +5023,7 @@
 						local isQL = (qLoot and qLoot[k] ~= nil)
 						local effD2 = isQL and math.max(0, d2 * 0.45 - 64) or d2
 						if effD2 < bestEffD2 then
-							if p480.xflame and p480.range then
+							if (p480.xflame or p480._planterFarmRadius) and p480.range then
 								local rx = v.X - p480.origin.X
 								local rz = v.Z - p480.origin.Z
 								if p480.range * p480.range < rx * rx + rz * rz then
@@ -5015,7 +5051,7 @@
 						local dz = v.Z - hrpPos.Z
 						local d2 = dx * dx + dz * dz
 						if d2 < bestD2 then
-							if p480.xflame and p480.range then
+							if (p480.xflame or p480._planterFarmRadius) and p480.range then
 								local rx = v.X - p480.origin.X
 								local rz = v.Z - p480.origin.Z
 								if p480.range * p480.range < rx * rx + rz * rz then
@@ -5912,7 +5948,7 @@
 						))
 					if _better then
 						if not (_isSparkle and spOn) then
-							if p493.xflame and p493.range then
+							if (p493.xflame or p493._planterFarmRadius) and p493.range then
 								local v3704 = Position2.X - p493.origin.X
 								local v3705 = Position2.Z - p493.origin.Z
 								if p493.range * p493.range < v3704 * v3704 + v3705 * v3705 then
@@ -6071,14 +6107,51 @@
 								end
 							end
 						end
-						local waitEnd = os.clock() + 0.08
+						if Humanoid and Humanoid.Parent and HumanoidRootPart and HumanoidRootPart.Parent and p494.avoid then
+							local mp = HumanoidRootPart.Position
+							local escX, escZ = 0, 0
+							for ak, ar in p494.avoid do
+								local ap = (typeof(ak) == "Vector3") and ak or (typeof(ak) == "Instance" and ak.Parent and ak.Position) or nil
+								if ap then
+									local rx, rz = mp.X - ap.X, mp.Z - ap.Z
+									local rd = math.sqrt(rx * rx + rz * rz)
+									local rad = tonumber(ar) or 20
+									if rd < rad + 18 then
+										if rd > 0.1 then
+											local w = math.max(0.4, (rad + 18 - rd) / math.max(rad, 1))
+											escX += (rx / rd) * w
+											escZ += (rz / rd) * w
+										else
+											escX += 1
+										end
+									end
+								end
+							end
+							local em = math.sqrt(escX * escX + escZ * escZ)
+							if em > 0.05 then
+								local ux, uz = escX / em, escZ / em
+								Humanoid:Move(Vector3.new(ux, 0, uz), false)
+								RunService.PreRender:Wait()
+								return true
+							end
+						end
+						local waitEnd = os.clock() + 0.04
 						while not (p494.cancelled or p494.cancelled2 or os.clock() >= waitEnd) do
 							RunService.Heartbeat:Wait()
 						end
 						return true
 					elseif p494.range then
+						-- When anchored to a planter, head straight back if drifted outside radius
+						if p494._planterFarmRadius and p494.origin then
+							local _pdx = HumanoidRootPart.Position.X - p494.origin.X
+							local _pdz = HumanoidRootPart.Position.Z - p494.origin.Z
+							if (_pdx * _pdx + _pdz * _pdz) > (p494.range * p494.range) then
+								v3717 = p494.origin.X
+								v3718 = p494.origin.Z
+							end
+						end
 						-- Improved Atlas ranged pattern: prefer safe reachable lob inside range first
-						if _G._AtlasLobPlanner and _G._AtlasLobPlanner.pickBest then
+						if not v3717 and _G._AtlasLobPlanner and _G._AtlasLobPlanner.pickBest then
 							local bestRL = _G._AtlasLobPlanner.pickBest(HumanoidRootPart.Position, p494.avoid, u65, (u65 == "Ant Field"), p494.range, p494.origin, os.clock())
 							if bestRL then
 								v3717 = bestRL.landPos.X
@@ -6101,7 +6174,7 @@
 								break
 							end
 						end
-						if not v3717 and p494._farmPosApplied and p494.origin then
+						if not v3717 and (p494._farmPosApplied or p494._planterFarmRadius) and p494.origin then
 							v3717 = p494.origin.X + math.random(-4, 4)
 							v3718 = p494.origin.Z + math.random(-4, 4)
 						end

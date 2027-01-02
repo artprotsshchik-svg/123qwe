@@ -631,16 +631,42 @@ do
 	local nectar2 = planters2.nectar
 	nectar.folder = Nectar
 	nectar.farmfield = v3818("Farm In Field", Nectar, t3.planters, nectar2, "farmfield")
+	if nectar2.farmfieldsauto == nil then nectar2.farmfieldsauto = false end
 	if nectar2.farmfields == nil then nectar2.farmfields = false end
+	if nectar2.farmplanterradiuson == nil then nectar2.farmplanterradiuson = false end
+	if tonumber(nectar2.farmplanterradius) == nil then nectar2.farmplanterradius = 30 end
 	local _farmFieldIconMap = {}
+	local _refreshFarmFieldsDropdown
+	nectar.farmfieldsauto = v3818("Farm Fields: Auto", Nectar, function(on)
+		if on and _refreshFarmFieldsDropdown then
+			pcall(_refreshFarmFieldsDropdown, true)
+		end
+		if t3.planters then t3.planters() end
+		if _G.AtlasSavePreset then _G.AtlasSavePreset() end
+	end, nectar2, "farmfieldsauto", {
+		Tooltip = "Automatically checks all currently active planters in Farm Fields and keeps them synced when planters are harvested or replanted."
+	})
 	nectar.farmfields = v3820("Farm Fields", Nectar, {}, nil, t3.planters, nectar2, "farmfields", {
 		Multiple = true,
 		Width = 250,
 		IconMap = _farmFieldIconMap,
 		Tooltip = "Shows only the 3 active planters currently on fields (planter icon + field). Leave empty to farm any planted field."
 	})
+	nectar.farmplanterradiuson = v3818("Farm In Planter Radius", Nectar, function()
+		if t3.planters then t3.planters() end
+		if _G.AtlasSavePreset then _G.AtlasSavePreset() end
+	end, nectar2, "farmplanterradiuson", {
+		Tooltip = "Keeps farming and token collection within the configured stud radius around the active planter."
+	})
+	nectar.farmplanterradius = v3821("Planter Radius (studs)", Nectar, function()
+		if _G.AtlasSavePreset then _G.AtlasSavePreset() end
+	end, 15, 60, nectar2, "farmplanterradius", {
+		Left = true,
+		Res = 1,
+		Tooltip = "Max distance from the farmed planter (recommended 20-40 studs)."
+	})
 	local _farmFieldsSig = nil
-	local function _refreshFarmFieldsDropdown()
+	_refreshFarmFieldsDropdown = function(force)
 		if not (nectar.farmfields and nectar.farmfields.Instance and nectar.farmfields.Instance.Parent) then return end
 		local entries, seen = {}, {}
 		local okUp, plist = pcall(debug.getupvalue, CheckForNearbyHarvestablePlanters, 1)
@@ -663,7 +689,30 @@ do
 			table.insert(sigParts, e.field .. "|" .. e.icon .. "|" .. e.pName)
 		end
 		local sig = table.concat(sigParts, ";")
-		if sig == _farmFieldsSig then return end
+		local autoChanged = false
+		if nectar2.farmfieldsauto == true then
+			local autoTbl = {}
+			for _, e in ipairs(entries) do
+				autoTbl[e.field] = true
+			end
+			if type(nectar2.farmfields) ~= "table" then
+				autoChanged = next(autoTbl) ~= nil
+			else
+				for k, v in nectar2.farmfields do
+					if v and not autoTbl[k] then autoChanged = true; break end
+				end
+				if not autoChanged then
+					for k in autoTbl do
+						if nectar2.farmfields[k] ~= true then autoChanged = true; break end
+					end
+				end
+			end
+			if autoChanged or force then
+				nectar2.farmfields = next(autoTbl) and autoTbl or false
+				if autoChanged and _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) end
+			end
+		end
+		if not force and not autoChanged and sig == _farmFieldsSig then return end
 		_farmFieldsSig = sig
 		local wasOpen = nectar.farmfields.Open == true
 		table.clear(_farmFieldIconMap)
@@ -676,6 +725,8 @@ do
 		end
 		if type(nectar2.farmfields) == "table" then
 			t5.SetDropdown(nectar.farmfields, nectar2.farmfields)
+		else
+			t5.SetDropdown(nectar.farmfields, false)
 		end
 		if wasOpen then
 			if #entries > 0 then
@@ -688,11 +739,11 @@ do
 	_G._AtlasRefreshPlanterFarmFields = _refreshFarmFieldsDropdown
 	if nectar.farmfields and nectar.farmfields.Button then
 		nectar.farmfields.Button.MouseButton1Down:Connect(function()
-			pcall(_refreshFarmFieldsDropdown)
+			pcall(_refreshFarmFieldsDropdown, true)
 		end)
 	end
 	task.defer(function()
-		pcall(_refreshFarmFieldsDropdown)
+		pcall(_refreshFarmFieldsDropdown, true)
 	end)
 	nectar.ignoresmoking = v3818("Don't Harvest Smoking", Nectar, t3.planters, nectar2, "ignoresmoking")
 	local function _fmt15m(hrs)
@@ -904,6 +955,107 @@ do
 		end
 		_syncNectarVisual()
 		v3814("icon: on/off  •  1-5: priority  •  slider: min", Nectar)
+		v3813(Nectar, 4)
+		if tonumber(nectar2.boostothersfull) == nil then nectar2.boostothersfull = 22 end
+		for _, nm in ipairs(_nectarMeta) do
+			if nectar2[nm.key .. "boost"] == nil then nectar2[nm.key .. "boost"] = false end
+			if tonumber(nectar2[nm.key .. "boostlow"]) == nil then nectar2[nm.key .. "boostlow"] = 2 end
+		end
+		v3814("3× Fill (when other enabled nectars are full)", Nectar)
+		nectar.boostothersfull = v3821("Others Full At", Nectar, function()
+			if t3.planters then t3.planters() end
+			if _G.AtlasSavePreset then _G.AtlasSavePreset() end
+		end, 16, 24, nectar2, "boostothersfull", {
+			Left = true,
+			Res = 0.25,
+			Format = _fmt15m,
+			Tooltip = "All other enabled nectars must be at or above this value to use all 3 planters on the low nectar."
+		})
+		local _bRows = {}
+		local _boostListFrame = instanceNew("Frame")
+		_boostListFrame.Size, _boostListFrame.BackgroundTransparency = UDim2.new(1, - 2, 0, 5 * 30), 1
+		_boostListFrame.Parent = Nectar.Box
+		local _blLayout = instanceNew("UIListLayout")
+		_blLayout.SortOrder, _blLayout.Padding = Enum.SortOrder.LayoutOrder, UDim.new(0, 3)
+		_blLayout.Parent = _boostListFrame
+		local function _syncBoostVisual()
+			for idx, nm in ipairs(_nectarMeta) do
+				local k = nm.key
+				local rw = _bRows[k]
+				if rw then
+					local on = nectar2[k .. "boost"] == true
+					rw.frame.LayoutOrder = idx
+					rw.frame.BackgroundColor3 = on and Color3.fromRGB(24, 30, 42) or Color3.fromRGB(16, 17, 20)
+					rw.frame.BackgroundTransparency = on and 0.05 or 0.35
+					if rw.stroke then
+						rw.stroke.Color = on and rw.color or Color3.fromRGB(56, 40, 42)
+						rw.stroke.Transparency = on and 0.55 or 0.45
+					end
+					rw.badge.Text = on and "3×" or "×"
+					rw.badge.BackgroundColor3 = on and Color3.fromRGB(40, 52, 74) or Color3.fromRGB(46, 26, 28)
+					rw.badge.TextColor3 = on and Color3.new(1, 1, 1) or Color3.fromRGB(168, 92, 98)
+					rw.icon.ImageColor3 = on and rw.color or Color3.fromRGB(82, 86, 94)
+					rw.icon.ImageTransparency = on and 0 or 0.68
+					if rw.slider and rw.slider.Indicator then
+						rw.slider.Indicator.BackgroundTransparency = on and 0 or 0.72
+					end
+					if rw.slider and rw.slider.Text then
+						rw.slider.Text.TextColor3 = on and Color3.fromRGB(236, 240, 248) or Color3.fromRGB(112, 114, 122)
+					end
+					if rw.slider and rw.slider.Value then
+						rw.slider.Value.TextColor3 = on and Color3.fromRGB(236, 240, 248) or Color3.fromRGB(112, 114, 122)
+					end
+					local val = math.clamp(tonumber(nectar2[k .. "boostlow"]) or 2, 0.25, 12)
+					local disp = math.floor(math.floor(val / 0.25 + 0.5) * 0.25 * 100) / 100
+					rw.slider.Indicator.Size = UDim2.new((val - 0.25) / 11.75, 0, 0, 20)
+					rw.slider.Value.Text = on and ("<" .. _fmt15m(disp)) or "OFF"
+				end
+			end
+		end
+		nectar.syncBoostVisual = _syncBoostVisual
+		for _, nm in ipairs(_nectarMeta) do
+			local k = nm.key
+			local rf = instanceNew("Frame")
+			rf.Size, rf.BackgroundColor3, rf.BorderSizePixel = UDim2.new(1, 0, 0, 27), Color3.fromRGB(24, 30, 42), 0
+			rf.Parent = _boostListFrame
+			local rc = instanceNew("UICorner")
+			rc.CornerRadius = UDim.new(0, 5)
+			rc.Parent = rf
+			local rs = instanceNew("UIStroke")
+			rs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+			rs.Thickness = 1
+			rs.Transparency = 0.55
+			rs.Color = nm.color
+			rs.Parent = rf
+			local ic = instanceNew("ImageButton")
+			ic.Size, ic.Position, ic.Image = UDim2.fromOffset(18, 18), UDim2.new(0, 6, 0.5, - 9), nm.icon
+			ic.BackgroundTransparency, ic.ScaleType, ic.AutoButtonColor, ic.BorderSizePixel = 1, Enum.ScaleType.Fit, false, 0
+			ic.Parent = rf
+			local function _toggleBoost()
+				nectar2[k .. "boost"] = not (nectar2[k .. "boost"] == true)
+				_syncBoostVisual()
+				if t3.planters then t3.planters() end
+				if _G.AtlasSavePreset then _G.AtlasSavePreset() end
+			end
+			ic.MouseButton1Click:Connect(_toggleBoost)
+			local sl = v3821(nm.name, {Box = rf}, function()
+				_syncBoostVisual()
+				if t3.planters then t3.planters() end
+				if _G.AtlasSavePreset then _G.AtlasSavePreset() end
+			end, 0.25, 12, nectar2, k .. "boostlow", {Left = true, Scale = true, Res = 0.25, Format = function(h) return "<" .. _fmt15m(h) end})
+			sl.Instance.Position, sl.Instance.Size = UDim2.new(0, 29, 0.5, - 10), UDim2.new(1, - 61, 0, 20)
+			nectar[nm.name .. "boostlow"] = sl
+			local bg = instanceNew("TextButton")
+			bg.Size, bg.Position = UDim2.fromOffset(24, 20), UDim2.new(1, - 28, 0.5, - 10)
+			bg.BackgroundColor3, bg.TextColor3, bg.BorderSizePixel = Color3.fromRGB(40, 50, 70), Color3.new(1, 1, 1), 0
+			bg.Font, bg.TextSize, bg.AutoButtonColor = Enum.Font.GothamBold, 10, false
+			bg.Parent = rf
+			local bgc = instanceNew("UICorner") bgc.CornerRadius = UDim.new(0, 4) bgc.Parent = bg
+			bg.MouseButton1Click:Connect(_toggleBoost)
+			_bRows[k] = {frame = rf, stroke = rs, icon = ic, slider = sl, badge = bg, color = nm.color}
+		end
+		_syncBoostVisual()
+		v3814("icon / 3×: on/off  •  slider: trigger below", Nectar)
 	end
 	if v98 then
 		t5.ToggleFolder(Nectar, true)

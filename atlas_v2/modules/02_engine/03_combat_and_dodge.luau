@@ -74,7 +74,7 @@
 							stickbug   = { margin = 10.0, tokens = true,  jump = false, allowShieldRisk = true  }, -- avoid traps, spinners, nymphs, body; clear totems while hiding
 							tunnelbear = { margin = 14.5, tokens = false, jump = false, allowShieldRisk = false }, -- ONE-SHOTS: zero damage allowed, large distance
 							kingbeetle = { margin = 8.5,  tokens = true,  jump = false, allowShieldRisk = false }, -- predictive dodge; tokens only if strictly safe
-							mondo      = { margin = 12.0, tokens = true,  jump = false, allowShieldRisk = true  }, -- huge hitbox; tokens + gifted Precise Mark
+							mondo      = { margin = 8.0,  tokens = true,  jump = false, allowShieldRisk = true  }, -- balanced margin so player can circle Mondo without getting pinned in corners
 							crab       = { margin = 10.0, tokens = true,  jump = false, allowShieldRisk = true  }, -- max 1 hit; dodge claws, coconuts, body + Precise Mark
 							stumpsnail = { margin = 5.5,  tokens = true,  jump = false, allowShieldRisk = true  }, -- body dodge + combat tokens + gifted Precise Mark
 							vicious    = { margin = 7.0,  tokens = true,  jump = false, allowShieldRisk = false }, -- small body + spikes + safe combat tokens
@@ -482,6 +482,17 @@
 							part.Color = _abMobCylCol
 							part.Transparency = 0.72
 						end
+						local _abOrbitSign = 1
+						local _abDodgeStuckAt = 0
+						local _abDodgeStuckPos = nil
+						local _abDodgeRayParams = RaycastParams.new()
+						_abDodgeRayParams.FilterType = Enum.RaycastFilterType.Exclude
+						_abDodgeRayParams.RespectCanCollide = true
+						local _abDodgeRayFilter = {}
+						local _abDodgeRayLastChar = nil
+						local _abDodgeRayLastFld = nil
+						local _abDodgeExclRefs = {}
+						local _abDodgeExclNames = {"Monsters", "Collectibles", "Particles", "FlowerZones", "Balloons"}
 						t10:Add("attackboxes", RunService.Heartbeat:Connect(function()
 							if not _AtlasCore.Active or _G._AtlasStopped or (t18 and t18._stopped) then
 								if #_abPool > 0 or #_abRingPool > 0 or #_abWirePool > 0 or #_abLabelPool > 0 or _abFolder then
@@ -591,8 +602,8 @@
 							local nowClock = os.clock()
 							local hz = math.clamp(tonumber(cb.attackboxhz) or 30, 5, 60)
 							local dodgingNow = (_abLastDodgeDir ~= nil and (nowClock - _abLastDodgeAt) < 0.6)
-							local hasActiveHazard = dodgingNow or ((_abHazardCount or 0) > 0) or ((_abActiveSpinnerCount or 0) > 0)
-							local tickHz = hasActiveHazard and math.min(math.max(hz, 24), 36) or (autoActive and math.min(hz, 24) or math.min(hz, 6))
+							local hasActiveHazard = dodgingNow or ((_abHazardCount or 0) > 0) or ((_abActiveSpinnerCount or 0) > 0) or (autoActive and (_abDodgePointCount or 0) > 0)
+							local tickHz = hasActiveHazard and math.min(math.max(hz, 36), 60) or (autoActive and math.min(math.max(hz, 24), 36) or math.min(hz, 6))
 							if nowClock - _abLastTick <(1 / tickHz) then
 								return
 							end
@@ -627,6 +638,8 @@
 							local dodgeX, dodgeZ = 0, 0
 							local dodgeHit = false
 							local dodgeJumpUrgent = false
+							local _mondoCenterPos = nil
+							local _mondoSafeRad = 0
 							_abDodgePointCount = 0
 							_abHazardCount = 0
 							_abPredMobCount = 0
@@ -1232,17 +1245,21 @@
 										local dmgR = _abGetRealAttackRadius(t18.mondo, realRad)
 										local fy = _abGetFloorY(t18.mondo, cf, sz, nowClock)
 										local floorCenter = Vector3.new(cf.Position.X, fy, cf.Position.Z)
+										_mondoCenterPos = floorCenter
+										local _mBodyR = math.clamp(dmgR + 2.0, 14.0, 22.0)
+										local _mMargin = (curTask == "mondo" or u65 == "Mountain Top Field") and 7.5 or dodgeMargin
+										_mondoSafeRad = _mBodyR + _mMargin
 										if showHit and allowMobVis then
 											_abDrawCylinderZone(floorCenter, fy, math.clamp(sz.Y * 0.38, 2.2, 4.5), dmgR, edgeAlpha, 0.93, _abColor)
 										end
-										local pp =(showPred or smartDodge or safeTokens) and _abPredict(t18.mondo, floorCenter, math.clamp(dmgR, 3, 14), nowClock, predSec, fillAlpha, edgeAlpha, rootPart, nil, showPred and allowMobVis, 45, 12) or nil
-										_abAddDodge(floorCenter, dmgR + 5, true, false, "Mondo Chick", nil, false, cf)
+										local pp =(showPred or smartDodge or safeTokens) and _abPredict(t18.mondo, floorCenter, math.clamp(dmgR, 3, 14), nowClock, predSec, fillAlpha, edgeAlpha, rootPart, nil, showPred and allowMobVis, 85, 20) or nil
+										_abAddDodge(floorCenter, _mBodyR, true, false, "Mondo Chick", nil, false, cf, _mMargin)
 										if mHitParts and (mBoxSrc == "explicit" or mBoxSrc == "touch" or mBoxSrc == "cantouch") then
-											_abAddLiveHitParts(mHitParts, fy, true, "Mondo Chick")
+											_abAddLiveHitParts(mHitParts, fy, true, "Mondo Chick", math.min(_mMargin, 6.5))
 										end
 										_abApplyCustomParts("Mondo Chick", floorCenter, cf, true)
 										if pp then
-											_abAddDodge(pp, dmgR * 0.85, true, false, "Mondo Chick", nil, false, cf)
+											_abAddDodge(pp, math.clamp(dmgR * 0.85, 11.0, 18.0), true, false, "Mondo Chick", nil, false, cf, math.min(_mMargin, 6.5))
 										end
 										_abRecordPredMob(t18.mondo, floorCenter, dmgR, false)
 									end
@@ -1537,6 +1554,25 @@
 								local bestScore = -math.huge
 								local prevEscScore = -math.huge
 								local prevEscDelta = -math.huge
+								local _mOrbitX, _mOrbitZ = 0, 0
+								local _hasMondoOrbit = false
+								if _mondoCenterPos and (_curTaskName == "mondo" or u65 == "Mountain Top Field") then
+									local mrx, mrz = myPos.X - _mondoCenterPos.X, myPos.Z - _mondoCenterPos.Z
+									local md = math.sqrt(mrx * mrx + mrz * mrz)
+									if md > 0.2 and md < (_mondoSafeRad + 14) then
+										local nxM, nzM = mrx / md, mrz / md
+										_mOrbitX, _mOrbitZ = -nzM * _abOrbitSign, nxM * _abOrbitSign
+										if _abLastDodgeDir then
+											local dLeft = (_mOrbitX * _abLastDodgeDir.X + _mOrbitZ * _abLastDodgeDir.Z)
+											if dLeft < -0.35 then
+												_abOrbitSign = -_abOrbitSign
+												_mOrbitX, _mOrbitZ = -_mOrbitX, -_mOrbitZ
+											end
+										end
+										_hasMondoOrbit = true
+									end
+								end
+								local _dodgeCands = {}
 								for si = 0, 15 do
 									local ang = baseAng + si * (math.pi * 0.125)
 									local cx, cz = math.cos(ang), math.sin(ang)
@@ -1584,6 +1620,15 @@
 										local dotEsc = cx * _abEscapeDir.X + cz * _abEscapeDir.Z
 										score += dotEsc * 3.2
 									end
+									if _abLastDodgeDir and not insideCore then
+										local dotPrev = cx * _abLastDodgeDir.X + cz * _abLastDodgeDir.Z
+										if dotPrev > 0 and worstClr >= -0.5 then
+											score += dotPrev * 2.4
+										end
+									end
+									if _hasMondoOrbit and not insideCore then
+										score += (cx * _mOrbitX + cz * _mOrbitZ) * 4.2
+									end
 									if not insideAny and safeTokPos and worstClr >= 1.5 then
 										score += (cx * tokDirX + cz * tokDirZ) * 3.5
 									end
@@ -1592,8 +1637,8 @@
 										local oz = math.abs(nz3 - fpC.Z) - halfZC
 										if insideAny then
 											-- Soften border penalty while trapped so the player can step past the field edge to exit the circle
-											if ox > 0 then score -= ox * 0.5 + 1.5 end
-											if oz > 0 then score -= oz * 0.5 + 1.5 end
+											if ox > 0 then score -= ox * 0.4 + 1.0 end
+											if oz > 0 then score -= oz * 0.4 + 1.0 end
 										elseif _isCrabFight or _isCombatNow or autoActive then
 											if ox > 0 then score -= ox * 1.2 + 3 end
 											if oz > 0 then score -= oz * 1.2 + 3 end
@@ -1602,10 +1647,72 @@
 											if oz > 0 then score -= oz * 2.2 + 8 end
 										end
 									end
+									_dodgeCands[#_dodgeCands + 1] = { x = cx, z = cz, s = score }
 									if score > bestScore then
 										bestScore = score
 										dirX, dirZ = cx, cz
 									end
+								end
+								-- Wall/corner check: avoid running straight into walls/fences while dodging
+								if #_dodgeCands > 1 and (insideAny or _hasMondoOrbit or autoActive) then
+									local rDirty = (_abDodgeRayLastChar ~= Character) or (_abDodgeRayLastFld ~= _abFolder)
+									for ei = 1, 5 do
+										local ref = _abDodgeExclRefs[ei]
+										if not ref or not ref.Parent then
+											ref = workspace:FindFirstChild(_abDodgeExclNames[ei])
+											if ref ~= _abDodgeExclRefs[ei] then
+												_abDodgeExclRefs[ei] = ref
+												rDirty = true
+											end
+										end
+									end
+									if rDirty then
+										_abDodgeRayLastChar = Character
+										_abDodgeRayLastFld = _abFolder
+										table.clear(_abDodgeRayFilter)
+										for ei = 1, 5 do
+											local ref = _abDodgeExclRefs[ei]
+											if ref then _abDodgeRayFilter[#_abDodgeRayFilter + 1] = ref end
+										end
+										if Character then _abDodgeRayFilter[#_abDodgeRayFilter + 1] = Character end
+										if _abFolder then _abDodgeRayFilter[#_abDodgeRayFilter + 1] = _abFolder end
+										_abDodgeRayParams.FilterDescendantsInstances = _abDodgeRayFilter
+									end
+									table.sort(_dodgeCands, function(a, b) return a.s > b.s end)
+									local rayOrig = Vector3.new(myPos.X, myPos.Y + 1.0, myPos.Z)
+									local pickedClear = false
+									for ci = 1, math.min(6, #_dodgeCands) do
+										local cand = _dodgeCands[ci]
+										local okR, hitR = pcall(workspace.Raycast, workspace, rayOrig, Vector3.new(cand.x * 8.0, 0, cand.z * 8.0), _abDodgeRayParams)
+										if not (okR and hitR and hitR.Distance < 5.5) then
+											dirX, dirZ = cand.x, cand.z
+											pickedClear = true
+											break
+										end
+									end
+									if not pickedClear then
+										_abOrbitSign = -_abOrbitSign
+									end
+								end
+								-- Detect stuck against a wall/corner while dodging and flip orbit side immediately
+								if _abWasDodging and Humanoid.FloorMaterial ~= Enum.Material.Air then
+									if not _abDodgeStuckPos then
+										_abDodgeStuckPos = myPos
+										_abDodgeStuckAt = nowClock
+									elseif (nowClock - _abDodgeStuckAt) >= 0.14 then
+										local mvD = Vector3.new(myPos.X - _abDodgeStuckPos.X, 0, myPos.Z - _abDodgeStuckPos.Z).Magnitude
+										_abDodgeStuckPos = myPos
+										_abDodgeStuckAt = nowClock
+										if mvD < 0.35 then
+											_abOrbitSign = -_abOrbitSign
+											_abEscapeDir = nil
+											_abEscapeAt = 0
+											dirX, dirZ = -dirZ, dirX
+										end
+									end
+								else
+									_abDodgeStuckPos = myPos
+									_abDodgeStuckAt = nowClock
 								end
 								if insideAny and _abEscapeDir and (nowClock - _abEscapeAt) < 0.30 then
 									local ex, ez = _abEscapeDir.X, _abEscapeDir.Z
@@ -1706,6 +1813,8 @@
 								_abLastDodgeJump = false
 								_abEscapeDir = nil
 								_abEscapeAt = 0
+								_abDodgeStuckPos = nil
+								_abDodgeStuckAt = 0
 								_G.AtlasSmartDodgeActive = false
 								_G.AtlasSmartDodgeDir = nil
 								_G.AtlasSmartDodgeAt = 0

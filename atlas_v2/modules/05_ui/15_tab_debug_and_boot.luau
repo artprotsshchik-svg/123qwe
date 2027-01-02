@@ -198,7 +198,7 @@ Are you sure you want to enable it?]]
 		if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) end
 	end, misc2, "alertPuffRarities", {
 		Multiple = true,
-		Tooltip = "Filter Puffshroom spawn alerts by rarity.\nLeave empty to alert on ALL rarities.\nIf only 1 Puffshroom exists, it is always shown."
+		Tooltip = "Filter Puffshroom spawn alerts by rarity.\nLeave empty to alert on ALL rarities.\nIf 5 or fewer Puffshrooms exist, they are always shown.\nLive spawn alerts stay in the menu until removed."
 	})
 	debug_.alertPuffMinLvl = v3821("Alert: Puff Min Level", spawnAlertsFolder, function()
 		if _G._AtlasRescanPuffAlerts then pcall(_G._AtlasRescanPuffAlerts) end
@@ -980,6 +980,7 @@ Are you sure you want to enable it?]]
 	if assist.tokensOverride == nil then assist.tokensOverride = false end
 	if assist.toggleKeybind == nil then assist.toggleKeybind = "F6" end
 	if assist.toggleKeybindSound == nil then assist.toggleKeybindSound = true end
+	if assist.statusHud == nil then assist.statusHud = true end
 	local boostAssist = v3816("Boost Assist", Debug)
 	local _playBaToggleSound = function(isOn)
 		if assist.toggleKeybindSound == false then return end
@@ -1320,6 +1321,9 @@ Are you sure you want to enable it?]]
 				_baWatchAlive = false
 				_G._AtlasBoostAssistSmartActive = nil
 				_G._AtlasScytheHoldDig = nil
+				if _G._AtlasReleaseBodyGyro and not (t12 and t12.autofarm and t12.autofarm.enabled and u27 and t1 and t1.status == "farm") then
+					pcall(_G._AtlasReleaseBodyGyro, true)
+				end
 				_baDisconnect()
 				if t1.task1 == task1 then t1.task1 = nil end
 				if t1.task2 == task1 then t1.task2 = nil end
@@ -1340,6 +1344,7 @@ Are you sure you want to enable it?]]
 			if v77 then pcall(v77, false) end
 			if t10 and t10.balloons then pcall(t10.balloons, false) end
 		end
+		if _G._AtlasUpdateBoostAssistHud then pcall(_G._AtlasUpdateBoostAssistHud) end
 	end, assist, "enabled")
 	debug_.sprinkler = v3818("Auto Sprinkler (Center)", boostAssist, nil, assist, "sprinkler", {
 		Tooltip = "Places your Saturator/Sprinkler at field center if none is on the current field."
@@ -1420,6 +1425,7 @@ Are you sure you want to enable it?]]
 			local w = TextService:GetTextSize(txt, 13, Enum.Font.GothamBold, Vector2.new(320, 200)).X + 20
 			_baBindBtn.Instance.Size = UDim2.fromOffset(w, 20)
 		end
+		if _G._AtlasUpdateBoostAssistHud then pcall(_G._AtlasUpdateBoostAssistHud) end
 	end
 	_baBindBtn = v3817(_baFormatBindText(), boostAssist, function()
 		_baRebinding = not _baRebinding
@@ -1430,6 +1436,7 @@ Are you sure you want to enable it?]]
 		Tooltip = "Plays a short ON/OFF sound cue when toggling Boost Assist with the keybind."
 	})
 	t10:Add("boostAssistKeybind", UserInputService.InputBegan:Connect(function(inp, gpe)
+		if not (_AtlasCore and _AtlasCore.Active) then return end
 		if UserInputService:GetFocusedTextBox() then return end
 		if inp.UserInputType ~= Enum.UserInputType.Keyboard then return end
 		if _baRebinding then
@@ -1455,6 +1462,241 @@ Are you sure you want to enable it?]]
 		end
 	end))
 	_G._AtlasUpdateBoostAssistBindUI = _baUpdateBindBtn
+	do
+		local _HUD_W, _HUD_H = 192, 34
+		local _baHudGui, _baHudCard, _baHudRail, _baHudStroke, _baHudDot, _baHudState, _baHudBind = nil, nil, nil, nil, nil, nil, nil
+		local _baHudConns = {}
+		local _baHudDragging = false
+
+		local function _baHudParent()
+			return gethui and gethui() or (v13 and v13("CoreGui") or game:GetService("CoreGui"))
+		end
+		pcall(function()
+			local prevP = _baHudParent()
+			local old = prevP and prevP:FindFirstChild("AtlasBoostAssistHudGui")
+			if old then old:Destroy() end
+		end)
+		local function _baHudClamp(x, y, sg)
+			local cam = workspace.CurrentCamera
+			local vp = (cam and cam.ViewportSize and cam.ViewportSize.X > 0 and cam.ViewportSize)
+				or (sg and sg.AbsoluteSize and sg.AbsoluteSize.X > 0 and sg.AbsoluteSize)
+				or Vector2.new(1280, 720)
+			return math.clamp(math.floor(x), 8, math.max(8, math.floor(vp.X - _HUD_W - 8))),
+			       math.clamp(math.floor(y), 8, math.max(8, math.floor(vp.Y - _HUD_H - 8)))
+		end
+		local function _baHudClearConns()
+			for _, c in ipairs(_baHudConns) do
+				pcall(function() c:Disconnect() end)
+			end
+			table.clear(_baHudConns)
+			_baHudDragging = false
+		end
+		local function _baHudUpdate()
+			local show = (assist.statusHud ~= false)
+			if not show then
+				if _baHudCard and _baHudCard.Parent then
+					_baHudCard.Visible = false
+				end
+				return
+			end
+			if not (_baHudGui and _baHudGui.Parent and _baHudCard) then
+				pcall(function()
+					_baHudClearConns()
+					local parent = _baHudParent()
+					if not parent then return end
+					local sg = instanceNew("ScreenGui")
+					sg.Name = "AtlasBoostAssistHudGui"
+					sg.ResetOnSpawn = false
+					sg.DisplayOrder = 950
+					sg.IgnoreGuiInset = true
+					sg.Parent = parent
+					_baHudGui = sg
+
+					local cam = workspace.CurrentCamera
+					local vp = (cam and cam.ViewportSize and cam.ViewportSize.X > 0 and cam.ViewportSize) or Vector2.new(1280, 720)
+					local sx = math.floor((vp.X - _HUD_W) * 0.5)
+					local sy = 16
+					if type(assist.statusHudPos) == "table" and tonumber(assist.statusHudPos.x) and tonumber(assist.statusHudPos.y) then
+						sx = tonumber(assist.statusHudPos.x)
+						sy = tonumber(assist.statusHudPos.y)
+					end
+					sx, sy = _baHudClamp(sx, sy, sg)
+
+					local card = instanceNew("TextButton")
+					card.Name = "BoostAssistHudCard"
+					card.Text = ""
+					card.AutoButtonColor = false
+					card.AnchorPoint = Vector2.new(0, 0)
+					card.Position = UDim2.fromOffset(sx, sy)
+					card.Size = UDim2.fromOffset(_HUD_W, _HUD_H)
+					card.BackgroundColor3 = Color3.fromRGB(21, 22, 23)
+					card.BorderSizePixel = 0
+					card.ClipsDescendants = true
+					card.Active = true
+					card.Parent = sg
+					_baHudCard = card
+
+					local cc = instanceNew("UICorner")
+					cc.CornerRadius = UDim.new(0, 6)
+					cc.Parent = card
+
+					local cs = instanceNew("UIStroke")
+					cs.Color = Color3.fromRGB(65, 67, 71)
+					cs.Transparency = 0.25
+					cs.Thickness = 1
+					cs.Parent = card
+					_baHudStroke = cs
+
+					local rail = instanceNew("Frame")
+					rail.BorderSizePixel = 0
+					rail.Size = UDim2.new(1, 0, 0, 2)
+					rail.ZIndex = 3
+					rail.Parent = card
+					_baHudRail = rail
+
+					local dot = instanceNew("Frame")
+					dot.AnchorPoint = Vector2.new(0, 0.5)
+					dot.Position = UDim2.new(0, 10, 0.5, 1)
+					dot.Size = UDim2.fromOffset(8, 8)
+					dot.BorderSizePixel = 0
+					dot.Parent = card
+					local dc = instanceNew("UICorner")
+					dc.CornerRadius = UDim.new(1, 0)
+					dc.Parent = dot
+					_baHudDot = dot
+
+					local title = instanceNew("TextLabel")
+					title.BackgroundTransparency = 1
+					title.Position = UDim2.new(0, 24, 0, 2)
+					title.Size = UDim2.new(0, 92, 1, -2)
+					title.Font = Enum.Font.GothamBold
+					title.TextSize = 11
+					title.TextXAlignment = Enum.TextXAlignment.Left
+					title.TextColor3 = Color3.fromRGB(237, 237, 237)
+					title.Text = "BOOST ASSIST"
+					title.Parent = card
+
+					local stateLbl = instanceNew("TextLabel")
+					stateLbl.BackgroundTransparency = 1
+					stateLbl.Position = UDim2.new(1, -74, 0, 2)
+					stateLbl.Size = UDim2.new(0, 32, 1, -2)
+					stateLbl.Font = Enum.Font.GothamBold
+					stateLbl.TextSize = 11
+					stateLbl.TextXAlignment = Enum.TextXAlignment.Right
+					stateLbl.Text = "OFF"
+					stateLbl.Parent = card
+					_baHudState = stateLbl
+
+					local bindLbl = instanceNew("TextLabel")
+					bindLbl.BackgroundTransparency = 1
+					bindLbl.Position = UDim2.new(1, -40, 0, 2)
+					bindLbl.Size = UDim2.new(0, 32, 1, -2)
+					bindLbl.Font = Enum.Font.GothamBold
+					bindLbl.TextSize = 10
+					bindLbl.TextXAlignment = Enum.TextXAlignment.Right
+					bindLbl.TextColor3 = Color3.fromRGB(165, 165, 165)
+					bindLbl.Text = "[F6]"
+					bindLbl.Parent = card
+					_baHudBind = bindLbl
+
+					local dragStart, startPos, dragInput, moved = nil, nil, nil, false
+					table.insert(_baHudConns, card.InputBegan:Connect(function(inp)
+						if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+							_baHudDragging = true
+							moved = false
+							dragStart = inp.Position
+							startPos = card.Position
+							dragInput = inp
+						end
+					end))
+					table.insert(_baHudConns, UserInputService.InputChanged:Connect(function(inp)
+						if not _baHudDragging or not dragStart or not startPos then return end
+						if inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch then
+							local d = inp.Position - dragStart
+							if not moved and d.Magnitude > 5 then
+								moved = true
+							end
+							if moved then
+								local cw = (card.AbsoluteSize and card.AbsoluteSize.X > 0) and card.AbsoluteSize.X or card.Size.X.Offset
+								local cam = workspace.CurrentCamera
+								local vp = (cam and cam.ViewportSize and cam.ViewportSize.X > 0 and cam.ViewportSize)
+									or (sg and sg.AbsoluteSize and sg.AbsoluteSize.X > 0 and sg.AbsoluteSize)
+									or Vector2.new(1280, 720)
+								local nx = math.clamp(math.floor(startPos.X.Offset + d.X), 8, math.max(8, math.floor(vp.X - cw - 8)))
+								local ny = math.clamp(math.floor(startPos.Y.Offset + d.Y), 8, math.max(8, math.floor(vp.Y - _HUD_H - 8)))
+								card.Position = UDim2.fromOffset(nx, ny)
+							end
+						end
+					end))
+					table.insert(_baHudConns, UserInputService.InputEnded:Connect(function(inp)
+						if not _baHudDragging then return end
+						if inp == dragInput or inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+							_baHudDragging = false
+							if moved then
+								assist.statusHudPos = {
+									x = card.Position.X.Offset,
+									y = card.Position.Y.Offset,
+								}
+								if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) end
+							else
+								local nextOn = not assist.enabled
+								t5.ToggleSwitch(debug_.enabled, nextOn)
+								_playBaToggleSound(nextOn)
+							end
+							dragStart, startPos, dragInput = nil, nil, nil
+						end
+					end))
+				end)
+			end
+			if _baHudCard and _baHudCard.Parent then
+				local isOn = (assist.enabled == true)
+				local accent = isOn and Color3.fromRGB(94, 196, 139) or Color3.fromRGB(234, 107, 112)
+				local kName = tostring(assist.toggleKeybind or "")
+				local bindTxt = kName ~= "" and ("[" .. kName .. "]") or ""
+				local bindW = 0
+				if bindTxt ~= "" then
+					bindW = math.ceil(TextService:GetTextSize(bindTxt, 10, Enum.Font.GothamBold, Vector2.new(200, 30)).X) + 4
+				end
+				local totalW = math.max(158, 24 + 86 + 8 + 28 + (bindW > 0 and (6 + bindW) or 0) + 10)
+				_baHudCard.Size = UDim2.fromOffset(totalW, _HUD_H)
+				_baHudCard.Visible = true
+				if _baHudRail then _baHudRail.BackgroundColor3 = accent end
+				if _baHudDot then _baHudDot.BackgroundColor3 = accent end
+				if _baHudState then
+					_baHudState.Text = isOn and "ON" or "OFF"
+					_baHudState.TextColor3 = accent
+					_baHudState.Size = UDim2.new(0, 28, 1, -2)
+					_baHudState.Position = UDim2.new(1, -(10 + (bindW > 0 and (bindW + 6) or 0) + 28), 0, 2)
+				end
+				if _baHudStroke then
+					_baHudStroke.Color = isOn and Color3.fromRGB(72, 138, 102) or Color3.fromRGB(65, 67, 71)
+				end
+				if _baHudBind then
+					_baHudBind.Visible = bindW > 0
+					_baHudBind.Text = bindTxt
+					_baHudBind.Size = UDim2.new(0, bindW, 1, -2)
+					_baHudBind.Position = UDim2.new(1, -(10 + bindW), 0, 2)
+				end
+			end
+		end
+		if _AtlasCore and _AtlasCore.RegisterCleanup then
+			_AtlasCore.RegisterCleanup(function()
+				_baHudClearConns()
+				if _baHudGui then
+					pcall(function() _baHudGui:Destroy() end)
+					_baHudGui, _baHudCard, _baHudRail, _baHudStroke, _baHudDot, _baHudState, _baHudBind = nil, nil, nil, nil, nil, nil, nil
+				end
+			end)
+		end
+		_G._AtlasUpdateBoostAssistHud = _baHudUpdate
+		debug_.statusHud = v3818("Show Status Window", boostAssist, function(on)
+			assist.statusHud = (on == true)
+			_baHudUpdate()
+		end, assist, "statusHud", {
+			Tooltip = "Shows a compact draggable floating window displaying Boost Assist ON/OFF state.\nClick to toggle, drag to move."
+		})
+		_baHudUpdate()
+	end
 end
 _G.loading = nil
 u79(true)
@@ -1992,7 +2234,10 @@ if built ~= 1 then
 		local nectar = planters.nectar
 		local nectar2 = planters2.nectar
 		t5.ToggleSwitch(nectar.farmfield, nectar2.farmfield)
+		if nectar.farmfieldsauto then t5.ToggleSwitch(nectar.farmfieldsauto, nectar2.farmfieldsauto == true) end
 		if nectar.farmfields then t5.SetDropdown(nectar.farmfields, nectar2.farmfields or false) end
+		if nectar.farmplanterradiuson then t5.ToggleSwitch(nectar.farmplanterradiuson, nectar2.farmplanterradiuson == true) end
+		if nectar.farmplanterradius then t5.SetSlider(nectar.farmplanterradius, tonumber(nectar2.farmplanterradius) or 30, true) end
 		t5.ToggleSwitch(nectar.ignoresmoking, nectar2.ignoresmoking)
 		t5.ToggleSwitch(nectar.ignorefielddeg, nectar2.ignorefielddeg)
 		if nectar.maxmainfield then t5.ToggleSwitch(nectar.maxmainfield, nectar2.maxmainfield == true) end
@@ -2014,6 +2259,8 @@ if built ~= 1 then
 				if nectar[v .. "min"] then t5.SetSlider(nectar[v .. "min"], nectar2[string.lower(v) .. "min"], true) end
 			end
 		end
+		if nectar.boostothersfull then t5.SetSlider(nectar.boostothersfull, tonumber(nectar2.boostothersfull) or 22, true) end
+		if nectar.syncBoostVisual then pcall(nectar.syncBoostVisual) end
 		local cycles = planters.cycles
 		for i_ = 1, 5 do
 			local v5111 = planters2.cycles["cycle" .. i_]
@@ -2409,11 +2656,14 @@ if built ~= 1 then
 		if debug_2.tokens then t5.ToggleSwitch(debug_2.tokens, assist.tokens == true) end
 		if debug_2.tokensOverride then t5.ToggleSwitch(debug_2.tokensOverride, assist.tokensOverride == true) end
 		if debug_2.toggleKeybindSound then t5.ToggleSwitch(debug_2.toggleKeybindSound, assist.toggleKeybindSound ~= false) end
+		if debug_2.statusHud then t5.ToggleSwitch(debug_2.statusHud, assist.statusHud ~= false) end
 		if _G._AtlasUpdateBoostAssistBindUI then pcall(_G._AtlasUpdateBoostAssistBindUI) end
+		if _G._AtlasUpdateBoostAssistHud then pcall(_G._AtlasUpdateBoostAssistHud) end
 		if assist.enabled and (assist.smartInspire or assist.smartBoostExt or assist.dupedtokens) and t10 and t10.duped then
 			pcall(t10.duped, true)
 		end
 		t5.ToggleSwitch(p818.home.stop_everything, not v5074, true)
+		if _G._AtlasUpdateScriptBindUI then pcall(_G._AtlasUpdateScriptBindUI) end
 		u27 = v5074
 		_G._AtlasStopped = not v5074
 		if t18 then t18._stopped = not v5074 end
