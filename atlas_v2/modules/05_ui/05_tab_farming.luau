@@ -83,7 +83,7 @@
 				t9:Add("autodig", function()
 					local LocalCollect = t11.LocalCollect
 					while RunService.Heartbeat:Wait() do
-						if u27 and not u31 then
+						if u27 and not u31 and not _G._AtlasScytheHoldDig then
 							u60(LocalCollect)
 							wait(0.1)
 						end
@@ -1500,12 +1500,15 @@
 			local sleeping = false
 			while smartPanel and smartPanel.Box and smartPanel.Box.Parent do
 				local afB = t12 and t12.autofarm
-				local runInsp = afB and afB.smartInspire and afB.enabled and u27
+				local asB = t12 and t12.assist
+				local _baActive = asB and asB.enabled and ((not (afB and afB.enabled)) or (_G._AtlasStopped == true) or (not u27))
+				local runInsp = afB and ((afB.smartInspire and afB.enabled and u27) or (_baActive and asB.smartInspire))
+				local _baAllBoosts = _baActive and asB.boostExtAll == true
 				local maxActivePrio = -1
-				local anyBoost = false
+				local anyBoost = _baAllBoosts
 				if afB then
 					for _, def in ipairs(_boostDefs) do
-						if afB[def.cfg] == true then
+						if _baAllBoosts or afB[def.cfg] == true then
 							anyBoost = true
 							local ep = _getEffBuffPrio(afB, def.key)
 							if ep > maxActivePrio then maxActivePrio = ep end
@@ -1513,7 +1516,7 @@
 					end
 				end
 				-- Priority 0 is normal priority (still monitored & collected!)
-				local runBoost = afB and afB.smartBoostExt ~= false and anyBoost and afB.enabled and u27
+				local runBoost = afB and ((afB.smartBoostExt ~= false and anyBoost and afB.enabled and u27) or (_baActive and asB.smartBoostExt and anyBoost))
 				if not (runInsp or runBoost) then
 					if not sleeping then
 						sleeping = true
@@ -1576,7 +1579,7 @@
 					local needPrecConserve = false
 					for _, def in ipairs(_boostDefs) do
 						local st, lf = 0, 0
-						if afB[def.cfg] == true then
+						if _baAllBoosts or afB[def.cfg] == true then
 							st, lf = _readBuffStateExt(def.key, def.dur)
 							local effDurD = (_G._AtlasGetBuffDur and _G._AtlasGetBuffDur(def.key, def.dur)) or def.dur
 							local rawThr = (afB.boostExtWarnByBuff and tonumber(afB.boostExtWarnByBuff[def.key])) or _defaultBoostWarn[def.key] or 2.0
@@ -1777,7 +1780,7 @@
 					if runBoost and root and hum and hum.Health > 0 then
 						local function _considerBoost(pos, idKey, cKey, kind, dKey, def, tokLeft)
 							if not def or not _inScope(pos) then return end
-							if afB[def.cfg] ~= true then return end
+							if not (_baAllBoosts or afB[def.cfg] == true) then return end
 							local effBp = _getEffBuffPrio(afB, def.key)
 							local eta = _etaTo(pos)
 							if (kind == "token" or kind == "lob") and tokLeft and tokLeft < (eta + 0.35) then return end
@@ -1815,7 +1818,7 @@
 						if fBucket and fBucket.bufftoken then
 							for tokId, b in fBucket.bufftoken do
 								local def = b and b.Buff and _boostDefByName[b.Buff]
-								if def and afB[def.cfg] == true and b.Position then
+								if def and (_baAllBoosts or afB[def.cfg] == true) and b.Position then
 									local dur = b.Dur or def.life
 									local tokLeft = b.SpawnedAt and math.max(0, dur - (nowC - b.SpawnedAt)) or def.life
 									_considerBoost(b.Position, tokId, "bt:" .. tostring(tokId), "token", nil, def, tokLeft)
@@ -1830,7 +1833,7 @@
 								if dv and dv.Position and _inScope(dv.Position) then
 									local id = string.match(tostring(dv.Icon or dv.Texture or ""), "%d+")
 									local d = id and _boostDefByIconId[id] or nil
-									local def = (d and afB[d.cfg] == true) and d or nil
+									local def = (d and (_baAllBoosts or afB[d.cfg] == true)) and d or nil
 									if def then
 										local eta = _etaTo(dv.Position)
 										local age = nowC - (dv.Start or 0)
@@ -1848,7 +1851,7 @@
 								elseif _inScope(lv.LandPos) then
 									local lid = lv.IconId and tostring(lv.IconId):match("%d+") or nil
 									local d = lid and _boostDefByIconId[lid] or nil
-									local lobDef = (d and afB[d.cfg] == true) and d or nil
+									local lobDef = (d and (_baAllBoosts or afB[d.cfg] == true)) and d or nil
 									if lobDef then
 										local lobLeft = math.max(0.1, (lv.ExpireAt or (nowC + 2.5)) - nowC)
 										_considerBoost(lv.LandPos, nil, "bl:" .. tostring(lk), "lob", lv.LandAt, lobDef, lobLeft)
@@ -1873,13 +1876,13 @@
 					local tlMaxC = math.max(tlMinC, math.clamp(math.floor((tonumber(afB.inspireTLMaxCount) or 4) + 0.5), 2, 10))
 					local tlStLim = math.clamp(math.floor((tonumber(afB.inspireTLStackLimit) or 6) + 0.5), 1, 15)
 					local emergDying = math.clamp(math.floor((tonumber(afB.inspireEmergDyingCount) or 2) + 0.5), 1, 6)
-					if afB.smartInspire and afB.inspireAvoidTLMulti ~= false and inspCount >= tlMinC and inspCount <= tlMaxC and inspStacks < tlStLim then
+					if runInsp and afB.inspireAvoidTLMulti ~= false and inspCount >= tlMinC and inspCount <= tlMaxC and inspStacks < tlStLim then
 						blockTL = true
 						tlReason = "hold(" .. inspCount .. ")"
 					end
 					local emergencyTL = (dyingCount >= emergDying and dyingUnreachable >= 1 and bestTlPos ~= nil)
 					local saveBuffTL = false
-					if afB.smartInspire and afB.inspireSaveBuffs ~= false and dyingCount >= 1 and bestTlPos then
+					if runInsp and afB.inspireSaveBuffs ~= false and dyingCount >= 1 and bestTlPos then
 						local directCost = bestBoost and bestBoost.eta or 99
 						local tlGain = dyingCount * 4.5 + ((inspCount <= 2 or inspStacks >= tlStLim) and 1.4 or -inspCount * 0.7) - bestTlEta
 						local dirGain = (bestBoost and 4.0 or 0) - directCost
@@ -2026,6 +2029,7 @@
 		local _flameGuis = {}
 		local _flameLabels = {}
 		local _flameBbs = {}
+		local _flameRecs = {}
 		local _flameEspPool = {}
 		local _flameAlive = {}
 		local _flameGuiFolder = nil
@@ -2041,6 +2045,7 @@
 				_flameGuis[k] = nil
 				_flameLabels[k] = nil
 				_flameBbs[k] = nil
+				_flameRecs[k] = nil
 			end
 			table.clear(_flameEspPool)
 			if _flameGuiFolder then
@@ -2048,6 +2053,7 @@
 				_flameGuiFolder = nil
 			end
 			_flameRootRef = nil
+			_G._AtlasScytheHoldDig = nil
 		end
 		pcall(function()
 			local oldFl = workspace:FindFirstChild("AtlasFlameESP")
@@ -2056,10 +2062,14 @@
 		if _AtlasCore and _AtlasCore.RegisterCleanup then
 			_AtlasCore.RegisterCleanup(_clearFlameESP)
 		end
+		local _fEspEqCache, _fEspEqAt = "", 0
 		t10:Add("flameESP16", RunService.Heartbeat:Connect(function()
 			local af = t12 and t12.autofarm
-			if not af or (not af.flameESP and not af.flameSmartRefresh) then
-				if next(_flameGuis) or _flameGuiFolder then _clearFlameESP() end
+			local fc = t12 and t12.face
+			local _as = t12 and t12.assist
+			local _scytheAimOn = (((fc and fc.smartToolAim) or (_as and _as.enabled and _as.smartToolAim)) and (not fc or fc.smartScytheAim ~= false)) == true
+			if not af or (not af.flameESP and not af.flameSmartRefresh and not _scytheAimOn) then
+				if next(_flameGuis) or _flameGuiFolder or _G._AtlasScytheHoldDig then _clearFlameESP() end
 				return
 			end
 			local nowC = os.clock()
@@ -2132,10 +2142,12 @@
 									cc.CornerRadius = UDim.new(0, 4)
 									cc.Parent = tl
 									rec, bb, lbl = p, nbb, tl
+									pooled = {part = p, bb = nbb, lbl = tl}
 								end
 								_flameGuis[fk] = rec
 								_flameBbs[fk] = bb
 								_flameLabels[fk] = lbl
+								_flameRecs[fk] = pooled
 							end
 							if lbl then
 								local snapped = math.floor(rem / step + 0.5) * step
@@ -2148,12 +2160,14 @@
 						if rootPos then
 							local fdx, fdy, fdz = rootPos.X - fv.Position.X, rootPos.Y - fv.Position.Y, rootPos.Z - fv.Position.Z
 							local distSq = fdx * fdx + fdy * fdy + fdz * fdz
+							local _uDist = math.clamp(tonumber(fc and fc.flameUrgentDist) or 14, 6, 30)
+							local _hDist = math.clamp(tonumber(fc and fc.flameHoldDist) or 14.5, 6, 30)
 							if rem <= refreshAt then
-								if distSq <= 196 and rem < urgentLeft then
+								if distSq <= (_uDist * _uDist) and rem < urgentLeft then
 									urgentLeft = rem
 									urgentFlame = fv
 								end
-							elseif careful and distSq <= 210.25 then
+							elseif careful and distSq <= (_hDist * _hDist) then
 								hasFreshNearby = true
 							end
 						end
@@ -2166,22 +2180,56 @@
 					local lbl = _flameLabels[k]
 					if obj and obj.Parent and bb and lbl and #_flameEspPool < 48 then
 						bb.Enabled = false
-						table.insert(_flameEspPool, {part = obj, bb = bb, lbl = lbl})
+						local poolRec = _flameRecs[k]
+						if poolRec then
+							poolRec.part, poolRec.bb, poolRec.lbl = obj, bb, lbl
+							_flameEspPool[#_flameEspPool + 1] = poolRec
+						else
+							_flameEspPool[#_flameEspPool + 1] = {part = obj, bb = bb, lbl = lbl}
+						end
 					elseif obj then
 						pcall(obj.Destroy, obj)
 					end
 					_flameGuis[k] = nil
 					_flameBbs[k] = nil
 					_flameLabels[k] = nil
+					_flameRecs[k] = nil
 				end
 			end
-			if af.flameSmartRefresh and u27 and urgentFlame and not hasFreshNearby then
-				local delayReq = tonumber(af.flameToolDelay) or 0.35
-				if (nowC - _lastScytheSwing) >= delayReq then
-					_lastScytheSwing = nowC
+			local _wantScytheSwing = af.flameSmartRefresh or _scytheAimOn
+			local _baScytheRun = (_as and _as.enabled and _as.smartToolAim and _scytheAimOn and (not (af and af.enabled) or _G._AtlasStopped == true or not u27) and (_AtlasCore and _AtlasCore.Active)) == true
+			if _wantScytheSwing and ((u27 and not _G._AtlasStopped) or _baScytheRun) then
+				if (nowC - _fEspEqAt) >= 0.7 then
+					_fEspEqAt = nowC
+					local eqNm = ""
 					pcall(function()
-						if t11 and t11.LocalCollect then u60(t11.LocalCollect) end
+						local v = u60(ClientStatCache.Get, nil, "EquippedCollector")
+						if type(v) == "string" then eqNm = v end
+						if eqNm == "" and Character and Character:FindFirstChild("Dark Scythe") then
+							eqNm = "Dark Scythe"
+						end
 					end)
+					_fEspEqCache = string.lower(eqNm)
+				end
+				local isScythe = string.find(_fEspEqCache, "dark scythe", 1, true) ~= nil
+				if isScythe or af.flameSmartRefresh then
+					if urgentFlame then
+						-- Override Auto Dig hold and immediately swing to extend expiring flame cluster
+						_G._AtlasScytheHoldDig = nil
+						local delayReq = tonumber(af.flameToolDelay) or 0.35
+						if (nowC - _lastScytheSwing) >= delayReq then
+							_lastScytheSwing = nowC
+							pcall(function()
+								if t11 and t11.LocalCollect then u60(t11.LocalCollect) end
+							end)
+						end
+					elseif careful and hasFreshNearby then
+						_G._AtlasScytheHoldDig = true
+					elseif not _scytheAimOn then
+						_G._AtlasScytheHoldDig = nil
+					end
+				elseif _G._AtlasScytheHoldDig then
+					_G._AtlasScytheHoldDig = nil
 				end
 			end
 		end))
@@ -2435,10 +2483,14 @@
 		if autofarm.flameCarefulTool == nil then autofarm.flameCarefulTool = false end
 		v3818("Flame Lifetime ESP", farmSettings, nil, autofarm, "flameESP")
 		v3820("ESP Precision (s)", farmSettings, {"0.05", "0.015", "0.01"}, nil, nil, autofarm, "flameESPStep")
-		v3818("Dark Scythe Smart Refresh", farmSettings, nil, autofarm, "flameSmartRefresh")
+		v3818("Dark Scythe Smart Refresh", farmSettings, nil, autofarm, "flameSmartRefresh", {
+			Tooltip = "Smart Dark Scythe flame extension: overrides Auto Dig to hold swings while flames are fresh\nand swings immediately when flames drop to <= Refresh When (s)."
+		})
 		v3821("Refresh When <= (s)", farmSettings, nil, 0.2, 4.0, autofarm, "flameRefreshAt", {Left = true, Res = 0.1})
 		v3821("Tool Swing Delay (s)", farmSettings, nil, 0.1, 1.0, autofarm, "flameToolDelay", {Left = true, Res = 0.05})
-		v3818("Careful Tool (Expiring Only)", farmSettings, nil, autofarm, "flameCarefulTool")
+		v3818("Careful Tool (Expiring Only)", farmSettings, nil, autofarm, "flameCarefulTool", {
+			Tooltip = "Pauses Auto Dig while nearby flames are fresh so swings only trigger on expiring flames."
+		})
 	end
 	do
 		if type(t12.snowflakes) ~= "table" then
@@ -2795,6 +2847,55 @@
 		t5.ToggleFolder(sproutSettings, true)
 	end
 	local faceSettings = v3816("Face Settings", Farming)
+	if face.smartToolAim == nil then face.smartToolAim = false end
+	if face.smartPetalAim == nil then face.smartPetalAim = true end
+	if face.smartTideAim == nil then face.smartTideAim = true end
+	if face.smartScytheAim == nil then face.smartScytheAim = true end
+	farming.smartToolAim = v3818("Smart Tool Direction (Auto)", faceSettings, function(on)
+		if on and t10 and t10.balloons then pcall(t10.balloons, true) end
+		if not on then _G._AtlasScytheHoldDig = nil end
+		v77(on)
+	end, face, "smartToolAim", {
+		Tooltip = "Automatically picks the best facing direction for your equipped tool:\n• Petal Wand: Fuzz Bombs → Bubbles\n• Tide Popper: Gold Balloons → Bubbles\n• Dark Scythe: Expiring flame clusters (overrides Auto Dig using Tool & Pattern Settings)"
+	})
+	farming.smartPetalAim = v3818("Petal Wand: Fuzz Bombs → Bubbles", faceSettings, function()
+		v77(face.smartToolAim)
+	end, face, "smartPetalAim", {
+		Tooltip = "With Petal Wand equipped, aims at Fuzz Bombs first, then densest Bubble corridor."
+	})
+	farming.smartTideAim = v3818("Tide Popper: Gold Balloons → Bubbles", faceSettings, function(on)
+		if on and face.smartToolAim and t10 and t10.balloons then pcall(t10.balloons, true) end
+		v77(face.smartToolAim)
+	end, face, "smartTideAim", {
+		Tooltip = "With Tide Popper equipped, aims at Golden Balloons first, then densest Bubble corridor."
+	})
+	farming.smartScytheAim = v3818("Dark Scythe: Smart Flame Extend", faceSettings, function(on)
+		if not on then _G._AtlasScytheHoldDig = nil end
+		v77(face.smartToolAim)
+	end, face, "smartScytheAim", {
+		Tooltip = "With Dark Scythe equipped, aims at expiring flame clusters and overrides Auto Dig timing.\nConfigure Refresh When (s), Swing Delay (s), and Careful Tool in Tool & Pattern Settings above."
+	})
+	if face.petalAimOrder == nil then face.petalAimOrder = "Fuzz → Bubbles" end
+	if face.tideAimOrder == nil then face.tideAimOrder = "Gold → Bubbles" end
+	if tonumber(face.flameClusterRadius) == nil then face.flameClusterRadius = 12 end
+	if tonumber(face.flameUrgentDist) == nil then face.flameUrgentDist = 14 end
+	if tonumber(face.flameHoldDist) == nil then face.flameHoldDist = 14.5 end
+	farming.petalAimOrder = v3820("Petal Wand Aim Priority", faceSettings, {
+		"Fuzz → Bubbles",
+		"Bubbles → Fuzz",
+		"Fuzz Only",
+		"Bubbles Only"
+	}, nil, nil, face, "petalAimOrder")
+	farming.tideAimOrder = v3820("Tide Popper Aim Priority", faceSettings, {
+		"Gold → Bubbles",
+		"Bubbles → Gold",
+		"Gold Only",
+		"Bubbles Only"
+	}, nil, nil, face, "tideAimOrder")
+	farming.flameClusterRadius = v3821("Scythe Flame Cluster Radius", faceSettings, nil, 4, 30, face, "flameClusterRadius", {Left = true})
+	farming.flameUrgentDist = v3821("Scythe Urgent Flame Dist", faceSettings, nil, 6, 30, face, "flameUrgentDist", {Left = true})
+	farming.flameHoldDist = v3821("Scythe Hold Fresh Flame Dist", faceSettings, nil, 6, 30, face, "flameHoldDist", {Left = true, Res = 0.5})
+	v3814("Info: Dark Scythe uses Refresh When / Swing Delay / Careful Tool from Tool & Pattern Settings.", faceSettings, true)
 	farming.balloons2 = v3818("Face Balloons During Tidal Surge", faceSettings, function(p718)
 		t10.balloons(p718)
 		v77(p718)
@@ -2878,14 +2979,22 @@
 	farming.clusterPriority = v3818("Prioritize Dense Clusters", Puffshrooms, t3.puffshrooms, puffshrooms, "clusterPriority")
 	farming.maintain = v3818("Maintain 100x Blessing", Puffshrooms, t3.puffshrooms, puffshrooms, "maintain")
 	if puffshrooms.refreshBalloon == nil then puffshrooms.refreshBalloon = false end
-	farming.puffRefreshBalloon = v3818("Refresh Balloon Blessing (<=10m)", Puffshrooms, function()
+	if tonumber(puffshrooms.refreshBalloonMin) == nil then puffshrooms.refreshBalloonMin = 10 end
+	if tonumber(puffshrooms.ignoreMinCount) == nil then puffshrooms.ignoreMinCount = 2 end
+	if tonumber(puffshrooms.clusterRadius) == nil then puffshrooms.clusterRadius = 45 end
+	if tonumber(puffshrooms.rareSwapDist) == nil then puffshrooms.rareSwapDist = 95 end
+	if tonumber(puffshrooms.lootDelay) == nil then puffshrooms.lootDelay = 0.18 end
+	if tonumber(puffshrooms.lootWindow) == nil then puffshrooms.lootWindow = 2.5 end
+	if tonumber(puffshrooms.lootRadius) == nil then puffshrooms.lootRadius = 85 end
+	farming.puffRefreshBalloon = v3818("Refresh Balloon Blessing", Puffshrooms, function()
 		if t18 then
 			t18._puffBalloonRefreshCd = nil
 			t18._puffForceBalloonConvert = nil
 		end
 	end, puffshrooms, "refreshBalloon", {
-		Tooltip = "When farming Puffshrooms and Balloon Blessing is ACTIVE with <=10 min left:\nconverts Hive Balloon if one exists, or briefly farms Dandelion Field\n(if Buoyant Bee is in hive) to spawn and convert one."
+		Tooltip = "When farming Puffshrooms and Balloon Blessing is ACTIVE with <= set minutes left:\nconverts Hive Balloon if one exists, or briefly farms Dandelion Field\n(if Buoyant Bee is in hive) to spawn and convert one."
 	})
+	farming.puffRefreshBalloonMin = v3821("Refresh Balloon At (min)", Puffshrooms, nil, 1, 55, puffshrooms, "refreshBalloonMin", {Left = true})
 	farming.min = v3821("Minimum Level", Puffshrooms, t3.puffshrooms, 1, 30, puffshrooms, "min", {
 		Left = true
 	})
@@ -2900,6 +3009,20 @@
 		"Rare",
 		"Epic"
 	}, nil, t3.puffshrooms, puffshrooms, "rarity")
+	if puffshrooms.ignoreCommonWhenMany == nil then puffshrooms.ignoreCommonWhenMany = false end
+	if puffshrooms.ignoreRareWhenMany == nil then puffshrooms.ignoreRareWhenMany = false end
+	farming.ignoreCommonWhenMany = v3818("Ignore Common (If Multiple)", Puffshrooms, t3.puffshrooms, puffshrooms, "ignoreCommonWhenMany", {
+		Tooltip = "Ignores Common Puffshrooms when active eligible count >= threshold.\nIf fewer Puffshrooms remain, Common is NOT ignored."
+	})
+	farming.ignoreRareWhenMany = v3818("Ignore Rare (If Multiple)", Puffshrooms, t3.puffshrooms, puffshrooms, "ignoreRareWhenMany", {
+		Tooltip = "Ignores Rare Puffshrooms when active eligible count >= threshold.\nIf fewer Puffshrooms remain, Rare is NOT ignored."
+	})
+	farming.ignoreMinCount = v3821("Ignore Threshold (min puffs)", Puffshrooms, t3.puffshrooms, 2, 8, puffshrooms, "ignoreMinCount", {Left = true})
+	farming.clusterRadius = v3821("Cluster Radius (studs)", Puffshrooms, t3.puffshrooms, 15, 120, puffshrooms, "clusterRadius", {Left = true})
+	farming.rareSwapDist = v3821("Rare Swap Distance (studs)", Puffshrooms, t3.puffshrooms, 20, 200, puffshrooms, "rareSwapDist", {Left = true})
+	farming.lootDelay = v3821("Loot Sweep Delay (s)", Puffshrooms, nil, 0.05, 1.0, puffshrooms, "lootDelay", {Left = true, Res = 0.05})
+	farming.lootWindow = v3821("Loot Sweep Window (s)", Puffshrooms, nil, 0.5, 6.0, puffshrooms, "lootWindow", {Left = true, Res = 0.5})
+	farming.lootRadius = v3821("Loot Scan Radius (studs)", Puffshrooms, nil, 25, 150, puffshrooms, "lootRadius", {Left = true})
 	farming.fieldsbl = v3820("Allowed Fields", Puffshrooms, t13, true, t3.puffshrooms, puffshrooms, "fieldsbl", {
 		Field = true,
 		Multiple = true,
@@ -4097,6 +4220,12 @@
 		end, tespCfg, "ignoreLeafStickersP3", {
 			Tooltip = "Skips common leaf stickers (IDs 189-198) completely.\nDoes NOT skip rare Blowing Leaf."
 		})
+		if tonumber(tespCfg.scanInterval) == nil then tespCfg.scanInterval = 0.32 end
+		if tonumber(tespCfg.p2SnowflakeDist) == nil then tespCfg.p2SnowflakeDist = 95 end
+		if tonumber(tespCfg.p1NudgeCooldown) == nil then tespCfg.p1NudgeCooldown = 0.45 end
+		farming.tespScanInterval = v3821("Token Scan Interval (s)", tespFolder, nil, 0.1, 1.5, tespCfg, "scanInterval", {Left = true, Res = 0.02})
+		farming.tespP2SnowflakeDist = v3821("P2 vs Snowflake Dist", tespFolder, nil, 25, 200, tespCfg, "p2SnowflakeDist", {Left = true})
+		farming.tespP1NudgeCd = v3821("P1 Nudge Cooldown (s)", tespFolder, nil, 0.1, 2.0, tespCfg, "p1NudgeCooldown", {Left = true, Res = 0.05})
 
 		-- Clean compact Snowflake Tokens pickup toggle (without ESP wording)
 		local sfWrap = instanceNew("Frame")
@@ -4346,7 +4475,7 @@
 				if _G.AtlasSavePreset then _G.AtlasSavePreset() end
 			end)
 		end
-		ScreenGui.Destroying:Connect(function()
+		ScreenGui.Destroying:Once(function()
 			if moveMenu and moveMenu.Parent then moveMenu:Destroy() end
 			for _, _old in ipairs(workspace:GetChildren()) do
 				if _old.Name == "AtlasTokenESP" then pcall(_old.Destroy, _old) end
@@ -5685,11 +5814,12 @@
 			scanHigherThanSnowflake = function(ignoreCooldown)
 				local sfCat = _resolveTokenCategory("snowflake", "Prefer")
 				local sfTier = (sfCat == "Special" and 3) or (sfCat == "Prefer" and 2) or 1
+				local p2MaxD = math.clamp(tonumber(tespCfg and tespCfg.p2SnowflakeDist) or 95, 25, 200)
 				local list = _scanByTier(2, ignoreCooldown)
 				local out = {}
 				for _, it in ipairs(list) do
 					if it.key ~= "snowflake" then
-						if it.tier > sfTier or (it.tier == 3) or (it.tier == 2 and (it.dist or 999) <= 95) then
+						if it.tier > sfTier or (it.tier == 3) or (it.tier == 2 and (it.dist or 999) <= p2MaxD) then
 							table.insert(out, it)
 						end
 					end
@@ -5706,7 +5836,8 @@
 			if _G._AtlasStopped or (t18 and t18._stopped) then return end
 			local nowFrame = os.clock()
 			_prioTick += dt
-			if _prioTick >= 0.32 then
+			local _scanStep = math.clamp(tonumber(tespCfg and tespCfg.scanInterval) or 0.32, 0.1, 1.5)
+			if _prioTick >= _scanStep then
 				_prioTick = 0
 				if not _prioBusy and tespCfg.priorityOverride and Humanoid and Humanoid.Health > 0 then
 					local _inAntPrio = (t18 and t18._inAntChallenge == true)
@@ -5736,7 +5867,7 @@
 										task.spawn(_runPriorityLoot)
 									end
 								end
-							elseif topHit.tier == 1 and u27 and t12.autofarm and t12.autofarm.enabled and (not t1.task1 or t1.task1.name == "farm" or t1.task1.name == "autofarm") and (nowFrame - _p1LastNudgeAt) >= 0.45 and HumanoidRootPart and topHit.part and topHit.part.Parent then
+							elseif topHit.tier == 1 and u27 and t12.autofarm and t12.autofarm.enabled and (not t1.task1 or t1.task1.name == "farm" or t1.task1.name == "autofarm") and (nowFrame - _p1LastNudgeAt) >= math.clamp(tonumber(tespCfg and tespCfg.p1NudgeCooldown) or 0.45, 0.1, 2.0) and HumanoidRootPart and topHit.part and topHit.part.Parent then
 								local cp = HumanoidRootPart.Position
 								local dirXZ = Vector3.new(topHit.pos.X - cp.X, 0, topHit.pos.Z - cp.Z)
 								local blocked = false

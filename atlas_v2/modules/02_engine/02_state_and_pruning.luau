@@ -3527,29 +3527,29 @@
 					precise = {},
 					precisegroup = {},
 					collected = {},
-					mark = {},
-					precisemark = {},
-					balloon = {},
-					bloom = {},
+					mark = setmetatable({}, {__mode = "k"}),
+					precisemark = setmetatable({}, {__mode = "k"}),
+					balloon = setmetatable({}, {__mode = "k"}),
+					bloom = setmetatable({}, {__mode = "k"}),
 					bubble = {},
-					cloud = {},
+					cloud = setmetatable({}, {__mode = "k"}),
 					shower = {},
 					snowflake = {},
 					snowflakeTrack = setmetatable({}, {__mode = "k"}),
 					snowflakeBlacklist = setmetatable({}, {__mode = "k"}),
 					snowflakePosBlacklist = {},
 					snowflakeFirstSeen = setmetatable({}, {__mode = "k"}),
-					sprout = {},
+					sprout = setmetatable({}, {__mode = "k"}),
 					flame = {},
 					fuzzbomb = setmetatable({}, {__mode = "k"}),
 					guiding = setmetatable({}, {__mode = "k"}),
 					crabcoconut = {},
 					combococonut = {},
 					coconut = {},
-					dupedtokens = {},
-					dupedsmiley = {},
-					dupedbear = {},
-					puffshroom = {},
+					dupedtokens = setmetatable({}, {__mode = "k"}),
+					dupedsmiley = setmetatable({}, {__mode = "k"}),
+					dupedbear = setmetatable({}, {__mode = "k"}),
+					puffshroom = setmetatable({}, {__mode = "k"}),
 					puffshroomspore = {},
 					leaves = setmetatable({}, {__mode = "k"}),
 					antfire = setmetatable({}, {__mode = "k"}),
@@ -3605,7 +3605,8 @@
 						seenEvents = 0,
 						lastFXName = nil,
 						lastKeys = nil,
-						fallbackWidth = 10
+						fallbackWidth = 10,
+						shurikenFallbackWidth = 4.5
 					},
 					triangulate = setmetatable({}, {__mode = "k"}),
 					puppyball = setmetatable({}, {__mode = "k"}),
@@ -3716,7 +3717,11 @@
 						end
 						if t18.bubble then
 							for k, v in t18.bubble do
-								if type(v) ~= "table" or (v.At and (type(v.At) ~= "number" or v.At ~= v.At or (now2 - v.At) > 12)) then
+								if type(v) ~= "table"
+									or type(v.At) ~= "number"
+									or v.At ~= v.At
+									or (now2 - v.At) > 12
+									or (type(v.ExpireAt) == "number" and v.ExpireAt <= now2) then
 									t18.bubble[k] = nil
 								end
 							end
@@ -4260,7 +4265,7 @@
 						end
 						-- Prune dead Instance keys & expired server-life entries so strong tables never grow over long sessions
 						local _dt
-						for _ti = 1, 12 do
+						for _ti = 1, 19 do
 							if _ti == 1 then _dt = t18.crabcocodisk
 							elseif _ti == 2 then _dt = t18.traps
 							elseif _ti == 3 then _dt = t18.grenades
@@ -4272,7 +4277,14 @@
 							elseif _ti == 9 then _dt = t18.guiding
 							elseif _ti == 10 then _dt = t18.fuzzbomb
 							elseif _ti == 11 then _dt = t18.leaves
-							else _dt = t18.antfire end
+							elseif _ti == 12 then _dt = t18.antfire
+							elseif _ti == 13 then _dt = t18.snowballs
+							elseif _ti == 14 then _dt = t18.spikes
+							elseif _ti == 15 then _dt = t18.balloon
+							elseif _ti == 16 then _dt = t18.cloud
+							elseif _ti == 17 then _dt = t18.mob
+							elseif _ti == 18 then _dt = t18.meteorfx
+							else _dt = t18.meteors end
 							if type(_dt) == "table" and next(_dt) ~= nil then
 								for _dk in _dt do
 									if typeof(_dk) == "Instance" and not _dk.Parent then
@@ -4321,8 +4333,21 @@
 								elseif _ei == 5 then _et = t18.mark
 								else _et = t18.precisemark end
 								if type(_et) == "table" and next(_et) ~= nil then
+									local _isDupedTbl = (_ei <= 3)
 									for _ek, _ev in _et do
-										if (typeof(_ek) == "Instance" and not _ek.Parent) or (type(_ev) == "table" and type(_ev.End) == "number" and _ev.End <= now2) then
+										local _drop = (typeof(_ek) == "Instance" and not _ek.Parent)
+										if not _drop and type(_ev) == "table" then
+											if type(_ev.End) == "number" and _ev.End <= now2 then
+												_drop = true
+											elseif _isDupedTbl then
+												local born = tonumber(_ev.Start) or tonumber(_ev.SpawnedAt) or tonumber(_ev.At)
+												local maxAge = (type(_ev.Dur) == "number" and _ev.Dur > 0) and (_ev.Dur + 4) or 30
+												if (born and (now2 - born) > maxAge) or (type(_ev.ChargeStart) == "number" and (now2 - _ev.ChargeStart) > 5) then
+													_drop = true
+												end
+											end
+										end
+										if _drop then
 											_et[_ek] = nil
 										end
 									end
@@ -4745,15 +4770,18 @@
 					end
 				end
 				local function v693(c)
+					if not (c and c.Parent) or not (_AtlasCore and _AtlasCore.Active) then return end
 					local l = c:WaitForChild("PlayerName", 2)
-					if not l or l.Value ~= LocalPlayer.Name then
+					if not l or l.Value ~= LocalPlayer.Name or not c.Parent or not (_AtlasCore and _AtlasCore.Active) then
 						return
 					end
 					local b = c:WaitForChild("BalloonBody", 2)
-					if not b then
+					if not b or not c.Parent or not b.Parent or not (_AtlasCore and _AtlasCore.Active) then
 						return
 					end
-					t18.balloon[c] = {Body = b}
+					if t18 and t18.balloon then
+						t18.balloon[c] = {Body = b}
+					end
 				end
 				do
 					t10.balloons = function(p158)
@@ -4772,7 +4800,9 @@
 								end
 							end)
 						elseif not p158 then
-							if not (t12.autofarm.balloons or t12.face.balloons or t12.antilag.gballoons or (t12.autoquest and t12.autoquest.enabled and t12.autoquest.beesmasobjs ~= false)) then
+							local _baSmart = t12.assist and t12.assist.enabled and t12.assist.smartToolAim
+							local _smartTide = ((t12.face and t12.face.smartToolAim) or _baSmart) and (not t12.face or t12.face.smartTideAim ~= false)
+							if not (t12.autofarm.balloons or t12.face.balloons or t12.face.gballoons or _smartTide or (t12.autoquest and t12.autoquest.enabled and t12.autoquest.beesmasobjs ~= false)) then
 								t10:Cancel("balloons")
 								t10:Cancel("balloons2")
 								t18.balloon = setmetatable({}, {__mode = "k"})
@@ -5371,18 +5401,59 @@
 					}
 					local _spawnAlertSeen = setmetatable({}, {__mode = "k"})
 					local _spawnAlertKeyTime = {}
+					local _puffRarColors = {
+						Common = Color3.fromRGB(205, 198, 188),
+						Rare = Color3.fromRGB(118, 214, 255),
+						Epic = Color3.fromRGB(224, 132, 255),
+						Legendary = Color3.fromRGB(255, 208, 92),
+						Mythic = Color3.fromRGB(255, 108, 132),
+					}
 					_G._AtlasSpawnAlert = function(kind, msg, inst, cfgKey)
 						local m = t12 and t12.misc
 						if m and m.spawnAlerts == false then return end
 						if cfgKey and m and m[cfgKey] == false then return end
+						local _puffRar = nil
+						if kind == "Puffshroom" then
+							local msgS = tostring(msg or "")
+							_puffRar = string.match(msgS, "^(%a+)%s+Puffshroom") or "Common"
+							local _puffTotal = 0
+							local _hap = workspace:FindFirstChild("Happenings")
+							local _pfFolder = _hap and _hap:FindFirstChild("Puffshrooms")
+							if _pfFolder then
+								_puffTotal = #_pfFolder:GetChildren()
+							elseif t18 and t18.puffshroom then
+								for _pk in t18.puffshroom do
+									_puffTotal += 1
+									if _puffTotal > 1 then break end
+								end
+							end
+							-- If only 1 puffshroom exists, always show it; apply filters when > 1 exist
+							if _puffTotal > 1 then
+								local rf = m and m.alertPuffRarities
+								if type(rf) == "table" and next(rf) ~= nil then
+									if not rf[_puffRar] then
+										return
+									end
+								end
+								local minLvl = tonumber(m and m.alertPuffMinLvl) or 1
+								if minLvl > 1 then
+									local pLvl = tonumber(string.match(msgS, "Lvl%s+(%d+)")) or 1
+									if pLvl < minLvl then
+										return
+									end
+								end
+							end
+						end
 						if typeof(inst) == "Instance" then
 							if _spawnAlertSeen[inst] then return end
 							_spawnAlertSeen[inst] = true
 						end
 						local nowTs = os.clock()
 						local dedupKey = tostring(kind) .. "|" .. tostring(msg)
-						local lastTs = _spawnAlertKeyTime[dedupKey]
-						if lastTs and (nowTs - lastTs) < 8 then return end
+						if not (kind == "Puffshroom" and typeof(inst) == "Instance") then
+							local lastTs = _spawnAlertKeyTime[dedupKey]
+							if lastTs and (nowTs - lastTs) < 8 then return end
+						end
 						_spawnAlertKeyTime[dedupKey] = nowTs
 						-- Keep dedup map bounded
 						local cnt = 0
@@ -5412,7 +5483,7 @@
 							elseif kind == "Windy Bee" then
 								accent = Color3.fromRGB(118, 214, 255)
 							elseif kind == "Puffshroom" then
-								accent = Color3.fromRGB(224, 132, 255)
+								accent = (_puffRar and _puffRarColors[_puffRar]) or Color3.fromRGB(224, 132, 255)
 							end
 							pcall(_G._AtlasPushUnifiedAlert, tostring(kind), subPart, fldPart, accent, 25)
 						elseif u43 then
@@ -6247,15 +6318,17 @@
 						return
 					end
 					local afC = t12 and t12.autofarm
+					local asC = t12 and t12.assist
 					local cbC = t12 and t12.combat
 					local inAntNow = (t18._inAntChallenge == true) or (t1 and t1.task1 and t1.task1.name == "Ant Challenge") or (u65 == "Ant Field")
 					local antWantL = inAntNow and (not cbC or cbC.antFarmLobs ~= false or cbC.antLobESP ~= false)
-					local afWantL = u27 and afC and afC.enabled and (
+					local _baWantL = asC and asC.enabled and asC.smartBoostExt and afC and afC.boostExtIncludeLobs and ((not afC.enabled) or (_G._AtlasStopped == true) or (not u27))
+					local afWantL = _baWantL or (u27 and afC and afC.enabled and (
 						afC.lobs or afC.collectAllLobs or afC.lobsAbsolute
 						or afC.lobsMode == "absolute" or afC.lobsMode == "above_all"
 						or afC.lobsMode == "above_normal" or afC.lobsMode == "normal"
 						or (afC.smartBoostExt and afC.boostExtIncludeLobs)
-					)
+					))
 					if not (antWantL or afWantL) then return end
 					local id = evData.ID
 					local goal = evData.Goal
@@ -6434,34 +6507,58 @@
 							end
 							if p164 ~= "LocalTargetPracticeBeam" and p164 ~= "Precise Shot" and p164 ~= "PrecisionPopUp" then
 								local scriptOn = autofarm.enabled and u27
-								if (p164 == "FallingStar" or p164 == "BeesmasLightsFallingStar") and scriptOn and type(p165) == "table" and p165.Target == LocalPlayer and typeof(p165.Pos) == "Vector3" and (autofarm.showers or (autoquest and autoquest.enabled and t30 and t30.tasks and t30.tasks.showers)) then
+								local _baShowers = (t12.assist and t12.assist.enabled and t12.assist.showers and ((not autofarm.enabled) or (_G._AtlasStopped == true) or (not u27))) == true
+								local _wantShowers = (scriptOn and (autofarm.showers or (autoquest and autoquest.enabled and t30 and t30.tasks and t30.tasks.showers))) or _baShowers
+								if (p164 == "FallingStar" or p164 == "BeesmasLightsFallingStar") and _wantShowers and type(p165) == "table" and p165.Target == LocalPlayer and typeof(p165.Pos) == "Vector3" then
 									local sNow = os.clock()
-									local sDur =(type(p165.FallDuration) == "number" and p165.FallDuration > 0.4 and p165.FallDuration < 5) and p165.FallDuration
-									or (type(p165.Duration) == "number" and p165.Duration > 0.4 and p165.Duration < 5) and p165.Duration
-									or 2
+									local rawDur = (type(p165.FallDuration) == "number" and p165.FallDuration > 0.35 and p165.FallDuration < 6) and p165.FallDuration
+										or (type(p165.Duration) == "number" and p165.Duration > 0.35 and p165.Duration < 6) and p165.Duration
+										or 2.0
+									local sDur = rawDur
 									local _sStart = tonumber(p165.StartTime)
-									if _sStart and _sStart > 1e6 then
-										local _okSrv, _srvNow = pcall(function() return workspace:GetServerTimeNow() end)
-										if _okSrv and type(_srvNow) == "number" then
-											local _elapsed = _srvNow - _sStart
-											if _elapsed > 0 and _elapsed < sDur - 0.1 then
-												sDur = math.clamp(sDur - _elapsed, 0.25, 6)
-											end
+									local _sEndArg = tonumber(p165.EndTime)
+									local _serverEnd = nil
+									local _okSrv, _srvNow = pcall(function() return workspace:GetServerTimeNow() end)
+									if _okSrv and type(_srvNow) == "number" then
+										if _sEndArg and _sEndArg > 1e6 then
+											_serverEnd = _sEndArg
+											sDur = _sEndArg - _srvNow
+										elseif _sStart and _sStart > 1e6 then
+											_serverEnd = _sStart + rawDur
+											sDur = _serverEnd - _srvNow
 										end
 									end
-									local _rawSR = tonumber(p165.Radius or p165.StarRadius)
-									local sRad = (_rawSR and _rawSR > 2 and _rawSR <= 20) and _rawSR or nil
-									local sField = v67 and v67(p165.Pos) or nil
-									t18.shower[p165.Pos] = {
-										Start = sNow,
-										End = sNow + sDur,
-										Radius = sRad,
-										Field = sField,
-										Kind = (p164 == "BeesmasLightsFallingStar") and "beesmas" or "star"
-									}
-									t1.tasks.showers = true
-									if t1.task2 and t1.priority and t1.priority.showers and t1.task2.priority and t1.priority.showers < t1.task2.priority then
-										t1.context.cancelled2 = true
+									if sDur > 0.06 then
+										sDur = math.clamp(sDur, 0.06, 6.0)
+										local _dupStar = false
+										for _ek, _ev in t18.shower do
+											if typeof(_ek) == "Vector3" and type(_ev) == "table" then
+												local _dxS, _dzS = _ek.X - p165.Pos.X, _ek.Z - p165.Pos.Z
+												if (_dxS * _dxS + _dzS * _dzS) < 2.25 and math.abs((_ev.End or 0) - (sNow + sDur)) < 0.25 then
+													_dupStar = true
+													break
+												end
+											end
+										end
+										if not _dupStar then
+											local _rawSR = tonumber(p165.Radius or p165.StarRadius)
+											local sRad = (_rawSR and _rawSR > 2 and _rawSR <= 20) and _rawSR or nil
+											local sField = v67 and v67(p165.Pos) or nil
+											t18.shower[p165.Pos] = {
+												Start = sNow,
+												End = sNow + sDur,
+												ServerEnd = _serverEnd,
+												Radius = sRad,
+												Field = sField,
+												Kind = (p164 == "BeesmasLightsFallingStar") and "beesmas" or "star"
+											}
+										end
+									end
+									if scriptOn then
+										t1.tasks.showers = true
+										if t1.task2 and t1.priority and t1.priority.showers and t1.task2.priority and t1.priority.showers < t1.task2.priority then
+											t1.context.cancelled2 = true
+										end
 									end
 								elseif p164 == "Lob" then
 									_handleLobFX(p165)
@@ -6570,9 +6667,9 @@
 										return v786(p164, p165)
 									elseif not (p165.Target == LocalPlayer or p165.Combo) then
 										-- ignore other players' friendly coconuts
-									elseif scriptOn and _fcRad == 13 and p165.Friendly and p165.Combo and autofarm.combococonuts then
+									elseif _fcRad == 13 and p165.Friendly and p165.Combo and ((scriptOn and autofarm.combococonuts) or (t12.assist and t12.assist.enabled and t12.assist.combococonuts and ((not autofarm.enabled) or (_G._AtlasStopped == true) or (not u27)))) then
 										local _durC = math.clamp(_fcDurRaw or 3.0, 0.5, 12)
-										if t12.detected.fastcombococonut and (tonumber(p165.Points) or 0) < 30 and _durC > 1.55 then
+										if scriptOn and t12.detected.fastcombococonut and (tonumber(p165.Points) or 0) < 30 and _durC > 1.55 then
 											task.delay(_durC - 1.5, function()
 												if t1 and autofarm.combococonuts then
 													t1.tasks.combococonut = true
@@ -6586,30 +6683,35 @@
 											End = _fcNow + _durC,
 											Points = p165.Points
 										}
-										if autofarm.combofield then
-											t1.tasks.combococonut = true
-											t1.tasks.combococonutfield = true
-											if t1.task2 and t1.priority and t1.priority.combococonutfield and t1.task2.priority and t1.priority.combococonutfield < t1.task2.priority then
-												t1.context.cancelled2 = true
-											end
-										else
-											t1.tasks.combococonut = true
-											if t1.task2 and t1.priority and t1.priority.combococonut and t1.task2.priority and t1.priority.combococonut < t1.task2.priority then
-												t1.context.cancelled2 = true
+										if scriptOn then
+											if autofarm.combofield then
+												t1.tasks.combococonut = true
+												t1.tasks.combococonutfield = true
+												if t1.task2 and t1.priority and t1.priority.combococonutfield and t1.task2.priority and t1.priority.combococonutfield < t1.task2.priority then
+													t1.context.cancelled2 = true
+												end
+											else
+												t1.tasks.combococonut = true
+												if t1.task2 and t1.priority and t1.priority.combococonut and t1.task2.priority and t1.priority.combococonut < t1.task2.priority then
+													t1.context.cancelled2 = true
+												end
 											end
 										end
-									elseif scriptOn and _fcRad == 13 and p165.Friendly and (autofarm.coconuts or (autoquest and autoquest.enabled and t30 and t30.tasks and t30.tasks.coconuts)) then
+									elseif _fcRad == 13 and p165.Friendly and ((scriptOn and (autofarm.coconuts or (autoquest and autoquest.enabled and t30 and t30.tasks and t30.tasks.coconuts))) or (t12.assist and t12.assist.enabled and t12.assist.coconuts and ((not autofarm.enabled) or (_G._AtlasStopped == true) or (not u27)))) then
 										local _durC = math.clamp(_fcDurRaw or 3.0, 0.5, 12)
 										t18.coconut[p165.Pos] = {
 											Start = _fcNow,
 											End = _fcNow + _durC
 										}
-										t1.tasks.coconuts = true
-										if t1.task2 and t1.priority and t1.priority.coconuts and t1.task2.priority and t1.priority.coconuts < t1.task2.priority then
-											t1.context.cancelled2 = true
+										if scriptOn then
+											t1.tasks.coconuts = true
+											if t1.task2 and t1.priority and t1.priority.coconuts and t1.task2.priority and t1.priority.coconuts < t1.task2.priority then
+												t1.context.cancelled2 = true
+											end
 										end
 									end
-								elseif p164 == "Bubble" and p165.Action == "Spawn" and scriptOn and (autofarm.bubbles or autofarm.pop or autofarm.bubblePatternOpt or t12.face.bubbles or t12.face.gbubbles or (autoquest and autoquest.enabled and t30 and t30.tasks and t30.tasks.bubbles)) then
+								elseif p164 == "Bubble" and p165.Action == "Spawn" and (scriptOn or (t12.assist and t12.assist.enabled and t12.assist.smartToolAim and ((not autofarm.enabled) or (_G._AtlasStopped == true) or (not u27)))) and (autofarm.bubbles or autofarm.pop or autofarm.bubblePatternOpt or t12.face.bubbles or t12.face.gbubbles or ((t12.face.smartToolAim or (t12.assist and t12.assist.enabled and t12.assist.smartToolAim)) and (t12.face.smartPetalAim ~= false or t12.face.smartTideAim ~= false)) or (autoquest and autoquest.enabled and t30 and t30.tasks and t30.tasks.bubbles)) then
+									local _wantBubbleTask = scriptOn and (autofarm.bubbles or autofarm.pop or (autoquest and autoquest.enabled and t30 and t30.tasks and t30.tasks.bubbles)) and true or false
 									local bPos = p165.Pos
 									local bField = bPos and v67(bPos) or nil
 									local inScope = false
@@ -6629,11 +6731,13 @@
 											At = nowB,
 											ExpireAt = nowB + 14
 										}
-										t1.tasks.bubbles = true
-										if t1.task2 and not t1.context.avoid and t1.priority and t1.priority.bubbles and t1.task2.priority and t1.priority.bubbles < t1.task2.priority then
-											if nowB -(t18._lastBubbleCancelAt or 0) >= 0.3 then
-												t18._lastBubbleCancelAt = nowB
-												t1.context.cancelled2 = true
+										if _wantBubbleTask then
+											t1.tasks.bubbles = true
+											if t1.task2 and not t1.context.avoid and t1.priority and t1.priority.bubbles and t1.task2.priority and t1.priority.bubbles < t1.task2.priority then
+												if nowB -(t18._lastBubbleCancelAt or 0) >= 0.3 then
+													t18._lastBubbleCancelAt = nowB
+													t1.context.cancelled2 = true
+												end
 											end
 										end
 									end
@@ -6647,7 +6751,10 @@
 										while true do
 										end
 									end
-									if scriptOn and p165.PID == LocalPlayer.UserId and (autofarm.flames or autofarm.scorching or t12.face.fires or (autoquest and autoquest.enabled and t30 and t30.tasks and t30.tasks.flames)) then
+									local _baScytheTrack = (t12.assist and t12.assist.enabled and t12.assist.smartToolAim and ((not autofarm.enabled) or (_G._AtlasStopped == true) or (not u27)) and (not t12.face or t12.face.smartScytheAim ~= false)) == true
+									local _smartScytheTrack = (t12.face and t12.face.smartToolAim and t12.face.smartScytheAim ~= false) or (autofarm and (autofarm.flameSmartRefresh or autofarm.flameESP)) or _baScytheTrack
+									local _wantFlameTask = scriptOn and (autofarm.flames or autofarm.scorching or (autoquest and autoquest.enabled and t30 and t30.tasks and t30.tasks.flames)) and true or false
+									if (scriptOn or _baScytheTrack) and p165.PID == LocalPlayer.UserId and (_wantFlameTask or t12.face.fires or _smartScytheTrack) then
 										local P = p165.P
 										local _fT = math.clamp(tonumber(p165.T) or 6, 0.5, 12)
 										local v794 = t18.flame[P]
@@ -6662,9 +6769,11 @@
 												Dark = p165.D,
 												Active = true
 											}
-											t1.tasks.flames = true
-											if t1.task2 and not t1.context.avoid and t1.priority and t1.priority.flames and t1.task2.priority and t1.priority.flames < t1.task2.priority then
-												t1.context.cancelled2 = true
+											if _wantFlameTask then
+												t1.tasks.flames = true
+												if t1.task2 and not t1.context.avoid and t1.priority and t1.priority.flames and t1.task2.priority and t1.priority.flames < t1.task2.priority then
+													t1.context.cancelled2 = true
+												end
 											end
 										end
 									end
@@ -6699,13 +6808,35 @@
 												end
 												if ok then
 													if (not t12.puffshrooms.fieldsbl or not t12.puffshrooms.fieldsbl[v.Field]) and not (v.rarity < t65[t12.puffshrooms.rarity]) and not (v.Field == "Stump Field" and v137("StumpSnail") or v.Field == "Coconut Field" and v137("CoconutCrab") or v.Field == "Mountain Top Field" and t18.mondo) then
-														local v804 = math.pow((p165.End - p165.Start).magnitude, 0.7) / 6 + 0.2
-														t18.puffshroomspore[p165.End] = {
-															End = os.clock() + v804
-														}
-														t1.tasks.puffshrooms = true
-														if t1.task1 and t1.priority and t1.priority.puffshrooms and t1.task1.priority and t1.priority.puffshrooms < t1.task1.priority then
-															t1.context.cancelled = true
+														local _skipSpore = false
+														local _vr = tonumber(v.rarity) or 1
+														if (_vr == 1 and t12.puffshrooms.ignoreCommonWhenMany == true) or (_vr == 2 and t12.puffshrooms.ignoreRareWhenMany == true) then
+															local _minIgnCnt = math.clamp(tonumber(t12.puffshrooms.ignoreMinCount) or 2, 2, 8)
+															local _eligCnt = 0
+															for k2, v2 in t18.puffshroom do
+																if v2 and v2.timeleft and v2.timeleft.Parent and v2.Position then
+																	local _lvl2 = tonumber(v2.level) or 1
+																	local _rar2 = tonumber(v2.rarity) or 1
+																	local _fld2 = v2.Field or v67(v2.Position)
+																	if _fld2 and _lvl2 >= t12.puffshrooms.min and _lvl2 <= t12.puffshrooms.max and (not t12.puffshrooms.fieldsbl or not t12.puffshrooms.fieldsbl[_fld2]) and _rar2 >= t65[t12.puffshrooms.rarity] and not (_fld2 == "Stump Field" and v137("StumpSnail") or _fld2 == "Coconut Field" and v137("CoconutCrab") or _fld2 == "Mountain Top Field" and t18.mondo) then
+																		_eligCnt += 1
+																		if _eligCnt >= _minIgnCnt then break end
+																	end
+																end
+															end
+															if _eligCnt >= _minIgnCnt then
+																_skipSpore = true
+															end
+														end
+														if not _skipSpore then
+															local v804 = math.pow((p165.End - p165.Start).magnitude, 0.7) / 6 + 0.2
+															t18.puffshroomspore[p165.End] = {
+																End = os.clock() + v804
+															}
+															t1.tasks.puffshrooms = true
+															if t1.task1 and t1.priority and t1.priority.puffshrooms and t1.task1.priority and t1.priority.puffshrooms < t1.task1.priority then
+																t1.context.cancelled = true
+															end
 														end
 													end
 												else
@@ -7281,11 +7412,13 @@
 						_lobCollBound = true
 						t10:Add("lobCollectibles", colF.ChildAdded:Connect(function(tok)
 							local afC = t12 and t12.autofarm
+							local asC = t12 and t12.assist
 							local cbC = t12 and t12.combat
 							local inAntC = (t1 and t1.task1 and t1.task1.name == "Ant Challenge") or (u65 == "Ant Field")
 							local antWantL = inAntC and (not cbC or cbC.antFarmLobs ~= false or cbC.antLobESP ~= false)
-							local want = antWantL or (afC and (afC.lobs or afC.collectAllLobs or (afC.smartBoostExt and afC.boostExtIncludeLobs)))
-							if want and u27 and ((afC and afC.enabled) or antWantL) and _G._AtlasTrackLobPart then
+							local _baWantL = asC and asC.enabled and asC.smartBoostExt and afC and afC.boostExtIncludeLobs and ((not afC.enabled) or (_G._AtlasStopped == true) or (not u27))
+							local want = antWantL or _baWantL or (afC and (afC.lobs or afC.collectAllLobs or (afC.smartBoostExt and afC.boostExtIncludeLobs)))
+							if want and ((u27 and afC and afC.enabled) or antWantL or _baWantL) and _G._AtlasTrackLobPart then
 								_G._AtlasTrackLobPart(tok, true)
 							end
 						end))
@@ -7316,10 +7449,11 @@
 				local afNow = t12 and t12.autofarm
 				local cbNow = t12 and t12.combat
 				local afOn = afNow and afNow.enabled and u27
+				local _baSmartFuzz = (t12 and t12.assist and t12.assist.enabled and t12.assist.smartToolAim and ((not (afNow and afNow.enabled)) or (_G._AtlasStopped == true) or (not u27))) == true
 				local inAntFast = u27 and ((t1 and t1.task1 and t1.task1.name == "Ant Challenge") or (u65 == "Ant Field"))
 				local inCrabGate = (t1 and t1.task1 and t1.task1.name == "crab") or (next(t18.cococrab) ~= nil) or (u65 == "Coconut Field")
 				local dodgeOrEsp = cbNow and (cbNow.smartdodge or cbNow.safecbtokens)
-				if not afOn and not dodgeOrEsp and not inAntFast and not inCrabGate then
+				if not afOn and not _baSmartFuzz and not dodgeOrEsp and not inAntFast and not inCrabGate then
 					return
 				end
 				local Name = child.Name
@@ -7539,8 +7673,10 @@
 				end
 				local _inAntNow = (t1 and t1.task1 and t1.task1.name == "Ant Challenge") or (u65 == "Ant Field")
 				local _antWantLob = _inAntNow and (not cbNow or cbNow.antFarmLobs ~= false or cbNow.antLobESP ~= false)
-				local _lobWanted = _antWantLob or (afNow and (afNow.lobs or afNow.collectAllLobs or (afNow.smartBoostExt and afNow.boostExtIncludeLobs)))
-				local _trackLobs = (afOn or (_antWantLob and u27)) and _lobWanted
+				local _asNow = t12 and t12.assist
+				local _baWantLob = _asNow and _asNow.enabled and _asNow.smartBoostExt and afNow and afNow.boostExtIncludeLobs and ((not afNow.enabled) or (_G._AtlasStopped == true) or (not u27))
+				local _lobWanted = _antWantLob or _baWantLob or (afNow and (afNow.lobs or afNow.collectAllLobs or (afNow.smartBoostExt and afNow.boostExtIncludeLobs)))
+				local _trackLobs = (afOn or (_antWantLob and u27) or _baWantLob) and _lobWanted
 				if _trackLobs then
 					if (not t10:Get("lobCollectibles") or not t10:Get("fastTokenRemoved")) and _G._AtlasEnsureLobTracker then
 						_G._AtlasEnsureLobTracker()
@@ -7552,14 +7688,17 @@
 						end
 					end
 				end
-				if Name == "DustBunnyInstance" and afOn and afNow.fuzzbombs then
+				local _smartFuzzTrack = (afOn or _baSmartFuzz) and t12 and ((t12.face and t12.face.smartToolAim) or _baSmartFuzz) and (not t12.face or t12.face.smartPetalAim ~= false)
+				if Name == "DustBunnyInstance" and ((afOn and afNow.fuzzbombs) or _smartFuzzTrack) then
 					local Plane = child:WaitForChild("Plane", 2)
-					if Plane and t18 then
+					if Plane and Plane.Parent and child.Parent and t18 then
 						local v808 = v67(Plane.Position)
 						if v808 then
-							t1.tasks.fuzzbombs = true
-							if t1.task2 and not t1.context.avoid and t1.priority and t1.priority.fuzzbombs and t1.task2.priority and t1.priority.fuzzbombs < t1.task2.priority then
-								t1.context.cancelled2 = true
+							if afOn and afNow.fuzzbombs then
+								t1.tasks.fuzzbombs = true
+								if t1.task2 and not t1.context.avoid and t1.priority and t1.priority.fuzzbombs and t1.task2.priority and t1.priority.fuzzbombs < t1.task2.priority then
+									t1.context.cancelled2 = true
+								end
 							end
 							t18.fuzzbomb[child] = {
 								Plane = Plane,

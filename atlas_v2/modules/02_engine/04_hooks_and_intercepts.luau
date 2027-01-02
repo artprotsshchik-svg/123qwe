@@ -58,18 +58,22 @@
 									}
 									s2 = "bufftoken"
 									local afB = t12 and t12.autofarm
+									local asB = t12 and t12.assist
+									local _baBoostOn = asB and asB.enabled and asB.smartBoostExt and ((not (afB and afB.enabled)) or (_G._AtlasStopped == true) or (not u27))
+									local _afBoostOn = afB and afB.enabled and u27 and afB.smartBoostExt ~= false
 									local _effBPrio = (_G._AtlasGetEffBuffPrio and _G._AtlasGetEffBuffPrio(afB, bName)) or 0
-									if afB and afB.enabled and u27 and afB.smartBoostExt ~= false and _effBPrio >= 3 and v839 == u65 then
-										local wantB = (bName == "Red Boost" and afB.boostExtRed)
-											or (bName == "Blue Boost" and afB.boostExtBlue)
-											or (bName == "White Boost" and afB.boostExtWhite)
-											or (bName == "Focus" and afB.boostExtFocus)
-											or (bName == "Melody" and afB.boostExtMelody)
-											or (bName == "Baby Love" and afB.boostExtBabyLove)
-											or (bName == "Haste" and afB.boostExtHaste)
-											or (bName == "Precision" and afB.boostExtPrecision)
-											or (bName == "Bear Morph" and afB.boostExtBearMorph)
-											or (bName == "Rage" and afB.boostExtRage)
+									if (_afBoostOn or _baBoostOn) and _effBPrio >= 3 and v839 == u65 then
+										local wantB = (_baBoostOn and asB.boostExtAll == true)
+											or (bName == "Red Boost" and afB and afB.boostExtRed)
+											or (bName == "Blue Boost" and afB and afB.boostExtBlue)
+											or (bName == "White Boost" and afB and afB.boostExtWhite)
+											or (bName == "Focus" and afB and afB.boostExtFocus)
+											or (bName == "Melody" and afB and afB.boostExtMelody)
+											or (bName == "Baby Love" and afB and afB.boostExtBabyLove)
+											or (bName == "Haste" and afB and afB.boostExtHaste)
+											or (bName == "Precision" and afB and afB.boostExtPrecision)
+											or (bName == "Bear Morph" and afB and afB.boostExtBearMorph)
+											or (bName == "Rage" and afB and afB.boostExtRage)
 										if wantB then
 											-- Cached buff-info read prevents Honey Storm spawn spikes (hoisted table, 0.15s per-buff cache)
 											local skipMaxed = false
@@ -528,9 +532,14 @@
 					local Function5 = _AtlasCore.SafeConnFn(Events.DupedTokenUncharge.OnClientEvent)
 					local autofarm = t12.autofarm
 					local autoquest = t12.autoquest
+					local assist = t12.assist
 					local _wantDupedFarm = autofarm.dupedtokens or autoquest.dupedtokens
+					local _baDupedOn = assist and assist.enabled and ((not autofarm.enabled) or (_G._AtlasStopped == true) or (not u27))
 					local _anyBoostOn = autofarm.boostExtRed or autofarm.boostExtBlue or autofarm.boostExtWhite or autofarm.boostExtFocus or autofarm.boostExtHaste or autofarm.boostExtRage or autofarm.boostExtPrecision or autofarm.boostExtMelody or autofarm.boostExtBabyLove or autofarm.boostExtBearMorph
-					local _wantDupedTrack = _wantDupedFarm or (autofarm.smartInspire and autofarm.inspireSrcDuped ~= false and autofarm.inspireIncludeDuped ~= false) or (autofarm.smartBoostExt ~= false and _anyBoostOn and autofarm.boostExtIncludeDuped ~= false)
+					local _wantDupedTrack = _wantDupedFarm
+						or (autofarm.smartInspire and autofarm.inspireSrcDuped ~= false and autofarm.inspireIncludeDuped ~= false)
+						or (autofarm.smartBoostExt ~= false and _anyBoostOn and autofarm.boostExtIncludeDuped ~= false)
+						or (_baDupedOn and (assist.dupedtokens or (assist.smartInspire and autofarm.inspireSrcDuped ~= false and autofarm.inspireIncludeDuped ~= false) or (assist.smartBoostExt and (assist.boostExtAll or _anyBoostOn) and autofarm.boostExtIncludeDuped ~= false)))
 					if not _wantDupedFarm then
 						t1.tasks.dupedsmiley = nil
 						t1.tasks.dupedbear = nil
@@ -541,7 +550,11 @@
 						v866 = hookfunction(Function2, newcclosure(function(p191)
 							local _wf = autofarm.dupedtokens or autoquest.dupedtokens
 							local _ab = autofarm.boostExtRed or autofarm.boostExtBlue or autofarm.boostExtWhite or autofarm.boostExtFocus or autofarm.boostExtHaste or autofarm.boostExtRage or autofarm.boostExtPrecision or autofarm.boostExtMelody or autofarm.boostExtBabyLove or autofarm.boostExtBearMorph
-							local _wt = _wf or (autofarm.smartInspire and autofarm.inspireSrcDuped ~= false and autofarm.inspireIncludeDuped ~= false) or (autofarm.smartBoostExt ~= false and _ab and autofarm.boostExtIncludeDuped ~= false)
+							local _baOn = assist and assist.enabled and ((not autofarm.enabled) or (_G._AtlasStopped == true) or (not u27))
+							local _wt = _wf
+								or (autofarm.smartInspire and autofarm.inspireSrcDuped ~= false and autofarm.inspireIncludeDuped ~= false)
+								or (autofarm.smartBoostExt ~= false and _ab and autofarm.boostExtIncludeDuped ~= false)
+								or (_baOn and (assist.dupedtokens or (assist.smartInspire and autofarm.inspireSrcDuped ~= false and autofarm.inspireIncludeDuped ~= false) or (assist.smartBoostExt and (assist.boostExtAll or _ab) and autofarm.boostExtIncludeDuped ~= false)))
 							if _wt and p191 and p191.ID ~= nil then
 								local t68 = {
 									Position = p191.Pos,
@@ -1799,25 +1812,26 @@
 				["Jelly Beans"] = 30,
 			}
 			local _stingerSawLog = {}
-			local function _canFireStarSawStinger(nowSec)
-				local kept = {}
-				for _, ts in ipairs(_stingerSawLog) do
+			local function _pruneStarSawLog(nowSec)
+				local w = 1
+				for i = 1, #_stingerSawLog do
+					local ts = _stingerSawLog[i]
 					if (nowSec - ts) < 35 then
-						kept[#kept + 1] = ts
+						_stingerSawLog[w] = ts
+						w += 1
 					end
 				end
-				_stingerSawLog = kept
-				return #kept < 3
+				for i = w, #_stingerSawLog do
+					_stingerSawLog[i] = nil
+				end
+			end
+			local function _canFireStarSawStinger(nowSec)
+				_pruneStarSawLog(nowSec)
+				return #_stingerSawLog < 3
 			end
 			local function _recordStarSawStinger(nowSec)
 				if #_stingerSawLog >= 16 then
-					local kept = {}
-					for _, ts in ipairs(_stingerSawLog) do
-						if (nowSec - ts) < 35 then
-							kept[#kept + 1] = ts
-						end
-					end
-					_stingerSawLog = kept
+					_pruneStarSawLog(nowSec)
 				end
 				_stingerSawLog[#_stingerSawLog + 1] = nowSec
 			end
@@ -2195,7 +2209,7 @@
 					if tw.waveLast and tw.waveLast > 0 then
 						return tw.waveLast, true
 					elseif tw.shurikenLast and tw.shurikenLast > 0 then
-						return tw.shurikenLast, true
+						return math.min(tw.shurikenLast, 6.0), true
 					end
 					return tw.fallbackWidth or 10, false
 				end
@@ -2309,6 +2323,35 @@
 				return bestKey, bestPos, bestDistSq, anyBubble, bestHits
 			end
 			local _faceOwnsShiftLock = false
+			local _cachedEqTool = ""
+			local _cachedEqToolAt = 0
+			local _SMART_TOOLS = {"Petal Wand", "Tide Popper", "Dark Scythe", "Gummyballer"}
+			local _bcGoldCache = {}
+			local _flameAimCands = {}
+			local function _getEquippedToolName()
+				local nowT = os.clock()
+				if (nowT - _cachedEqToolAt) < 0.6 and _cachedEqTool ~= "" then
+					return _cachedEqTool
+				end
+				_cachedEqToolAt = nowT
+				local eq = ""
+				pcall(function()
+					local val = u60(ClientStatCache.Get, nil, "EquippedCollector")
+					if type(val) == "string" and val ~= "" then
+						eq = val
+					elseif Character then
+						for i = 1, 4 do
+							local nm = _SMART_TOOLS[i]
+							if Character:FindFirstChild(nm) then
+								eq = nm
+								break
+							end
+						end
+					end
+				end)
+				_cachedEqTool = eq
+				return eq
+			end
 			v77 = function(p231)
 				if p231 and not t9:Get("face") then
 					t9:Add("face", function()
@@ -2316,59 +2359,271 @@
 						local face = t12.face
 						local lastCorridorAt = 0
 						local cachedCorridorPos, cachedCorridorD2 = nil, nil
+						local _bgOwnsAutoRotate = false
+						local function _restoreAutoRotate()
+							if _bgOwnsAutoRotate then
+								_bgOwnsAutoRotate = false
+								if Humanoid and Humanoid.Parent then
+									Humanoid.AutoRotate = true
+								end
+							end
+						end
 						while true do
-							if autofarm.enabled and u27 and t1.status == "farm" then
+							local _baSmartNow = (t12.assist and t12.assist.enabled and t12.assist.smartToolAim and ((not autofarm.enabled) or (_G._AtlasStopped == true) or (not u27)) and _G._AtlasBoostAssistSmartActive == true and (_AtlasCore and _AtlasCore.Active)) == true
+							if (autofarm.enabled and u27 and t1.status == "farm") or _baSmartNow then
 								RunService.Heartbeat:Wait()
-								local v985 = v67(HumanoidRootPart.Position)
+								if not (HumanoidRootPart and HumanoidRootPart.Parent) then
+									continue
+								end
+								local hrpPos = HumanoidRootPart.Position
+								local v985 = v67(hrpPos)
 								local Position2
 								local v987
 								if v985 == u65 then
-									if autofarm.bubblePatternOpt then
-										local nowF = os.clock()
-										if (nowF - lastCorridorAt) >= 0.15 then
-											lastCorridorAt = nowF
-											local optW = t18.getBubbleOptWidth()
-											local onlyGold = face.gbubbles and not face.bubbles
-											local _, bestPos, bestD2 = t18.pickBestBubbleCorridor(HumanoidRootPart.Position, v985, optW, {
-												onlyGold = onlyGold,
-												minDistSq = 36
-											})
-											cachedCorridorPos = bestPos
-											cachedCorridorD2 = bestD2
-										end
-										if cachedCorridorPos then
-											Position2 = cachedCorridorPos
-											v987 = cachedCorridorD2
-										end
-									else
-										cachedCorridorPos = nil
-										cachedCorridorD2 = nil
-										if face.bubbles then
-											local bubble = t18.bubble
-											for k, v in bubble do
-												local Position3 = v.Position
-												if not v.Field then
-													v.Field = v67(Position3)
-													if not v.Field then
-														bubble[k] = nil
-														continue
-													end
-												end
-												if v.Field == v985 then
-													local v992 = Position3.X - HumanoidRootPart.Position.X
-													local v993 = Position3.Z - HumanoidRootPart.Position.Z
-													local v994 = v992 * v992 + v993 * v993
-													if v994 > 36 and (not Position2 or v987 < v994) then
-														v987 = v994
-														Position2 = Position3
+									local _smartUsed = false
+									if face.smartToolAim or _baSmartNow then
+										local eqTool = _getEquippedToolName()
+										local eqLow = string.lower(eqTool)
+										-- 1) Petal Wand: configurable Fuzz Bombs / Bubbles priority
+										if face.smartPetalAim ~= false and string.find(eqLow, "petal", 1, true) then
+											_smartUsed = true
+											local pOrder = face.petalAimOrder or "Fuzz → Bubbles"
+											local tryFuzz = (pOrder ~= "Bubbles Only")
+											local tryBubbles = (pOrder ~= "Fuzz Only")
+											local fuzzFirst = (pOrder ~= "Bubbles → Fuzz")
+											local function _pickFuzz()
+												local fuzzbomb = t18.fuzzbomb
+												if not fuzzbomb then return end
+												for fk, fv in fuzzbomb do
+													local pl = fv and fv.Plane
+													if pl and pl.Parent then
+														local fPos = pl.Position
+														if not fv.Field then
+															fv.Field = v67(fPos)
+														end
+														if fv.Field == v985 then
+															local dx = fPos.X - hrpPos.X
+															local dz = fPos.Z - hrpPos.Z
+															local d2 = dx * dx + dz * dz
+															if d2 > 9 and (not Position2 or d2 < v987) then
+																v987 = d2
+																Position2 = fPos
+															end
+														end
+													else
+														fuzzbomb[fk] = nil
 													end
 												end
 											end
+											local function _pickPetalBubbles()
+												local nowF = os.clock()
+												local _corInt = _baSmartNow and 0.08 or 0.15
+												if (nowF - lastCorridorAt) >= _corInt then
+													lastCorridorAt = nowF
+													local tw = t18 and t18.toolWidths
+													-- Petal Wand petal projectile is roughly half a bubble wide (~4.5 studs)
+													local _pDefW = (tw and tw.shurikenFallbackWidth) or 4.5
+													local optW = (tw and tw.shurikenLast and tw.shurikenLast > 0) and math.min(tw.shurikenLast, 6.0) or _pDefW
+													local _, bestPos, bestD2 = t18.pickBestBubbleCorridor(hrpPos, v985, optW, { minDistSq = 9, extraAhead = 10 })
+													cachedCorridorPos = bestPos
+													cachedCorridorD2 = bestD2
+												end
+												if cachedCorridorPos then
+													Position2 = cachedCorridorPos
+													v987 = cachedCorridorD2
+												end
+											end
+											if fuzzFirst then
+												if tryFuzz then _pickFuzz() end
+												if not Position2 and tryBubbles then _pickPetalBubbles() end
+											else
+												if tryBubbles then _pickPetalBubbles() end
+												if not Position2 and tryFuzz then _pickFuzz() end
+											end
+										-- 2) Tide Popper: configurable Gold Balloons / Bubbles priority
+										elseif face.smartTideAim ~= false and string.find(eqLow, "tide", 1, true) then
+											_smartUsed = true
+											local tOrder = face.tideAimOrder or "Gold → Bubbles"
+											local tryGold = (tOrder ~= "Bubbles Only")
+											local tryBubbles = (tOrder ~= "Gold Only")
+											local goldFirst = (tOrder ~= "Bubbles → Gold")
+											local function _pickGoldBalloon()
+												local balloons = t18.balloon
+												if not balloons then return end
+												for bk, bv in balloons do
+													local body = bv and bv.Body
+													if body and body.Parent then
+														local bc = body.BrickColor
+														local bcName = bc and bc.Name or ""
+														local isGold = _bcGoldCache[bcName]
+														if isGold == nil then
+															isGold = (bcName ~= "" and string.find(string.lower(bcName), "gold", 1, true) ~= nil)
+															_bcGoldCache[bcName] = isGold
+														end
+														if isGold then
+															local bPos = body.Position
+															if not bv.Field then
+																bv.Field = v67(bPos)
+															end
+															if bv.Field == v985 then
+																local dx = bPos.X - hrpPos.X
+																local dz = bPos.Z - hrpPos.Z
+																local d2 = dx * dx + dz * dz
+																if d2 > 16 and (not Position2 or d2 < v987) then
+																	v987 = d2
+																	Position2 = bPos
+																end
+															end
+														end
+													else
+														balloons[bk] = nil
+													end
+												end
+											end
+											local function _pickTideBubbles()
+												local nowF = os.clock()
+												local _corInt = _baSmartNow and 0.08 or 0.15
+												if (nowF - lastCorridorAt) >= _corInt then
+													lastCorridorAt = nowF
+													local tw = t18 and t18.toolWidths
+													local optW = (tw and tw.waveLast and tw.waveLast > 0) and tw.waveLast or (tw and tw.fallbackWidth or 10)
+													local _, bestPos, bestD2 = t18.pickBestBubbleCorridor(hrpPos, v985, optW, { minDistSq = 16 })
+													cachedCorridorPos = bestPos
+													cachedCorridorD2 = bestD2
+												end
+												if cachedCorridorPos then
+													Position2 = cachedCorridorPos
+													v987 = cachedCorridorD2
+												end
+											end
+											if goldFirst then
+												if tryGold then _pickGoldBalloon() end
+												if not Position2 and tryBubbles then _pickTideBubbles() end
+											else
+												if tryBubbles then _pickTideBubbles() end
+												if not Position2 and tryGold then _pickGoldBalloon() end
+											end
+										-- 3) Dark Scythe: Smart Flame Extension (pooled candidates, configurable radius)
+										elseif face.smartScytheAim ~= false and string.find(eqLow, "dark scythe", 1, true) then
+											_smartUsed = true
+											local flame = t18.flame
+											local nowF = os.clock()
+											local refreshAt = tonumber(autofarm.flameRefreshAt) or 1.2
+											local careful = autofarm.flameCarefulTool == true
+											local clusterR = math.clamp(tonumber(face.flameClusterRadius) or 12, 4, 30)
+											local clusterR2 = clusterR * clusterR
+											local holdR = math.clamp(tonumber(face.flameHoldDist) or 14.5, 6, 30)
+											local holdR2 = holdR * holdR
+											local hasFreshNearby = false
+											local hasUrgent = false
+											local nCands = 0
+											if flame then
+												for k, v in flame do
+													if typeof(k) == "Vector3" and v and v.End then
+														local rem = v.End - nowF
+														if rem > 0 then
+															if not v.Field then
+																v.Field = v67(k)
+																if not v.Field then
+																	flame[k] = nil
+																	continue
+																end
+															end
+															if v.Field == v985 then
+																local dx = k.X - hrpPos.X
+																local dz = k.Z - hrpPos.Z
+																local d2 = dx * dx + dz * dz
+																if d2 <= 900 then
+																	local isUrg = (rem <= refreshAt)
+																	if isUrg then
+																		hasUrgent = true
+																	elseif d2 <= holdR2 then
+																		hasFreshNearby = true
+																	end
+																	if d2 > 16 then
+																		nCands += 1
+																		local slot = _flameAimCands[nCands]
+																		if not slot then
+																			slot = {}
+																			_flameAimCands[nCands] = slot
+																		end
+																		slot.pos = k
+																		slot.rem = rem
+																		slot.d2 = d2
+																		slot.urgent = isUrg
+																	end
+																end
+															end
+														end
+													end
+												end
+											end
+											local bestScore = -1
+											local bestRem = math.huge
+											local bestD2 = math.huge
+											for i = 1, nCands do
+												local c = _flameAimCands[i]
+												if not (hasUrgent and not c.urgent) then
+													local nbrs = 0
+													for j = 1, nCands do
+														local o = _flameAimCands[j]
+														local ox = o.pos.X - c.pos.X
+														local oz = o.pos.Z - c.pos.Z
+														if (ox * ox + oz * oz) <= clusterR2 then
+															nbrs += (o.urgent and 2 or 1)
+														end
+													end
+													if nbrs > bestScore
+														or (nbrs == bestScore and c.rem < bestRem - 0.15)
+														or (nbrs == bestScore and math.abs(c.rem - bestRem) <= 0.15 and c.d2 < bestD2) then
+														bestScore = nbrs
+														bestRem = c.rem
+														bestD2 = c.d2
+														Position2 = c.pos
+														v987 = c.d2
+													end
+												end
+											end
+											if hasUrgent then
+												u31 = nil
+												_G._AtlasScytheHoldDig = nil
+											elseif (careful or autofarm.flameSmartRefresh) and hasFreshNearby then
+												u31 = true
+												_G._AtlasScytheHoldDig = true
+											else
+												u31 = nil
+												_G._AtlasScytheHoldDig = nil
+											end
+										else
+											_G._AtlasScytheHoldDig = nil
 										end
-										if face.gbubbles then
-											local bubble = t18.bubble
-											for k, v in bubble do
-												if v.Gold then
+									else
+										_G._AtlasScytheHoldDig = nil
+									end
+									if not _smartUsed then
+										if autofarm.bubblePatternOpt then
+											local nowF = os.clock()
+											if (nowF - lastCorridorAt) >= 0.15 then
+												lastCorridorAt = nowF
+												local optW = t18.getBubbleOptWidth()
+												local onlyGold = face.gbubbles and not face.bubbles
+												local _, bestPos, bestD2 = t18.pickBestBubbleCorridor(hrpPos, v985, optW, {
+													onlyGold = onlyGold,
+													minDistSq = 36
+												})
+												cachedCorridorPos = bestPos
+												cachedCorridorD2 = bestD2
+											end
+											if cachedCorridorPos then
+												Position2 = cachedCorridorPos
+												v987 = cachedCorridorD2
+											end
+										else
+											cachedCorridorPos = nil
+											cachedCorridorD2 = nil
+											if face.bubbles then
+												local bubble = t18.bubble
+												for k, v in bubble do
 													local Position3 = v.Position
 													if not v.Field then
 														v.Field = v67(Position3)
@@ -2377,194 +2632,246 @@
 															continue
 														end
 													end
-													if v.Field == u65 then
-														local v999 = Position3.X - HumanoidRootPart.Position.X
-														local v1000 = Position3.Z - HumanoidRootPart.Position.Z
-														local v1001 = v999 * v999 + v1000 * v1000
-														if v1001 > 36 and (not Position2 or v987 < v1001) then
-															v987 = v1001
+													if v.Field == v985 then
+														local v992 = Position3.X - hrpPos.X
+														local v993 = Position3.Z - hrpPos.Z
+														local v994 = v992 * v992 + v993 * v993
+														if v994 > 36 and (not Position2 or v987 < v994) then
+															v987 = v994
 															Position2 = Position3
 														end
 													end
 												end
 											end
+											if face.gbubbles then
+												local bubble = t18.bubble
+												for k, v in bubble do
+													if v.Gold then
+														local Position3 = v.Position
+														if not v.Field then
+															v.Field = v67(Position3)
+															if not v.Field then
+																bubble[k] = nil
+																continue
+															end
+														end
+														if v.Field == u65 then
+															local v999 = Position3.X - hrpPos.X
+															local v1000 = Position3.Z - hrpPos.Z
+															local v1001 = v999 * v999 + v1000 * v1000
+															if v1001 > 36 and (not Position2 or v987 < v1001) then
+																v987 = v1001
+																Position2 = Position3
+															end
+														end
+													end
+												end
+											end
 										end
-									end
-									if (face.balloons or face.gballoons) and u60(BuffTile.GetBuffInfo, "Tidal Surge") then
-										local t74 = {}
-										if face.balloons then
-											table.insert(t74, {t18.balloon})
+										if (face.balloons or face.gballoons) and u60(BuffTile.GetBuffInfo, "Tidal Surge") then
+											local bTbl = t18.balloon
+											if bTbl then
+												for k, v2 in bTbl do
+													local body = v2 and v2.Body
+													if body and body.Parent then
+														local isGold = body.BrickColor and body.BrickColor.Name == "Gold"
+														if face.balloons or (face.gballoons and isGold) then
+															local Position3 = body.Position
+															if not v2.Field then
+																v2.Field = v67(Position3)
+																if not v2.Field then
+																	bTbl[k] = nil
+																	continue
+																end
+															end
+															if v2.Field == v985 then
+																local v1010 = Position3.X - hrpPos.X
+																local v1011 = Position3.Z - hrpPos.Z
+																local v1012 = v1010 * v1010 + v1011 * v1011
+																if v1012 > 25 and (not Position2 or v987 < v1012) then
+																	v987 = v1012
+																	Position2 = Position3
+																end
+															end
+														end
+													else
+														bTbl[k] = nil
+													end
+												end
+											end
 										end
-										if face.gballoons then
-											table.insert(t74, {
-												t18.balloon,
-												true
-											})
+										if face.blooms then
+											local bloom = t18.bloom
+											for k, v in bloom do
+												local Position3 = v.Position
+												if not v.Field then
+													v.Field = v67(Position3)
+													if not v.Field then
+														bloom[k] = nil
+														continue
+													end
+												end
+												if v.Field == v985 then
+													local v1017 = Position3.X - hrpPos.X
+													local v1018 = Position3.Z - hrpPos.Z
+													local v1019 = v1017 * v1017 + v1018 * v1018
+													if v1019 > 36 and (not Position2 or v1019 < v987) then
+														v987 = v1019
+														Position2 = Position3
+													end
+												end
+											end
 										end
-										for _, v in ipairs(t74) do
-											local v1005 = v[1]
-											local v1006 = v[2]
-											for k, v2 in v1005 do
-												if not v1006 or v2.Body.BrickColor.Name == "Gold" then
-													local Position3 = v2.Body.Position
-													if not v2.Field then
-														v2.Field = v67(Position3)
-														if not v2.Field then
-															v1005[k] = nil
+										if face.fires and face.refresh then
+											local flame = t18.flame
+											local v1021
+											local v1022
+											for k, v in flame do
+												if v.Active and not v.Dark then
+													if not v.Field then
+														v.Field = v67(k)
+														if not v.Field then
+															flame[k] = nil
 															continue
 														end
 													end
-													if v2.Field == v985 then
-														local v1010 = Position3.X - HumanoidRootPart.Position.X
-														local v1011 = Position3.Z - HumanoidRootPart.Position.Z
-														local v1012 = v1010 * v1010 + v1011 * v1011
-														if v1012 > 25 and (not Position2 or v987 < v1012) then
-															v987 = v1012
-															Position2 = v2.Position
+													if v.Field == v985 then
+														local v1025 = v.End - os.clock()
+														local v1026 = k.X - hrpPos.X
+														local v1027 = k.Z - hrpPos.Z
+														local v1028 = v1026 * v1026 + v1027 * v1027
+														if v1025 > 3 and v1028 < 900 then
+															v1021 = true
+														end
+														if v1025 < 3 and v1028 > 25 and v1028 < 900 and (not Position2 or not v1022 or v1028 < v987) then
+															v1022 = true
+															v987 = v1028
+															Position2 = k
+														elseif v1028 > 25 and (not Position2 or not v1022 and v1028 < v987) then
+															v1022 = nil
+															v987 = v1028
+															Position2 = k
+														end
+													end
+												end
+											end
+											if Position2 and v1022 then
+												u31 = nil
+											else
+												u31 = v1021
+											end
+										elseif face.fires then
+											local flame = t18.flame
+											for k, v in flame do
+												if v.Active and not v.Dark then
+													if not v.Field then
+														v.Field = v67(k)
+														if not v.Field then
+															flame[k] = nil
+															continue
+														end
+													end
+													if v.Field == v985 then
+														local v1032 = k.X - hrpPos.X
+														local v1033 = k.Z - hrpPos.Z
+														local v1034 = v1032 * v1032 + v1033 * v1033
+														if v1034 > 25 and (not Position2 or v1034 < v987) then
+															v987 = v1034
+															Position2 = k
 														end
 													end
 												end
 											end
 										end
-									end
-									if face.blooms then
-										local bloom = t18.bloom
-										for k, v in bloom do
-											local Position3 = v.Position
-											if not v.Field then
-												v.Field = v67(Position3)
-												if not v.Field then
-													bloom[k] = nil
-													continue
-												end
+										if not Position2 and face.center and Position then
+											local v1035 = Position.X - hrpPos.X
+											local v1036 = Position.Z - hrpPos.Z
+											if v1035 * v1035 + v1036 * v1036 > 36 then
+												Position2 = Position
 											end
-											if v.Field == v985 then
-												local v1017 = Position3.X - HumanoidRootPart.Position.X
-												local v1018 = Position3.Z - HumanoidRootPart.Position.Z
-												local v1019 = v1017 * v1017 + v1018 * v1018
-												if v1019 > 36 and (not Position2 or v1019 < v987) then
-													v987 = v1019
-													Position2 = Position3
-												end
-											end
-										end
-									end
-									if face.fires and face.refresh then
-										local flame = t18.flame
-										local v1021
-										local v1022
-										for k, v in flame do
-											if v.Active and not v.Dark then
-												if not v.Field then
-													v.Field = v67(k)
-													if not v.Field then
-														flame[k] = nil
-														continue
-													end
-												end
-												if v.Field == v985 then
-													local v1025 = v.End - os.clock()
-													local v1026 = k.X - HumanoidRootPart.Position.X
-													local v1027 = k.Z - HumanoidRootPart.Position.Z
-													local v1028 = v1026 * v1026 + v1027 * v1027
-													if v1025 > 3 and v1028 < 900 then
-														v1021 = true
-													end
-													if v1025 < 3 and v1028 > 25 and v1028 < 900 and (not Position2 or not v1022 or v1028 < v987) then
-														v1022 = true
-														v987 = v1028
-														Position2 = k
-													elseif v1028 > 25 and (not Position2 or not v1022 and v1028 < v987) then
-														v1022 = nil
-														v987 = v1028
-														Position2 = k
-													end
-												end
-											end
-										end
-										if Position2 and v1022 then
-											u31 = nil
-										else
-											u31 = v1021
-										end
-									elseif face.fires then
-										local flame = t18.flame
-										for k, v in flame do
-											if v.Active and not v.Dark then
-												if not v.Field then
-													v.Field = v67(k)
-													if not v.Field then
-														flame[k] = nil
-														continue
-													end
-												end
-												if v.Field == v985 then
-													local v1032 = k.X - HumanoidRootPart.Position.X
-													local v1033 = k.Z - HumanoidRootPart.Position.Z
-													local v1034 = v1032 * v1032 + v1033 * v1033
-													if v1034 > 25 and (not Position2 or v1034 < v987) then
-														v987 = v1034
-														Position2 = k
-													end
-												end
-											end
-										end
-									end
-									if not Position2 and face.center and Position then
-										local v1035 = Position.X - HumanoidRootPart.Position.X
-										local v1036 = Position.Z - HumanoidRootPart.Position.Z
-										if v1035 * v1035 + v1036 * v1036 > 36 then
-											Position2 = Position
 										end
 									end
 								end
 								if face.method == "BodyGyro" then
 									local BodyGyro = u109
-									if not BodyGyro then
+									if not BodyGyro or not BodyGyro.Parent or BodyGyro.Parent ~= HumanoidRootPart then
+										if BodyGyro then pcall(BodyGyro.Destroy, BodyGyro) end
 										BodyGyro = instanceNew("BodyGyro")
 										u109 = BodyGyro
-										BodyGyro.D = 0
-										BodyGyro.P = 5000
+										BodyGyro.D = 500
+										BodyGyro.P = 50000
 										BodyGyro.Parent = HumanoidRootPart
 									end
 									if Position2 then
-										BodyGyro.MaxTorque = Vector3.new(0, math.huge, 0)
-										BodyGyro.CFrame = cFrameNew(HumanoidRootPart.Position, Position2)
+										local dxB = Position2.X - hrpPos.X
+										local dzB = Position2.Z - hrpPos.Z
+										if (dxB * dxB + dzB * dzB) > 0.04 then
+											-- Disable AutoRotate while aiming so WASD movement in Boost Assist does not fight BodyGyro
+											if Humanoid and Humanoid.Parent and Humanoid.AutoRotate then
+												Humanoid.AutoRotate = false
+												_bgOwnsAutoRotate = true
+											end
+											local flatTarget = Vector3.new(Position2.X, hrpPos.Y, Position2.Z)
+											BodyGyro.MaxTorque = Vector3.new(0, math.huge, 0)
+											BodyGyro.CFrame = cFrameNew(hrpPos, flatTarget)
+										else
+											BodyGyro.MaxTorque = Vector3.new(0, 0, 0)
+											_restoreAutoRotate()
+										end
 									else
 										BodyGyro.MaxTorque = Vector3.new(0, 0, 0)
+										_restoreAutoRotate()
 									end
-								elseif Position2 then
-									_faceOwnsShiftLock = true
-									v171(true)
-									local CurrentCamera = workspace.CurrentCamera
-									CurrentCamera.CFrame = lookAt(CurrentCamera.CFrame.Position, Vector3.new(Position2.X, CurrentCamera.CFrame.Position.Y - 30, Position2.Z))
+								else
+									if u109 then
+										pcall(u109.Destroy, u109)
+										u109 = nil
+									end
+									_restoreAutoRotate()
+									if Position2 then
+										_faceOwnsShiftLock = true
+										v171(true)
+										local CurrentCamera = workspace.CurrentCamera
+										if CurrentCamera then
+											CurrentCamera.CFrame = lookAt(CurrentCamera.CFrame.Position, Vector3.new(Position2.X, CurrentCamera.CFrame.Position.Y - 30, Position2.Z))
+										end
+									end
 								end
-							elseif u109 then
-								u109:Destroy()
-								u109 = nil
 							else
+								if u109 then
+									pcall(u109.Destroy, u109)
+									u109 = nil
+								end
+								_restoreAutoRotate()
 								u31 = nil
+								_G._AtlasScytheHoldDig = nil
 								if _faceOwnsShiftLock then
 									_faceOwnsShiftLock = false
 									v171(false)
 								end
 							end
-							if not (autofarm.enabled and u27 and t1.status == "farm") then
+							local _baSmartKeep = (t12.assist and t12.assist.enabled and t12.assist.smartToolAim and ((not autofarm.enabled) or (_G._AtlasStopped == true) or (not u27)) and _G._AtlasBoostAssistSmartActive == true and (_AtlasCore and _AtlasCore.Active)) == true
+							if not ((autofarm.enabled and u27 and t1.status == "farm") or _baSmartKeep) then
 								cachedCorridorPos = nil
 								cachedCorridorD2 = nil
+								table.clear(_flameAimCands)
 								task.wait(0.25)
 							end
 						end
 					end)
-				elseif not (p231 or t12.face.balloons or t12.face.gballoons or t12.face.bubbles or t12.face.gbubbles or t12.face.blooms or t12.face.center or t12.face.fires or t12.autofarm.bubblePatternOpt) then
+				elseif not (p231 or t12.face.balloons or t12.face.gballoons or t12.face.bubbles or t12.face.gbubbles or t12.face.blooms or t12.face.center or t12.face.fires or t12.face.smartToolAim or (t12.assist and t12.assist.enabled and t12.assist.smartToolAim) or t12.autofarm.bubblePatternOpt) then
 					t9:Cancel("face")
 					if _faceOwnsShiftLock then
 						_faceOwnsShiftLock = false
 						v171(false)
 					end
+					if Humanoid and Humanoid.Parent then
+						Humanoid.AutoRotate = true
+					end
 					u31 = nil
+					_G._AtlasScytheHoldDig = nil
 					if u109 then
-						u109:Destroy()
+						pcall(u109.Destroy, u109)
 						u109 = nil
 					end
 				end

@@ -1281,6 +1281,7 @@ do
 				end
 			end))
 			table.insert(entry.conns, UserInputService.InputChanged:Connect(function(inp)
+				if not dragging and not resizing then return end
 				if not (inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch) then return end
 				local _dSc = (_G._AtlasGetUiScale and _G._AtlasGetUiScale(sgRoot)) or 1
 				local curSz = ((sgRoot and sgRoot.AbsoluteSize) or Vector2.new(1280, 720)) / _dSc
@@ -1336,7 +1337,7 @@ do
 				end
 			end))
 		end
-		table.insert(entry.conns, panel.Destroying:Connect(function()
+		table.insert(entry.conns, panel.Destroying:Once(function()
 			if _openMinis[key] == entry then _openMinis[key] = nil end
 			for _, conn in ipairs(entry.conns) do
 				if conn and conn.Disconnect then pcall(conn.Disconnect, conn) end

@@ -2091,8 +2091,13 @@
 	t10:Add("died", Humanoid.Died:Connect(v3164))
 	t10:Add("character", LocalPlayer.CharacterAdded:Connect(function(character)
 		Character = character
-		Humanoid = character:WaitForChild("Humanoid")
-		HumanoidRootPart = character:WaitForChild("HumanoidRootPart")
+		local newHum = character:WaitForChild("Humanoid", 10)
+		local newHrp = character:WaitForChild("HumanoidRootPart", 10)
+		if not (newHum and newHrp and character.Parent and Character == character) then
+			return
+		end
+		Humanoid = newHum
+		HumanoidRootPart = newHrp
 		t10:Cancel("died")
 		t10:Add("died", Humanoid.Died:Connect(v3164))
 	end))
@@ -2478,12 +2483,20 @@
 		end
 		local _shPingAt, _shPingLead = 0, 0.04
 		local function getPingLead(nowTs)
-			if (nowTs - _shPingAt) >= 0.5 then
+			if (nowTs - _shPingAt) >= 0.35 then
 				_shPingAt = nowTs
 				local ps = (_G._AtlasGetPingSec and _G._AtlasGetPingSec()) or 0.06
 				_shPingLead = math.clamp((tonumber(ps) or 0.06) * 0.5, 0.02, 0.22)
 			end
 			return _shPingLead
+		end
+		local function _syncServerEnd(entry, nowTs, srvNow)
+			if srvNow and entry and entry.ServerEnd then
+				local rem = entry.ServerEnd - srvNow
+				entry.End = nowTs + rem
+				return rem
+			end
+			return (tonumber(entry and entry.End) or 0) - nowTs
 		end
 		local function getRadii(entry)
 			local r = entry and entry.Radius
@@ -2550,16 +2563,35 @@
 			local inv = offset / d
 			return Vector3.new(fromPos.X + dx * inv, fromPos.Y, fromPos.Z + dz * inv)
 		end
+		local _cachedShField, _cachedShCenter = nil, nil
 		local function getFieldCenter()
-			local z = u65 and workspace:FindFirstChild("FlowerZones") and workspace.FlowerZones:FindFirstChild(u65)
+			if _cachedShField == u65 and _cachedShCenter then
+				return _cachedShCenter
+			end
+			local fz = workspace:FindFirstChild("FlowerZones")
+			local z = u65 and fz and fz:FindFirstChild(u65)
 			if z then
-				return z.Position
+				_cachedShField = u65
+				_cachedShCenter = z.Position
+				return _cachedShCenter
 			end
 			return nil
 		end
+		local _shCandPool = {}
+		local _shCandCount = 0
+		local _shSortFn = function(a, b)
+			local aEnd, bEnd = tonumber(a.data and a.data.End) or 0, tonumber(b.data and b.data.End) or 0
+			if aEnd ~= bEnd then
+				return aEnd < bEnd
+			end
+			return (tonumber(a.data and a.data.Start) or 0) < (tonumber(b.data and b.data.Start) or 0)
+		end
 		local function collectCands(now, respectFastFilter)
 			local hasAny = false
-			local cands = {}
+			local prevN = _shCandCount
+			local n = 0
+			local _okSrv, _srvNow = pcall(function() return workspace:GetServerTimeNow() end)
+			local srvNow = (_okSrv and type(_srvNow) == "number") and _srvNow or nil
 			for k, v in shower do
 				if p471.cancelled or p471.cancelled2 then
 					return hasAny, nil, true
@@ -2572,45 +2604,64 @@
 						continue
 					end
 				end
-				if v.Field == u65 and (tonumber(v.End) or 0) > now then
+				local remS = _syncServerEnd(v, now, srvNow)
+				if v.Field == u65 and remS > 0 then
 					local fastWin = sNum("fastWindowSec", 1)
-					if not respectFastFilter or not t12.detected.fastshower or not ((tonumber(v.End) or 0) - now > fastWin) then
+					if not respectFastFilter or not t12.detected.fastshower or not (remS > fastWin) then
 						if isSafePoint(k) then
 							local catchR, edgeR = getRadii(v)
-							table.insert(cands, {
-								key = k,
-								pos = k,
-								data = v,
-								catchR = catchR,
-								edgeR = edgeR,
-							})
+							n += 1
+							local slot = _shCandPool[n]
+							if not slot then
+								slot = {}
+								_shCandPool[n] = slot
+							end
+							slot.key = k
+							slot.pos = k
+							slot.data = v
+							slot.catchR = catchR
+							slot.edgeR = edgeR
 						end
 					end
 				end
 			end
-			table.sort(cands, function(a, b)
-				local aEnd, bEnd = tonumber(a.data and a.data.End) or 0, tonumber(b.data and b.data.End) or 0
-				if aEnd ~= bEnd then
-					return aEnd < bEnd
-				end
-				return (tonumber(a.data and a.data.Start) or 0) < (tonumber(b.data and b.data.Start) or 0)
-			end)
-			return hasAny, cands, false
+			for i = n + 1, prevN do
+				_shCandPool[i] = nil
+			end
+			_shCandCount = n
+			if n > 1 then
+				table.sort(_shCandPool, _shSortFn)
+			end
+			return hasAny, _shCandPool, false
 		end
-		local function canStartStar(c, hrpPos, now, ws, strictWindow)
+		local function _turnAccelPenalty(curVel, fromPos, toPos)
+			if not curVel then return 0 end
+			local vx, vz = curVel.X, curVel.Z
+			local vSq = vx * vx + vz * vz
+			if vSq < 36 then return 0.04 end
+			local dx, dz = toPos.X - fromPos.X, toPos.Z - fromPos.Z
+			local dSq = dx * dx + dz * dz
+			if dSq < 1 then return 0 end
+			local cosA = (vx * dx + vz * dz) / math.sqrt(vSq * dSq)
+			if cosA < 0.25 then return 0.08 end
+			if cosA < 0.7 then return 0.04 end
+			return 0
+		end
+		-- Use honest actual WalkSpeed (movement loop uses Humanoid:Move, never opens glider)
+		local function _effectiveMoveSpeed(ws)
+			local minWs = math.max(1, sNum("minWalkSpeed", 16))
+			return math.max(minWs, ws or minWs)
+		end
+		local function canStartStar(c, hrpPos, now, ws, strictWindow, curVel)
 			if t12.detected.fastshower then
 				return (c.data.End - now) <= sNum("fastWindowSec", 1)
 			end
-			local hasG = hasPlayerGlider()
-			local gMinS = sNum("gliderMinSpeed", 52)
-			local gMaxS = math.max(gMinS, sNum("gliderMaxSpeed", 140))
-			local gSpd = hasG and math.clamp((t18 and t18._gliderSpeedEst) or sNum("gliderFallbackSpeed", 74), gMinS, gMaxS) or ws
-			local gMinD = sNum("gliderMinDist", 22)
-			local gDelay = sNum("gliderStartDelay", 0.15)
-			local gMargin = sNum("gliderSpeedMargin", 4)
-			local minWs = math.max(1, sNum("minWalkSpeed", 16))
+			local effSpd = _effectiveMoveSpeed(ws)
 			local d = math.max(0, flatDist(hrpPos, c.pos) - c.catchR)
-			local dt = (hasG and d >= gMinD and gSpd > ws + gMargin) and (gDelay + d / gSpd) or (d / math.max(minWs, ws))
+			if d <= 0 then
+				return true
+			end
+			local dt = d / effSpd + _turnAccelPenalty(curVel, hrpPos, c.pos)
 			local pingLead = getPingLead(now)
 			local arrive = now + dt + pingLead
 			if strictWindow then
@@ -2621,9 +2672,9 @@
 			end
 			return arrive <= (c.data.End + sNum("looseArriveSlack", 0.04))
 		end
-		local function planChain(cands, startPos, startTime, ws, prevStar, requireStartGate, strictWindow, maxDepth)
-			-- Optimal time-windowed route planner: accurate glider ETA, generous ring-edge transition,
-			-- skips distant outliers when skipping yields more total stars, and breaks ties by urgent Inspire/buffs.
+		local function planChain(cands, startPos, startTime, ws, prevStar, requireStartGate, strictWindow, maxDepth, curVel)
+			-- Optimal time-windowed route planner using actual WalkSpeed ETA, zero-travel overlap bonus,
+			-- ring-edge chaining, and tie-breaking by urgent Inspire/buffs.
 			local bestCount = 0
 			local bestScore = -1e9
 			local bestDist = math.huge
@@ -2636,19 +2687,12 @@
 			local effDepth = math.min(maxDepth or math.max(1, math.floor(sNum("maxDepth", 6))), limit)
 			local nodes = 0
 			local MAX_NODES = math.max(50, math.floor(sNum("maxNodes", 1600)))
-			local hasGlider = hasPlayerGlider()
-			local gMinS = sNum("gliderMinSpeed", 52)
-			local gMaxS = math.max(gMinS, sNum("gliderMaxSpeed", 140))
-			local gSpd = hasGlider and math.clamp((t18 and t18._gliderSpeedEst) or sNum("gliderFallbackSpeed", 74), gMinS, gMaxS) or ws
-			local gMinD = sNum("gliderMinDist", 22)
-			local gDelay = sNum("gliderStartDelay", 0.15)
-			local gMargin = sNum("gliderSpeedMargin", 4)
-			local minWs = math.max(1, sNum("minWalkSpeed", 16))
+			local effSpd = _effectiveMoveSpeed(ws)
 			local arriveSlack = sNum("arriveSlack", 0.02)
 			local planPing = getPingLead(startTime)
 			local depthScore = sNum("depthScore", 100)
 			local weightScore = sNum("weightScore", 10)
-			local distPenalty = sNum("distPenalty", 0.12)
+			local distPenalty = sNum("distPenalty", 0.14)
 			local inspPen = sNum("inspirePenalty", 0.045)
 			local inspEndPen = sNum("inspireEndPenalty", 0.03)
 			local buffEndPen = sNum("buffEndPenalty", 0.015)
@@ -2656,12 +2700,13 @@
 			local normalW = sNum("normalWeight", 1.25)
 			local inspUrgent = t18 and t18._smartInspireUrgentPos or nil
 			local buffUrgent = t18 and t18._smartBuffUrgentPos or nil
-			local function legTime(a, b, rad)
+			local function legTime(a, b, rad, isFirst)
 				local d = math.max(0, flatDist(a, b) - rad)
-				if hasGlider and d >= gMinD and gSpd > ws + gMargin then
-					return d, gDelay + d / gSpd + planPing
+				if d <= 0 then
+					return 0, 0
 				end
-				return d, d / math.max(minWs, ws) + planPing
+				local extra = isFirst and _turnAccelPenalty(curVel, a, b) or 0
+				return d, d / effSpd + extra + planPing
 			end
 			local function starWeight(c)
 				if c and c.data and c.data.Kind == "beesmas" then return beesmasW end
@@ -2711,9 +2756,9 @@
 						local nextArr = 0
 						local legDist = 0
 						if depth == 0 and not lastStar then
-							if not requireStartGate or canStartStar(c, curPos, curTime, ws, strictWindow) then
+							if not requireStartGate or canStartStar(c, curPos, curTime, ws, strictWindow, curVel) then
 								local dtLeg
-								legDist, dtLeg = legTime(curPos, c.pos, c.catchR)
+								legDist, dtLeg = legTime(curPos, c.pos, c.catchR, true)
 								nextArr = curTime + dtLeg
 								ok = nextArr <= (c.data.End + arriveSlack)
 							end
@@ -2721,7 +2766,7 @@
 							local leavePt = lastStar and axisEdgePoint(lastStar.pos, lastStar.edgeR, c.pos, c.edgeR) or curPos
 							local leaveTime = lastStar and math.max(curTime, lastStar.data.End) or curTime
 							local dtLeg
-							legDist, dtLeg = legTime(leavePt, c.pos, c.catchR)
+							legDist, dtLeg = legTime(leavePt, c.pos, c.catchR, false)
 							nextArr = leaveTime + dtLeg
 							if nextArr <= (c.data.End + arriveSlack) then
 								ok = true
@@ -2755,8 +2800,32 @@
 			end
 			return bestFirst, bestSecond, bestCount, bestSecondSlack
 		end
-		local function computeStandPoint(star1, star2, fieldCenter)
+		local function computeStandPoint(star1, star2, fieldCenter, cands)
 			if star2 then
+				-- Check if multiple upcoming stars overlap star1 (catch 2-3 simultaneously with zero travel)
+				local d12 = flatDist(star1.pos, star2.pos)
+				if d12 <= (star1.edgeR + star2.edgeR) then
+					local cx, cz, cnt = star2.pos.X, star2.pos.Z, 1
+					if cands then
+						local e1 = star1.data.End or 0
+						for i = 1, #cands do
+							local c = cands[i]
+							if c.key ~= star1.key and c.key ~= star2.key and math.abs((c.data.End or 0) - e1) <= 0.45 then
+								if flatDist(star1.pos, c.pos) <= (star1.edgeR + c.edgeR) then
+									cx += c.pos.X
+									cz += c.pos.Z
+									cnt += 1
+									if cnt >= 4 then break end
+								end
+							end
+						end
+					end
+					local targetP = Vector3.new(cx / cnt, star1.pos.Y, cz / cnt)
+					local ovPt = axisEdgePoint(star1.pos, star1.edgeR, targetP, (cnt == 1) and star2.edgeR or 0)
+					if isSafePoint(ovPt) then
+						return ovPt
+					end
+				end
 				local scales = (type(sCfg.edgeScales) == "table" and #sCfg.edgeScales > 0) and sCfg.edgeScales or {1.0, 0.72, 0.42}
 				for _, sc in ipairs(scales) do
 					if type(sc) == "number" then
@@ -2847,7 +2916,7 @@
 				if t18 then t18._smartStarPlan = nil end
 				return
 			end
-			t1.task2.priority = t1.priority.preciseavoid
+			if t1.task2 then t1.task2.priority = t1.priority.preciseavoid end
 			local now2 = os.clock()
 			local Position2 = HumanoidRootPart.Position
 			local n81 = 0
@@ -2892,10 +2961,14 @@
 			end
 			return true
 		end
+		if not (Humanoid and Humanoid.Parent and HumanoidRootPart and HumanoidRootPart.Parent) then
+			return
+		end
 		local now0 = os.clock()
 		local minWs0 = math.max(1, sNum("minWalkSpeed", 16))
 		local ws0 = math.max(minWs0, Humanoid.WalkSpeed or minWs0)
 		local hrp0 = HumanoidRootPart.Position
+		local vel0 = HumanoidRootPart.AssemblyLinearVelocity
 		local initDepth = math.max(1, math.floor(sNum("maxDepth", 6)))
 		local holdDepth = math.max(1, math.floor(sNum("holdNextDepth", 4)))
 		local replanInt = math.max(0.01, sNum("replanInterval", 0.06))
@@ -2905,7 +2978,7 @@
 		local stuckThresh = sNum("stuckMoveThreshold", 0.1)
 		local stuckLimit = sNum("stuckTimeout", 0.18)
 		local moveMinD = sNum("moveMinDist", 0.05)
-		local holdStopSq = sNum("holdStopDistSq", 0.20)
+		local holdStopSq = sNum("holdStopDistSq", 0.16)
 		local hasAny, allCands, cancelled = collectCands(now0, false)
 		if cancelled then
 			return true
@@ -2917,10 +2990,10 @@
 			if t18 then t18._smartStarPlan = nil end
 			return
 		end
-		local star1, star2, chainCnt, s2Slack = planChain(allCands, hrp0, now0, ws0, nil, true, true, initDepth)
+		local star1, star2, chainCnt, s2Slack = planChain(allCands, hrp0, now0, ws0, nil, true, true, initDepth, vel0)
 		if not star1 then
 			if not t12.detected.fastshower and not p472 then
-				star1, star2, chainCnt, s2Slack = planChain(allCands, hrp0, now0, ws0, nil, true, false, initDepth)
+				star1, star2, chainCnt, s2Slack = planChain(allCands, hrp0, now0, ws0, nil, true, false, initDepth, vel0)
 			end
 		end
 		if not star1 then
@@ -2928,7 +3001,7 @@
 			return
 		end
 		if not star2 then
-			local nextBest, _, _, nbSlack = planChain(allCands, star1.pos, math.max(now0, star1.data.End), ws0, star1, false, false, holdDepth)
+			local nextBest, _, _, nbSlack = planChain(allCands, star1.pos, math.max(now0, star1.data.End), ws0, star1, false, false, holdDepth, nil)
 			if nextBest then
 				star2 = nextBest
 				s2Slack = nbSlack
@@ -2941,21 +3014,23 @@
 				chain = chainCnt, count = #allCands, at = now0,
 			}
 		end
-		t1.task2.priority = t1.priority.preciseavoid
+		if t1.task2 then t1.task2.priority = t1.priority.preciseavoid end
 		local fieldCenter = getFieldCenter()
-		local standPt = computeStandPoint(star1, star2, fieldCenter)
+		local standPt = computeStandPoint(star1, star2, fieldCenter, allCands)
 		local lastReplan = now0
+		local lastSwitchCheck = now0
 		local moveStart = os.clock()
 		local lastPos = hrp0
 		local stuckAcc = 0
 		local exitTo
 		while true do
-			if p471.cancelled or p471.cancelled2 or not shower[star1.key] then
+			if p471.cancelled or p471.cancelled2 or not shower[star1.key] or not (Humanoid and Humanoid.Parent and HumanoidRootPart and HumanoidRootPart.Parent) then
 				exitTo = 1
 				break
 			end
 			local curNow = os.clock()
 			local curPos = HumanoidRootPart.Position
+			local curVel = HumanoidRootPart.AssemblyLinearVelocity
 			local pingLead = getPingLead(curNow)
 			local dCenter = flatDist(curPos, star1.pos)
 			if dCenter <= star1.catchR then
@@ -2975,10 +3050,26 @@
 					return true
 				end
 				if liveCands and #liveCands > 0 then
-					local nextBest, _, _, nbSlack = planChain(liveCands, star1.pos, math.max(curNow, star1.data.End), curWsNow, star1, false, false, holdDepth)
+					-- Switch target mid-flight if a strictly better chain just spawned
+					if not t12.detected.fastshower and (curNow - lastSwitchCheck) >= 0.15 and (star1.data.End - curNow) > 0.7 and dCenter > (star1.catchR + 4) then
+						lastSwitchCheck = curNow
+						local alt1, alt2, altCnt, altSlack = planChain(liveCands, curPos, curNow, curWsNow, nil, true, true, initDepth, curVel)
+						if alt1 and alt1.key ~= star1.key and altCnt > chainCnt then
+							star1 = alt1
+							star2 = alt2
+							chainCnt = altCnt
+							s2Slack = altSlack
+							standPt = computeStandPoint(star1, star2, fieldCenter, liveCands)
+							moveStart = curNow
+							lastPos = curPos
+							stuckAcc = 0
+							continue
+						end
+					end
+					local nextBest, _, _, nbSlack = planChain(liveCands, star1.pos, math.max(curNow, star1.data.End), curWsNow, star1, false, false, holdDepth, nil)
 					star2 = nextBest
 					s2Slack = nbSlack
-					standPt = computeStandPoint(star1, star2, fieldCenter)
+					standPt = computeStandPoint(star1, star2, fieldCenter, liveCands)
 					if t18 then
 						t18._smartStarPlan = {
 							curPos = star1.pos, nextPos = star2 and star2.pos or nil,
@@ -2989,14 +3080,30 @@
 				end
 			end
 			local rem = star1.data.End - curNow
-			local moveTarget = (rem <= (finalPullRem + pingLead) and dCenter > (star1.catchR - 0.8)) and star1.pos or standPt
+			local moveTarget = (rem <= (finalPullRem + pingLead) and dCenter > (star1.catchR - 0.55)) and star1.pos or standPt
+			-- Short velocity-predicted position for crisp braking with zero overshoot
+			local predX = curPos.X + curVel.X * 0.055
+			local predZ = curPos.Z + curVel.Z * 0.055
 			local dx = moveTarget.X - curPos.X
 			local dz = moveTarget.Z - curPos.Z
 			local dm = math.sqrt(dx * dx + dz * dz)
 			if dm > moveMinD then
-				Humanoid:Move(Vector3.new(dx / dm, 0, dz / dm), false)
+				local hSpd = math.sqrt(curVel.X * curVel.X + curVel.Z * curVel.Z)
+				local pdx, pdz = moveTarget.X - predX, moveTarget.Z - predZ
+				local pdm = math.sqrt(pdx * pdx + pdz * pdz)
+				local brakeDist = (hSpd * hSpd) / 130
+				if dCenter <= (star1.catchR + 2.0) and hSpd > 12 and (dm <= brakeDist or pdm <= 0.65) then
+					Humanoid:Move(Vector3.zero, false)
+					if _G._AtlasBrakeHorizontal then _G._AtlasBrakeHorizontal(0.05) end
+				else
+					Humanoid:Move(Vector3.new(dx / dm, 0, dz / dm), false)
+				end
 			end
 			local dt = RunService.PreRender:Wait()
+			if not (HumanoidRootPart and HumanoidRootPart.Parent) then
+				exitTo = 1
+				break
+			end
 			if (curNow - moveStart > stuckStart) and ((HumanoidRootPart.Position - lastPos).magnitude < stuckThresh) then
 				stuckAcc += dt
 				if stuckAcc > stuckLimit then
@@ -3010,7 +3117,7 @@
 		if exitTo ~= 2 then
 			return true
 		end
-		if _G._AtlasBrakeHorizontal then
+		if _G._AtlasBrakeHorizontal and HumanoidRootPart and HumanoidRootPart.Parent then
 			local _bp = HumanoidRootPart.Position
 			local _bdx, _bdz = standPt.X - _bp.X, standPt.Z - _bp.Z
 			if (_bdx * _bdx + _bdz * _bdz) <= 6.25 then
@@ -3018,7 +3125,7 @@
 			end
 		end
 		lastReplan = 0
-		while not p471.cancelled and not p471.cancelled2 and shower[star1.key] do
+		while not p471.cancelled and not p471.cancelled2 and shower[star1.key] and Humanoid and Humanoid.Parent and HumanoidRootPart and HumanoidRootPart.Parent do
 			local curNow = os.clock()
 			local curPos = HumanoidRootPart.Position
 			local pingLead = getPingLead(curNow)
@@ -3030,10 +3137,10 @@
 				end
 				if liveCands and #liveCands > 0 then
 					local curWs = math.max(minWs0, Humanoid.WalkSpeed or minWs0)
-					local nextBest, _, _, nbSlack = planChain(liveCands, star1.pos, math.max(curNow, star1.data.End), curWs, star1, false, false, holdDepth)
+					local nextBest, _, _, nbSlack = planChain(liveCands, star1.pos, math.max(curNow, star1.data.End), curWs, star1, false, false, holdDepth, nil)
 					star2 = nextBest
 					s2Slack = nbSlack
-					standPt = computeStandPoint(star1, star2, fieldCenter)
+					standPt = computeStandPoint(star1, star2, fieldCenter, liveCands)
 					if t18 then
 						t18._smartStarPlan = {
 							curPos = star1.pos, nextPos = star2 and star2.pos or nil,
@@ -3046,7 +3153,8 @@
 			local remH = star1.data.End - curNow
 			local dCenterH = flatDist(curPos, star1.pos)
 			local holdTarget = standPt
-			if remH <= (finalPullRem + pingLead) and dCenterH > math.min(star1.edgeR * 0.78, star1.catchR - 0.9) then
+			-- Only pull inward toward center if close to drifting outside catch radius
+			if remH <= (finalPullRem + pingLead) and dCenterH > (star1.catchR - 0.55) then
 				holdTarget = star1.pos
 			end
 			local dx = holdTarget.X - curPos.X
@@ -3056,8 +3164,13 @@
 				local dm = math.sqrt(dSq)
 				local curV = HumanoidRootPart.AssemblyLinearVelocity
 				local hSpd = math.sqrt(curV.X * curV.X + curV.Z * curV.Z)
-				if hSpd > 10 and dm <= hSpd * 0.085 then
-					-- Brake cleanly instead of overshooting back and forth across standPt
+				local predX = curPos.X + curV.X * 0.055
+				local predZ = curPos.Z + curV.Z * 0.055
+				local pdx, pdz = holdTarget.X - predX, holdTarget.Z - predZ
+				local pdSq = pdx * pdx + pdz * pdz
+				local brakeDist = (hSpd * hSpd) / 130
+				if hSpd > 10 and (dm <= math.max(brakeDist, hSpd * 0.085) or pdSq <= 0.36) then
+					-- Velocity-predicted kinematic braking instead of overshooting across standPt
 					Humanoid:Move(Vector3.zero, false)
 					if _G._AtlasBrakeHorizontal then _G._AtlasBrakeHorizontal(0.05) end
 				else
@@ -3855,7 +3968,10 @@
 			end
 		end, true, "petals", {"loot"})
 		t1:Add("inspireext", function(ctx)
-			if not (t12.autofarm and t12.autofarm.smartInspire and t12.autofarm.enabled and u27) then
+			local afI = t12 and t12.autofarm
+			local asI = t12 and t12.assist
+			local _baI = asI and asI.enabled and asI.smartInspire and ((not (afI and afI.enabled)) or (_G._AtlasStopped == true) or (not u27))
+			if not ((afI and afI.smartInspire and afI.enabled and u27) or _baI) then
 				t1.tasks.inspireext = nil
 				return
 			end
@@ -3902,8 +4018,10 @@
 		end, true, "inspireext", {"loot"})
 		t1:Add("boostext", function(ctx)
 			local afB = t12 and t12.autofarm
-			local anyB = afB and (afB.boostExtRed or afB.boostExtBlue or afB.boostExtWhite or afB.boostExtFocus or afB.boostExtHaste or afB.boostExtRage or afB.boostExtPrecision or afB.boostExtMelody or afB.boostExtBabyLove or afB.boostExtBearMorph)
-			if not (afB and afB.smartBoostExt ~= false and afB.enabled and u27 and anyB) then
+			local asB = t12 and t12.assist
+			local _baB = asB and asB.enabled and asB.smartBoostExt and ((not (afB and afB.enabled)) or (_G._AtlasStopped == true) or (not u27))
+			local anyB = (_baB and asB.boostExtAll == true) or (afB and (afB.boostExtRed or afB.boostExtBlue or afB.boostExtWhite or afB.boostExtFocus or afB.boostExtHaste or afB.boostExtRage or afB.boostExtPrecision or afB.boostExtMelody or afB.boostExtBabyLove or afB.boostExtBearMorph))
+			if not (((afB and afB.smartBoostExt ~= false and afB.enabled and u27) or _baB) and anyB) then
 				t1.tasks.boostext = nil
 				return
 			end
@@ -4496,7 +4614,10 @@
 			pcall(_G.AtlasApplyLobsPriority, t12.autofarm.lobsAbsolute and "absolute" or (t12.autofarm.lobsMode or t12.autofarm.lobsPriority or 2), t12.autofarm.lobsPrioOffset or 0)
 		end
 		t1:Add("dupedtokens", function(p477)
-			if not t12.autofarm.dupedtokens then
+			local _asD = t12 and t12.assist
+			local _afD = t12 and t12.autofarm
+			local _baD = _asD and _asD.enabled and _asD.dupedtokens and ((not (_afD and _afD.enabled)) or (_G._AtlasStopped == true) or (not u27))
+			if not (_afD and _afD.dupedtokens) and not _baD then
 				if not t12.autoquest.enabled or not t30.tasks.dupedtokens then
 					return
 				end
@@ -4589,7 +4710,10 @@
 		end, true, "dupedtokens", {"loot"})
 		t1:Add("coconuts", function(p478)
 			local v3437 = t12.convert.coconut and LocalPlayer.CoreStats.Pollen.Value / LocalPlayer.CoreStats.Capacity.Value * 100 >= t12.convert.coconutat
-			if not (v3437 or t12.autofarm.coconuts or (t12.autoquest and t12.autoquest.enabled and t30 and t30.tasks and t30.tasks.coconuts)) then
+			local _asC = t12 and t12.assist
+			local _afC = t12 and t12.autofarm
+			local _baC = _asC and _asC.enabled and _asC.coconuts and ((not (_afC and _afC.enabled)) or (_G._AtlasStopped == true) or (not u27))
+			if not (v3437 or (_afC and _afC.coconuts) or _baC or (t12.autoquest and t12.autoquest.enabled and t30 and t30.tasks and t30.tasks.coconuts)) then
 				return
 			end
 			local coconut = t18.coconut

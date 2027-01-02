@@ -1937,7 +1937,9 @@ do
 	local _uiAlive = true
 	task.spawn(function()
 		while _uiAlive and _AtlasCore.Active do
-			pcall(_renderQueue)
+			if (not ScreenGui or ScreenGui.Enabled) and (not _folder or _folder.Open) then
+				pcall(_renderQueue)
+			end
 			task.wait(1.0)
 		end
 	end)

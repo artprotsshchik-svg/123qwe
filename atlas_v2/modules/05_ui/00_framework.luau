@@ -2673,7 +2673,7 @@ do
 					Size = p588 and UDim2.fromOffset(vector25.X, vector25.Y) or UDim2.fromOffset(vector25.X, 25)
 				}):Play()
 			end, false)
-			clone2.Destroying:Connect(function()
+			clone2.Destroying:Once(function()
 				for i = #t8.uicolor, 1, - 1 do
 					local rec = t8.uicolor[i]
 					if not rec[1] or not rec[1].Parent or rec[1]:IsDescendantOf(clone2) then
@@ -2827,8 +2827,9 @@ do
 				return
 			end
 			local Text = tb.Text
+			local qLow = string.lower(Text)
 			for _, v in ipairs(p595) do
-				if Text == "" or string.find(string.lower(v[1]), string.lower(Text), 1, true) then
+				if qLow == "" or string.find(string.lower(v[1]), qLow, 1, true) then
 					for i_, v2 in ipairs(v) do
 						if i_ ~= 1 and v2 then
 							v2.Visible = true
@@ -2863,12 +2864,18 @@ do
 				end
 			end
 		end)
+		p596.Destroying:Once(function()
+			if conn then conn:Disconnect() conn = nil end
+		end)
 	end
 	local function v4118(p597, p598)
 		local tb = p598 and p598:FindFirstChild("TextBox")
 		if not tb then return end
 		local preOpen = nil
 		local conn
+		p598.Destroying:Once(function()
+			if conn then conn:Disconnect() conn = nil end
+		end)
 		conn = tb:GetPropertyChangedSignal("Text"):Connect(function()
 			if not p598.Parent or not tb.Parent then
 				if conn then conn:Disconnect() conn = nil end
@@ -3014,7 +3021,7 @@ do
 				end
 			end
 		end
-		clone.Destroying:Connect(_pruneModalTheme)
+		clone.Destroying:Once(_pruneModalTheme)
 		closeBtn.MouseButton1Click:Connect(function()
 			clone:Destroy()
 			u42 = nil

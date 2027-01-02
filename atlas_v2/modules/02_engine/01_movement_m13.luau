@@ -1426,7 +1426,7 @@
 
 					local function _stopped(hum, ctx)
 						if not _AtlasCore.Active then return true end
-						if _G._AtlasStopped or (t18 and t18._stopped) then return true end
+						if (_G._AtlasStopped or (t18 and t18._stopped)) and not (ctx and ctx.allowWhileStopped) then return true end
 						if not (hum and hum.Parent) then return true end
 						local c = _getActiveCtx(ctx)
 						return hum.Health == 0 or c.cancelled == true

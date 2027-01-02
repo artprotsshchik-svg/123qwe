@@ -577,6 +577,9 @@ do
 					break
 				end
 				if t12 and t12.misc and t12.misc.spawnAlerts ~= false then
+					if t12.misc.alertPuffshroom ~= false and t10 and not t10:Get("puffshrooms") and t3 and t3.puffshrooms then
+						pcall(t3.puffshrooms)
+					end
 					if t12.rbc and t12.rbc.goldcogAlert then
 						pcall(_gcScanLive)
 					end

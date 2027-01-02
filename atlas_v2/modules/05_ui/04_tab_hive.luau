@@ -5275,12 +5275,29 @@
 							end
 							local closed = entry.Closed == true
 							local onCd = not activatable
-							local _rcN = 0
-							for _ in _runeCdCache do _rcN += 1 if _rcN > 128 then break end end
-							if _rcN > 128 then table.clear(_runeCdCache) end
-							local _riN = 0
-							for _ in _runeIdCache do _riN += 1 if _riN > 128 then break end end
-							if _riN > 128 then table.clear(_runeIdCache) end
+							if _runeCdCache._lastPrune == nil or (nowClk - _runeCdCache._lastPrune) >= 60 then
+								_runeCdCache._lastPrune = nowClk
+								local _rcN = 0
+								for _rk, _rv in _runeCdCache do
+									if _rk ~= "_lastPrune" then
+										if type(_rv) ~= "table" or (nowClk - (_rv.ts or 0)) > 600 then
+											_runeCdCache[_rk] = nil
+										else
+											_rcN += 1
+										end
+									end
+								end
+								if _rcN > 128 then table.clear(_runeCdCache) end
+								local _riN = 0
+								for _rk, _rv in _runeIdCache do
+									if type(_rv) ~= "table" or (nowClk - (_rv.ts or 0)) > 600 then
+										_runeIdCache[_rk] = nil
+									else
+										_riN += 1
+									end
+								end
+								if _riN > 128 then table.clear(_runeIdCache) end
+							end
 							if pk then
 								_runeCdCache[pk] = {onCd = onCd, closed = closed, activatable = activatable, expiresClock = expiresClock, runeKind = runeKind, ts = nowClk}
 								_runeIdCache[pk] = {field = loc, pos = pos, onCd = onCd, closed = closed, activatable = activatable, expiresClock = expiresClock, runeKind = runeKind, ts = nowClk}
@@ -5995,6 +6012,10 @@
 					if conn and conn.Disconnect then pcall(conn.Disconnect, conn) end
 				end
 				table.clear(_runeConns)
+				for _, conn in ipairs(_runeDragConns) do
+					if conn and conn.Disconnect then pcall(conn.Disconnect, conn) end
+				end
+				table.clear(_runeDragConns)
 				_G._AtlasOnRuneAlert = nil
 				_G._AtlasOnRuneEventCall = nil
 				_G._AtlasHideRuneBanner = nil

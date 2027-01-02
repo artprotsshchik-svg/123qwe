@@ -167,6 +167,13 @@ Are you sure you want to enable it?]]
 	if misc2.alertVicious == nil then misc2.alertVicious = true end
 	if misc2.alertWindy == nil then misc2.alertWindy = true end
 	if misc2.alertPuffshroom == nil then misc2.alertPuffshroom = true end
+	if misc2.alertPuffRarities == nil then misc2.alertPuffRarities = false end
+	if tonumber(misc2.alertPuffMinLvl) == nil then misc2.alertPuffMinLvl = 1 end
+	if misc2.alertBalloonBlessing == nil then misc2.alertBalloonBlessing = false end
+	if tonumber(misc2.alertBalloonBlessingMin) == nil then misc2.alertBalloonBlessingMin = 10 end
+	if misc2.alertBalloonBlessingMode == nil then misc2.alertBalloonBlessingMode = "Alert + Auto Refresh" end
+	if misc2.alertBalloonBlessingWaitHive == nil then misc2.alertBalloonBlessingWaitHive = false end
+	if tonumber(misc2.alertBalloonBlessingDelay) == nil then misc2.alertBalloonBlessingDelay = 1.2 end
 	if t12.rbc and t12.rbc.goldcogAlert == nil then t12.rbc.goldcogAlert = false end
 	local function _refreshSpawnAlertHooks()
 		if t3 and t3.sprouts then pcall(t3.sprouts) end
@@ -174,18 +181,230 @@ Are you sure you want to enable it?]]
 		if _G._AtlasRefreshAlertUI then pcall(_G._AtlasRefreshAlertUI, false) end
 	end
 	debug_.spawnAlerts = v3818("Enable Alerts", spawnAlertsFolder, _refreshSpawnAlertHooks, misc2, "spawnAlerts", {
-		Tooltip = "Unified floating alert card (Golden Cog style) with field name & icon\nfor Sprout, Vicious Bee, Windy Bee, Puffshroom, and Golden Cogmower."
+		Tooltip = "Unified floating alert card (Golden Cog style) with field name & icon\nfor Sprout, Vicious Bee, Windy Bee, Puffshroom, Golden Cogmower, and Balloon Blessing."
 	})
 	debug_.alertSprout = v3818("Alert: Sprout", spawnAlertsFolder, _refreshSpawnAlertHooks, misc2, "alertSprout")
 	debug_.alertVicious = v3818("Alert: Vicious Bee", spawnAlertsFolder, nil, misc2, "alertVicious")
 	debug_.alertWindy = v3818("Alert: Windy Bee", spawnAlertsFolder, nil, misc2, "alertWindy")
 	debug_.alertPuffshroom = v3818("Alert: Puffshroom", spawnAlertsFolder, _refreshSpawnAlertHooks, misc2, "alertPuffshroom")
+	debug_.alertPuffRarities = v3820("Alert: Puffshroom Rarities", spawnAlertsFolder, {
+		"Common",
+		"Rare",
+		"Epic",
+		"Legendary",
+		"Mythic",
+	}, nil, function()
+		if _G._AtlasRescanPuffAlerts then pcall(_G._AtlasRescanPuffAlerts) end
+		if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) end
+	end, misc2, "alertPuffRarities", {
+		Multiple = true,
+		Tooltip = "Filter Puffshroom spawn alerts by rarity.\nLeave empty to alert on ALL rarities.\nIf only 1 Puffshroom exists, it is always shown."
+	})
+	debug_.alertPuffMinLvl = v3821("Alert: Puff Min Level", spawnAlertsFolder, function()
+		if _G._AtlasRescanPuffAlerts then pcall(_G._AtlasRescanPuffAlerts) end
+	end, 1, 30, misc2, "alertPuffMinLvl", {Left = true})
 	debug_.goldcogAlert = v3818("Alert: Golden Cogmower", spawnAlertsFolder, function(on)
 		if _G._AtlasRefreshAlertUI then pcall(_G._AtlasRefreshAlertUI, true) end
 		if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) end
 	end, t12.rbc, "goldcogAlert", {
 		Tooltip = "Shows live Golden Cogmower spawns in the unified Alerts window."
 	})
+	local _bbAlertBusy = false
+	local _bbAlertLastRunAt = 0
+	local _bbAlertLastNotifyAt = 0
+	debug_.alertBalloonBlessing = v3818("Alert: Balloon Blessing (Auto Refresh)", spawnAlertsFolder, function(on)
+		if on then
+			_bbAlertLastNotifyAt = 0
+		end
+		if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) end
+	end, misc2, "alertBalloonBlessing", {
+		Tooltip = "Reminds when Balloon Blessing is low (<= N min).\nEven when the script is OFF (or Stop Everything is ON),\nit walks to your Hive to convert your Hive Balloon to refresh the blessing,\nthen returns to your exact previous spot. It will NOT turn the script back on."
+	})
+	debug_.alertBalloonBlessingMin = v3821("Balloon Alert At (min)", spawnAlertsFolder, function()
+		_bbAlertLastNotifyAt = 0
+	end, 1, 55, misc2, "alertBalloonBlessingMin", {
+		Left = true
+	})
+	debug_.alertBalloonBlessingMode = v3820("Balloon Alert Mode", spawnAlertsFolder, {
+		"Alert + Auto Refresh",
+		"Alert Only"
+	}, nil, nil, misc2, "alertBalloonBlessingMode")
+	debug_.alertBalloonBlessingWaitHive = v3818("Balloon Wait If Missing", spawnAlertsFolder, nil, misc2, "alertBalloonBlessingWaitHive", {
+		Tooltip = "When refreshing while OFF and no Hive Balloon is active yet,\nwaits quietly for up to 20s for a Hive Balloon before returning."
+	})
+	debug_.alertBalloonBlessingDelay = v3821("Balloon Post-Convert Wait (s)", spawnAlertsFolder, nil, 0.2, 5.0, misc2, "alertBalloonBlessingDelay", {Left = true, Res = 0.2})
+	v3814("Info: Works even when OFF — converts Hive Balloon to refresh Balloon Blessing, returns to your exact point, and keeps the script OFF.", spawnAlertsFolder, true)
+	t9:Add("balloonBlessingAlert", function()
+		local function _readBbHiveState(hiveObj)
+			local phase = ""
+			pcall(function()
+				if hiveObj and hiveObj:FindFirstChild("Phase") then
+					phase = tostring(hiveObj.Phase.Value or "")
+				end
+			end)
+			local apiText = ""
+			pcall(function()
+				if hiveObj and hiveObj:FindFirstChild("Platform") and t11 and t11.HivesText then
+					local txt = u60(t11.HivesText, LocalPlayer, hiveObj.Platform.Value)
+					if type(txt) == "string" then apiText = txt end
+				end
+			end)
+			local guiText = ""
+			pcall(function()
+				local pg = LocalPlayer and LocalPlayer:FindFirstChild("PlayerGui")
+				local sg = pg and pg:FindFirstChild("ScreenGui")
+				local ab = sg and sg:FindFirstChild("ActivateButton")
+				if ab and ab.Visible ~= false then
+					local tb = ab:FindFirstChild("TextBox") or ab:FindFirstChildWhichIsA("TextLabel") or (ab:IsA("TextButton") and ab or nil)
+					if tb and type(tb.Text) == "string" then guiText = tb.Text end
+				end
+			end)
+			local isStopText = (string.find(apiText, "Stop Making Honey", 1, true) ~= nil)
+				or (string.find(guiText, "Stop Making Honey", 1, true) ~= nil)
+			local isMakeText = (not isStopText) and (
+				(string.find(apiText, "Make Honey", 1, true) ~= nil)
+				or (string.find(guiText, "Make Honey", 1, true) ~= nil)
+			)
+			local isMaking = (phase ~= "" and phase ~= "Idle") or isStopText
+			local canPress = (not isMaking) and (isMakeText or (apiText == "" and guiText == "" and phase == "Idle"))
+			return isMaking, canPress
+		end
+		while true do
+			if not (_AtlasCore and _AtlasCore.Active and ScreenGui and ScreenGui.Parent) then
+				break
+			end
+			local m = t12 and t12.misc
+			if m and m.alertBalloonBlessing == true and not _bbAlertBusy then
+				local leftSec = _G._AtlasGetBalloonBlessingLeft and _G._AtlasGetBalloonBlessingLeft() or nil
+				local thrMin = math.clamp(tonumber(m.alertBalloonBlessingMin) or 10, 1, 55)
+				if leftSec ~= nil and leftSec > 0 and leftSec <= (thrMin * 60) then
+					local hasHiveBalloon = (u60(ClientStatCache.Get, nil, "HiveBalloon") ~= nil)
+					local nowC = os.clock()
+					local timeStr = string.format("%dm %02ds", math.floor(leftSec / 60), math.floor(leftSec % 60))
+					if m.spawnAlerts ~= false and (nowC - _bbAlertLastNotifyAt) >= 25 then
+						_bbAlertLastNotifyAt = nowC
+						if _G._AtlasPushUnifiedAlert then
+							pcall(_G._AtlasPushUnifiedAlert, "balloon", "Balloon Blessing: " .. timeStr, hasHiveBalloon and "Converting Hive Balloon..." or "No Hive Balloon!", Color3.fromRGB(118, 206, 255), 35)
+						elseif u43 then
+							pcall(u43, "Balloon Blessing", timeStr .. (hasHiveBalloon and " — refreshing at hive" or " — no Hive Balloon"))
+						end
+					end
+					local lastConv = (t18 and t18._lastBalloonConvertAt) or 0
+					local _bbMode = m.alertBalloonBlessingMode or "Alert + Auto Refresh"
+					local _wantAutoRefresh = (_bbMode ~= "Alert Only")
+					if _wantAutoRefresh and (hasHiveBalloon or m.alertBalloonBlessingWaitHive == true) and (nowC - _bbAlertLastRunAt) >= 90 and (nowC - lastConv) >= 90 then
+						local mainRunning = (u27 == true) and (not _G._AtlasStopped) and (t12.autofarm and t12.autofarm.enabled == true)
+						if mainRunning then
+							-- Main script is running: let standard convert task handle it
+							if t18 then t18._puffForceBalloonConvert = nowC + 25 end
+							_bbAlertLastRunAt = nowC
+						else
+							-- Script is OFF: convert Hive Balloon and return to exact saved point without enabling the script
+							local ch = LocalPlayer and LocalPlayer.Character
+							local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+							local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+							local hcVal = LocalPlayer and LocalPlayer:FindFirstChild("Honeycomb")
+							local hiveNow = (hcVal and hcVal.Value) or Value2
+							local spawnPosObj = LocalPlayer and LocalPlayer:FindFirstChild("SpawnPos")
+							if hrp and hum and hum.Health > 0 and hiveNow and spawnPosObj and spawnPosObj.Value then
+								_bbAlertBusy = true
+								_bbAlertLastRunAt = nowC
+								local savedPos = hrp.Position
+								local hivePos = spawnPosObj.Value.Position
+								local bbCtx = { cancelled = false, allowWhileStopped = true }
+								local okRun, errRun = pcall(function()
+									local startAt = os.clock()
+									local nextPressAt = 0
+									local waitMissingUntil = (not u60(ClientStatCache.Get, nil, "HiveBalloon") and (t12.misc and t12.misc.alertBalloonBlessingWaitHive == true)) and (startAt + 20) or nil
+									while _AtlasCore.Active and ScreenGui and ScreenGui.Parent and (t12.misc and t12.misc.alertBalloonBlessing == true) do
+										if u27 == true and (not _G._AtlasStopped) and (t12.autofarm and t12.autofarm.enabled == true) then
+											-- User manually started the script; hand off cleanly
+											if t18 then t18._puffForceBalloonConvert = os.clock() + 20 end
+											break
+										end
+										if (os.clock() - startAt) > 150 then break end
+										if not u60(ClientStatCache.Get, nil, "HiveBalloon") then
+											if waitMissingUntil and os.clock() < waitMissingUntil then
+												task.wait(0.5)
+												continue
+											end
+											break
+										end
+										waitMissingUntil = nil
+										ch = LocalPlayer.Character
+										hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+										hum = ch and ch:FindFirstChildOfClass("Humanoid")
+										if not (hrp and hum and hum.Health > 0) then
+											task.wait(0.5)
+											continue
+										end
+										if (hrp.Position - hivePos).Magnitude > 9 then
+											if v133 then
+												pcall(v133, bbCtx, hivePos, "Hive", nil, nil, true)
+											else
+												pcall(hum.MoveTo, hum, hivePos)
+											end
+										else
+											local isMaking, canPress = _readBbHiveState(hiveNow)
+											if not isMaking and os.clock() >= nextPressAt then
+												if not canPress and (hrp.Position - hivePos).Magnitude > 4.5 then
+													pcall(hum.MoveTo, hum, hivePos)
+												elseif hiveNow:FindFirstChild("Platform") and t11 and t11.Hives then
+													pcall(u60, t11.Hives, LocalPlayer, hiveNow.Platform.Value)
+													nextPressAt = os.clock() + 3.0
+												end
+											end
+										end
+										task.wait(0.45)
+									end
+									-- Give the game a moment to apply the refreshed blessing
+									if not u60(ClientStatCache.Get, nil, "HiveBalloon") then
+										if t18 then t18._lastBalloonConvertAt = os.clock() end
+										task.wait(math.clamp(tonumber(t12.misc and t12.misc.alertBalloonBlessingDelay) or 1.2, 0.2, 5.0))
+										if _G._AtlasPushUnifiedAlert and (t12.misc and t12.misc.spawnAlerts ~= false) then
+											pcall(_G._AtlasPushUnifiedAlert, "balloon", "Balloon Blessing refreshed", "Returning to saved point", Color3.fromRGB(92, 224, 134), 20)
+										end
+									end
+									-- Return to exact saved spot (ONLY if user didn't re-enable the main script)
+									if _AtlasCore.Active and ScreenGui and ScreenGui.Parent and not (u27 == true and (not _G._AtlasStopped) and (t12.autofarm and t12.autofarm.enabled == true)) then
+										local retDeadline = os.clock() + 45
+										while _AtlasCore.Active and os.clock() < retDeadline do
+											ch = LocalPlayer.Character
+											hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+											hum = ch and ch:FindFirstChildOfClass("Humanoid")
+											if not (hrp and hum and hum.Health > 0) then break end
+											if (hrp.Position - savedPos).Magnitude <= 5 then break end
+											if u27 == true and (not _G._AtlasStopped) and (t12.autofarm and t12.autofarm.enabled == true) then break end
+											if v133 then
+												pcall(v133, bbCtx, savedPos, "Saved Point", nil, nil, true)
+											else
+												pcall(hum.MoveTo, hum, savedPos)
+												task.wait(0.25)
+											end
+											if (hrp.Position - savedPos).Magnitude <= 5 then break end
+											task.wait(0.15)
+										end
+										pcall(function()
+											local h = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+											local r = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+											if h then h:Move(Vector3.zero, false) end
+											if h and r then h:MoveTo(r.Position) end
+										end)
+									end
+								end)
+								bbCtx.cancelled = true
+								_bbAlertBusy = false
+								if not okRun and t6 and t6.error then
+									t6.error("BalloonAlert:", tostring(errRun))
+								end
+							end
+						end
+					end
+				end
+			end
+			task.wait(1.0)
+		end
+	end)
 	local eventFxFolder = v3816("Event FX Visuals", Debug, v4954)
 	debug_.hidemeteors = v3818("Hide Meteors FX", eventFxFolder, nil, antilag, "hidemeteors", {
 		Tooltip = "Hides Mythic Meteor Shower falling visuals only.\nInternal meteor tracking & farming still work."
@@ -265,6 +484,21 @@ Are you sure you want to enable it?]]
 		["Pepper Patch"] = true,
 		["Pine Tree"] = true,
 	}
+	local function _isMoonDecoration(inst)
+		local cur = inst
+		local depth = 0
+		while cur and cur ~= workspace and depth < 8 do
+			local ln = string.lower(tostring(cur.Name or ""))
+			if string.find(ln, "moon", 1, true)
+				or string.find(ln, "lunar", 1, true)
+				or string.find(ln, "crescent", 1, true) then
+				return true
+			end
+			cur = cur.Parent
+			depth += 1
+		end
+		return false
+	end
 	debug_.textures = v3818("Destroy Textures", antiLag, function(p806)
 		if p806 then
 			local Collectibles = workspace:FindFirstChild("Collectibles")
@@ -359,7 +593,7 @@ Are you sure you want to enable it?]]
 							end
 						end
 					end
-					if not _isHive and not _isFlowerTop then
+					if not _isHive and not _isFlowerTop and not _isMoonDecoration(descendant) then
 						if ClassName == "BasePart" or ClassName == "Part" or ClassName == "MeshPart" or ClassName == "WedgePart" or ClassName == "TrussPart" or ClassName == "UnionOperation" or ClassName == "SpawnLocation" then
 							if descendant.CollisionGroup == "BoostBallBarrier" then
 								descendant:Destroy()
@@ -386,7 +620,7 @@ Are you sure you want to enable it?]]
 		antilag.textures = p806
 		if _G.AtlasSavePreset then _G.AtlasSavePreset() else writefile("atlas1/" .. u62 .. ".json", HttpService:JSONEncode(t12)) end
 	end, antilag, "textures", {
-		Tooltip = "Strips map materials, decals, textures & emitters.\nSafely hides ONLY non-collidable (CanCollide=false) pass-through visuals.\nKeeps Hives, Flower Toppers, Toys, NPCs, Gates, Collectibles & interactive parts intact."
+		Tooltip = "Strips map materials, decals, textures & emitters.\nSafely hides ONLY non-collidable (CanCollide=false) pass-through visuals.\nKeeps Hives, Flower Toppers, Moon decorations, Toys, NPCs, Gates, Collectibles & interactive parts intact."
 	})
 	debug_.destroyhives = v3818("Destroy Hives & Stickers", antiLag, function(p806h)
 		if p806h then
@@ -445,14 +679,14 @@ Are you sure you want to enable it?]]
 				local Misc = Decorations:FindFirstChild("Misc")
 				if Misc then
 					for _, child in ipairs(Misc:GetChildren()) do
-						if _isFlowerTopperName(child.Name) then
+						if _isFlowerTopperName(child.Name) and not _isMoonDecoration(child) then
 							child:Destroy()
 						end
 					end
 				end
 				for _, child in ipairs(Decorations:GetChildren()) do
 					local nm = child.Name
-					if _fieldTopperNames[nm] or string.find(nm, "Dandelion", 1, true) or string.find(nm, "Clover", 1, true) or string.find(nm, "Rose", 1, true) then
+					if not _isMoonDecoration(child) and (_fieldTopperNames[nm] or string.find(nm, "Dandelion", 1, true) or string.find(nm, "Clover", 1, true) or string.find(nm, "Rose", 1, true)) then
 						child:Destroy()
 					end
 				end
@@ -462,7 +696,7 @@ Are you sure you want to enable it?]]
 				for _, ch in ipairs(Flowers:GetChildren()) do
 					for _, sub in ipairs(ch:GetChildren()) do
 						local sn = sub.Name
-						if sn ~= "LeafBurst" and sn ~= "Sparkles" and sn ~= "FireParticles" then
+						if sn ~= "LeafBurst" and sn ~= "Sparkles" and sn ~= "FireParticles" and not _isMoonDecoration(sub) then
 							local scn = sub.ClassName
 							if scn == "Model" or scn == "SpecialMesh" or scn == "BillboardGui" or scn == "SurfaceGui" then
 								sub:Destroy()
@@ -502,11 +736,11 @@ Are you sure you want to enable it?]]
 			if Decorations then
 				for _, _dn in ipairs({"35ZoneCave", "BubbleWandChimney", "TreatBooth", "SpiderCave", "Petal Shop", "JumpGames", "PEggMaze"}) do
 					local obj = Decorations:FindFirstChild(_dn)
-					if obj then obj:Destroy() end
+					if obj and not _isMoonDecoration(obj) then obj:Destroy() end
 				end
 				for _, child in ipairs(Decorations:GetChildren()) do
 					local Name = child.Name
-					if Name == "ShopWord" or string.find(Name, "Sign", 1, true) or string.find(Name, "Glider", 1, true) then
+					if not _isMoonDecoration(child) and (Name == "ShopWord" or string.find(Name, "Sign", 1, true) or string.find(Name, "Glider", 1, true)) then
 						child:Destroy()
 					end
 				end
@@ -522,7 +756,7 @@ Are you sure you want to enable it?]]
 			end
 		end
 	end, antilag, "decorations", {
-		Tooltip = "Destroys map props, signs, NPCs, walls, and fences.\nHives/Stickers and Flower Toppers are separated above."
+		Tooltip = "Destroys map props, signs, NPCs, walls, and fences.\nHives/Stickers, Flower Toppers, and Moon decorations are preserved."
 	})
 	local Frame3
 	debug_.rendering = v3818("Disable 3D Rendering", antiLag, function(p808)
@@ -732,9 +966,37 @@ Are you sure you want to enable it?]]
 	_G.AtlasItemNameByIconId = rareNames
 	if assist.sprinkler == nil then assist.sprinkler = false end
 	if assist.autodig == nil then assist.autodig = false end
+	if assist.smartToolAim == nil then assist.smartToolAim = false end
 	if assist.showersOverride == nil then assist.showersOverride = true end
 	if assist.showersIdleSec == nil then assist.showersIdleSec = 0.25 end
+	if assist.smartInspire == nil then assist.smartInspire = false end
+	if assist.smartBoostExt == nil then assist.smartBoostExt = false end
+	if assist.boostExtAll == nil then assist.boostExtAll = false end
+	if assist.tokenlink == nil then assist.tokenlink = false end
+	if assist.prioritytokens == nil then assist.prioritytokens = false end
+	if assist.dupedtokens == nil then assist.dupedtokens = false end
+	if assist.coconuts == nil then assist.coconuts = false end
+	if assist.tokens == nil then assist.tokens = false end
+	if assist.tokensOverride == nil then assist.tokensOverride = false end
+	if assist.toggleKeybind == nil then assist.toggleKeybind = "F6" end
+	if assist.toggleKeybindSound == nil then assist.toggleKeybindSound = true end
 	local boostAssist = v3816("Boost Assist", Debug)
+	local _playBaToggleSound = function(isOn)
+		if assist.toggleKeybindSound == false then return end
+		pcall(function()
+			local ss = game:GetService("SoundService")
+			local snd = Instance.new("Sound")
+			snd.Name = "AtlasBoostAssistCue"
+			snd.SoundId = "rbxasset://sounds/electronicpingshort.wav"
+			snd.Volume = 0.45
+			snd.PlaybackSpeed = isOn and 1.25 or 0.78
+			snd.Parent = ss
+			snd:Play()
+			task.delay(0.8, function()
+				pcall(snd.Destroy, snd)
+			end)
+		end)
+	end
 	local _baConns = {}
 	local function _baDisconnect()
 		for _, c in ipairs(_baConns) do pcall(c.Disconnect, c) end
@@ -772,13 +1034,21 @@ Are you sure you want to enable it?]]
 		end
 		return false
 	end
-	debug_.enabled = v3818("Enabled", boostAssist, function(p817)
-		if p817 and not t9:Get("boostassist") then
-			_baDisconnect()
-			t9:Add("boostassist", function()
+	local function _startBoostAssist()
+		if t9:Get("boostassist") then return end
+		_baDisconnect()
+		if assist.smartToolAim then
+			if (t12.face == nil or t12.face.smartTideAim ~= false) and t10 and t10.balloons then pcall(t10.balloons, true) end
+			if v77 then pcall(v77, true) end
+		end
+		if (assist.smartInspire or assist.smartBoostExt or assist.dupedtokens) and t10 and t10.duped then
+			pcall(t10.duped, true)
+		end
+		t9:Add("boostassist", function()
 				local autofarm2 = t12.autofarm
 				local v5066
 				local v5067
+				local _baInsp, _baBoost, _baDuped, _baCoco, _baTL, _baPrio, _baTok
 				local task1 = {
 					name = "boostassist",
 					priority = 100
@@ -788,8 +1058,31 @@ Are you sure you want to enable it?]]
 						v5066 = v
 					elseif v.name == "showers" then
 						v5067 = v
+					elseif v.name == "inspireext" then
+						_baInsp = v
+					elseif v.name == "boostext" then
+						_baBoost = v
+					elseif v.name == "dupedtokens" then
+						_baDuped = v
+					elseif v.name == "coconuts" then
+						_baCoco = v
+					elseif v.name == "tokenlink" then
+						_baTL = v
+					elseif v.name == "prioritytoken" then
+						_baPrio = v
+					elseif v.name == "token" then
+						_baTok = v
 					end
 				end
+				local _baDescCombo = v5066 and {task = v5066, key = "combococonuts", isShower = true, allowArg = true} or nil
+				local _baDescShower = v5067 and {task = v5067, key = "showers", isShower = true, allowArg = true} or nil
+				local _baDescInsp = _baInsp and {task = _baInsp, key = "smartInspire"} or nil
+				local _baDescBoost = _baBoost and {task = _baBoost, key = "smartBoostExt"} or nil
+				local _baDescDuped = _baDuped and {task = _baDuped, key = "dupedtokens"} or nil
+				local _baDescCoco = _baCoco and {task = _baCoco, key = "coconuts"} or nil
+				local _baDescTL = _baTL and {task = _baTL, key = "tokenlink"} or nil
+				local _baDescPrio = _baPrio and {task = _baPrio, key = "prioritytokens", allowArg = false} or nil
+				local _baDescTok = _baTok and {task = _baTok, key = "tokens"} or nil
 				local moveKeys = {
 					[Enum.KeyCode.W] = true,
 					[Enum.KeyCode.A] = true,
@@ -835,14 +1128,41 @@ Are you sure you want to enable it?]]
 				end)
 				local lastDigAt = 0
 				local lastSprinklerTryAt = 0
-				local LocalCollect = t11.LocalCollect
+				local _baTasks = {}
+				local _baWatchAlive = true
+				local _baWatchKey = nil
+				task.spawn(function()
+					while _baWatchAlive do
+						task.wait(0.05)
+						if not _baWatchAlive then break end
+						local wk = _baWatchKey
+						if wk then
+							if not assist.enabled or not assist[wk] or not (_AtlasCore and _AtlasCore.Active) or not ((not autofarm2.enabled) or (_G._AtlasStopped == true) or (not u27)) or _isUserActive() then
+								t1.context.cancelled = true
+								_baWatchKey = nil
+							elseif assist.autodig and not u31 and not _G._AtlasScytheHoldDig and not t9:Get("autodig") and (os.clock() - lastDigAt) >= 0.10 then
+								lastDigAt = os.clock()
+								local _lc = t11 and t11.LocalCollect
+								if _lc then u60(_lc) end
+							end
+						end
+					end
+				end)
 				local okLoop, errLoop = pcall(function()
 					while RunService.Heartbeat:Wait() do
 						if not assist.enabled or not (_AtlasCore and _AtlasCore.Active) then
+							_G._AtlasBoostAssistSmartActive = nil
 							break
 						end
-						if u27 and not autofarm2.enabled then
+						local _baCanRun = (not autofarm2.enabled) or (_G._AtlasStopped == true) or (not u27)
+						if _baCanRun then
+							if not (Humanoid and Humanoid.Parent and HumanoidRootPart and HumanoidRootPart.Parent) then
+								_G._AtlasBoostAssistSmartActive = nil
+								task.wait(0.2)
+								continue
+							end
 							if Humanoid.Health == 0 then
+								_G._AtlasBoostAssistSmartActive = nil
 								enteredField = nil
 								enteredFieldAt = 0
 								LocalPlayer.CharacterAdded:Wait()
@@ -856,6 +1176,7 @@ Are you sure you want to enable it?]]
 								lastToolClickAt = nowTs
 							end
 							if not u65 then
+								_G._AtlasBoostAssistSmartActive = nil
 								enteredField = nil
 								enteredFieldAt = 0
 								continue
@@ -871,21 +1192,25 @@ Are you sure you want to enable it?]]
 							local fieldDwell = nowTs - enteredFieldAt
 							local recentlyClicked = (nowTs - lastToolClickAt) <= 3.0
 							local fieldSettled = (not isGliding) and (
-								(recentlyClicked and fieldDwell >= 0.8)
-								or (fieldDwell >= 2.6 and hSpeed < 18)
-								or (fieldDwell >= 4.0)
+								(recentlyClicked and fieldDwell >= 0.35)
+								or (fieldDwell >= 0.9 and hSpeed < 22)
+								or (fieldDwell >= 1.8)
 							)
 							if not fieldSettled then
+								_G._AtlasBoostAssistSmartActive = nil
 								continue
 							end
-							if not (assist.combococonuts or assist.showers or assist.autodig or assist.sprinkler) then
+							_G._AtlasBoostAssistSmartActive = (assist.smartToolAim == true) or nil
+							if not (assist.combococonuts or assist.showers or assist.autodig or assist.sprinkler or assist.smartToolAim or assist.smartInspire or assist.smartBoostExt or assist.tokenlink or assist.prioritytokens or assist.dupedtokens or assist.coconuts or assist.tokens) then
+								_G._AtlasBoostAssistSmartActive = nil
 								t5.ToggleSwitch(debug_.enabled, false)
 								return
 							end
-							-- Auto Dig inside Boost Assist
-							if assist.autodig and not u31 and not t9:Get("autodig") and (nowTs - lastDigAt) >= 0.10 then
+							-- Auto Dig inside Boost Assist (overridden by Dark Scythe smart flame timing)
+							if assist.autodig and not u31 and not _G._AtlasScytheHoldDig and not t9:Get("autodig") and (nowTs - lastDigAt) >= 0.10 then
 								lastDigAt = nowTs
-								u60(LocalCollect)
+								local _lc = t11 and t11.LocalCollect
+								if _lc then u60(_lc) end
 							end
 							-- Auto Sprinkler / Saturator at field center if missing
 							if assist.sprinkler and (nowTs - lastSprinklerTryAt) >= 3.0 and (not _isUserActive()) then
@@ -900,8 +1225,8 @@ Are you sure you want to enable it?]]
 										local moveDeadline = os.clock() + 3.0
 										local lastMoveCall = 0
 										while os.clock() < moveDeadline do
-											if not assist.enabled or not assist.sprinkler or not u27 or autofarm2.enabled then break end
-											if Humanoid.Health <= 0 then break end
+											if not assist.enabled or not assist.sprinkler or not (_AtlasCore and _AtlasCore.Active) or not ((not autofarm2.enabled) or (_G._AtlasStopped == true) or (not u27)) then break end
+											if not (Humanoid and Humanoid.Parent and HumanoidRootPart and HumanoidRootPart.Parent) or Humanoid.Health <= 0 then break end
 											if _isUserActive() then break end
 											local curP = HumanoidRootPart.Position
 											if v67(curP) ~= u65 then break end
@@ -914,7 +1239,7 @@ Are you sure you want to enable it?]]
 											RunService.Heartbeat:Wait()
 										end
 									end
-									if assist.enabled and assist.sprinkler and u27 and not autofarm2.enabled and Humanoid.Health > 0 and not _isUserActive() then
+									if assist.enabled and assist.sprinkler and (_AtlasCore and _AtlasCore.Active) and ((not autofarm2.enabled) or (_G._AtlasStopped == true) or (not u27)) and Humanoid and Humanoid.Parent and HumanoidRootPart and HumanoidRootPart.Parent and Humanoid.Health > 0 and not _isUserActive() then
 										local curP = HumanoidRootPart.Position
 										local rem = ((curP - targetC) * Vector3.new(1, 0, 1)).Magnitude
 										if rem <= 6.5 and not _baHasSprinklerOnField(u65, fCenter) then
@@ -926,61 +1251,94 @@ Are you sure you want to enable it?]]
 									end
 								end
 							end
-							local t311 = {}
-							if assist.combococonuts and v5066 then
-								table.insert(t311, v5066)
+							table.clear(_baTasks)
+							local _tokAllow = (assist.tokensOverride == true) or (not _isUserActive())
+							if assist.combococonuts and _baDescCombo then
+								_baTasks[#_baTasks + 1] = _baDescCombo
 							end
-							if assist.showers and v5067 then
+							if assist.showers and _baDescShower then
 								if assist.showersOverride ~= false or (not _isUserActive()) then
-									table.insert(t311, v5067)
+									_baTasks[#_baTasks + 1] = _baDescShower
 								end
 							end
-							for _, v in ipairs(t311) do
+							if _tokAllow then
+								if assist.smartInspire and _baDescInsp then
+									_baTasks[#_baTasks + 1] = _baDescInsp
+								end
+								if assist.smartBoostExt and _baDescBoost then
+									_baTasks[#_baTasks + 1] = _baDescBoost
+								end
+								if assist.dupedtokens and _baDescDuped then
+									_baTasks[#_baTasks + 1] = _baDescDuped
+								end
+								if assist.coconuts and _baDescCoco then
+									_baTasks[#_baTasks + 1] = _baDescCoco
+								end
+								if assist.tokenlink and _baDescTL then
+									_baTasks[#_baTasks + 1] = _baDescTL
+								end
+								if assist.prioritytokens and _baDescPrio then
+									_baTasks[#_baTasks + 1] = _baDescPrio
+								end
+								if assist.tokens and _baDescTok then
+									_baTasks[#_baTasks + 1] = _baDescTok
+								end
+							end
+							for _, entry in ipairs(_baTasks) do
 								if not t12 then
 									return
 								end
+								local v = entry.task
+								local _needWatch = (entry.key == "showers" and assist.showersOverride == false)
+									or (not entry.isShower and assist.tokensOverride ~= true)
 								t1.task1 = task1
 								t1.task2 = task1
 								t1.context.cancelled = nil
 								t1.context.cancelled2 = nil
-								local watching = false
-								if v == v5067 and assist.showersOverride == false then
-									watching = true
-									task.spawn(function()
-										while watching do
-											task.wait(0.05)
-											if not watching then break end
-											if not assist.enabled or not assist.showers or not u27 or autofarm2.enabled or _isUserActive() then
-												t1.context.cancelled = true
-												break
-											end
-											if assist.autodig and not u31 and not t9:Get("autodig") and (os.clock() - lastDigAt) >= 0.10 then
-												lastDigAt = os.clock()
-												u60(LocalCollect)
-											end
-										end
-									end)
+								_baWatchKey = _needWatch and entry.key or nil
+								local okRes, res
+								if entry.allowArg ~= nil then
+									okRes, res = pcall(v.fn, t1.context, entry.allowArg)
+								else
+									okRes, res = pcall(v.fn, t1.context)
 								end
-								local okRes, res = pcall(v.fn, t1.context, true)
-								watching = false
+								_baWatchKey = nil
 								if okRes and res then
 									break
 								end
 							end
+							if t1.task1 == task1 then t1.task1 = nil end
+							if t1.task2 == task1 then t1.task2 = nil end
 						else
+							_G._AtlasBoostAssistSmartActive = nil
 							enteredField = nil
 							enteredFieldAt = 0
 						end
 					end
 				end)
+				_baWatchKey = nil
+				_baWatchAlive = false
+				_G._AtlasBoostAssistSmartActive = nil
+				_G._AtlasScytheHoldDig = nil
 				_baDisconnect()
+				if t1.task1 == task1 then t1.task1 = nil end
+				if t1.task2 == task1 then t1.task2 = nil end
 				if not okLoop and errLoop then
 					warn("boostassist error: " .. tostring(errLoop))
 				end
 			end)
-		elseif not p817 then
+	end
+	_G._AtlasStartBoostAssist = _startBoostAssist
+	debug_.enabled = v3818("Enabled", boostAssist, function(p817)
+		if p817 then
+			_startBoostAssist()
+		else
+			_G._AtlasBoostAssistSmartActive = nil
+			_G._AtlasScytheHoldDig = nil
 			_baDisconnect()
 			t9:Cancel("boostassist")
+			if v77 then pcall(v77, false) end
+			if t10 and t10.balloons then pcall(t10.balloons, false) end
 		end
 	end, assist, "enabled")
 	debug_.sprinkler = v3818("Auto Sprinkler (Center)", boostAssist, nil, assist, "sprinkler", {
@@ -988,6 +1346,19 @@ Are you sure you want to enable it?]]
 	})
 	debug_.autodig = v3818("Auto Dig", boostAssist, nil, assist, "autodig", {
 		Tooltip = "Automatically swings your tool while Boost Assist is active inside a field."
+	})
+	debug_.smartToolAim = v3818("Smart Tool Aim & Scythe Timing", boostAssist, function(on)
+		if on then
+			if (t12.face == nil or t12.face.smartTideAim ~= false) and t10 and t10.balloons then pcall(t10.balloons, true) end
+			if v77 then pcall(v77, true) end
+		else
+			_G._AtlasBoostAssistSmartActive = nil
+			_G._AtlasScytheHoldDig = nil
+			if v77 then pcall(v77, false) end
+			if t10 and t10.balloons then pcall(t10.balloons, false) end
+		end
+	end, assist, "smartToolAim", {
+		Tooltip = "Uses smart tool aiming & Dark Scythe flame timing inside Boost Assist:\n• Petal Wand: Fuzz Bombs / Bubbles (uses Face Settings order)\n• Tide Popper: Gold Balloons / Bubbles (uses Face Settings order)\n• Dark Scythe: Extends expiring flames & overrides Boost Assist Auto Dig"
 	})
 	debug_.combococonuts = v3818("Farm Combo Coconuts", boostAssist, nil, assist, "combococonuts")
 	debug_.showers = v3818("Farm Showers", boostAssist, nil, assist, "showers")
@@ -1000,6 +1371,90 @@ Are you sure you want to enable it?]]
 		Left = true,
 		Res = 0.05
 	})
+	debug_.smartInspire = v3818("Farm Inspire Tokens", boostAssist, function(on)
+		if on and t10 and t10.duped then pcall(t10.duped, true) end
+	end, assist, "smartInspire", {
+		Tooltip = "Collects Inspire tokens during Boost Assist using Inspire Logics settings from the Farm tab."
+	})
+	debug_.smartBoostExt = v3818("Farm Boost Extension Tokens", boostAssist, function(on)
+		if on and t10 and t10.duped then pcall(t10.duped, true) end
+	end, assist, "smartBoostExt", {
+		Tooltip = "Extends expiring boosts and stacks buffs using priorities and settings from the Farm tab."
+	})
+	debug_.boostExtAll = v3818("Extend ALL Boosts", boostAssist, nil, assist, "boostExtAll", {
+		Tooltip = "Extends every boost type (Red, Blue, White, Focus, Haste, Rage, Precision, Melody, Baby Love, Bear Morph) in Boost Assist even if unchecked in the Farm tab."
+	})
+	debug_.tokenlink = v3818("Farm Token Links", boostAssist, nil, assist, "tokenlink", {
+		Tooltip = "Collects Token Link tokens inside the current field (respects Inspire Hold-TL rules)."
+	})
+	debug_.prioritytokens = v3818("Farm Priority Tokens", boostAssist, nil, assist, "prioritytokens", {
+		Tooltip = "Collects expiring buff tokens, loot tokens, and ability/priority tokens inside the current field."
+	})
+	debug_.dupedtokens = v3818("Farm Duped Tokens", boostAssist, function(on)
+		if on and t10 and t10.duped then pcall(t10.duped, true) end
+	end, assist, "dupedtokens", {
+		Tooltip = "Collects charged duped tokens inside the current field."
+	})
+	debug_.coconuts = v3818("Farm Friendly Coconuts", boostAssist, nil, assist, "coconuts", {
+		Tooltip = "Catches regular friendly falling coconuts inside the current field."
+	})
+	debug_.tokens = v3818("Farm Normal Tokens", boostAssist, nil, assist, "tokens", {
+		Tooltip = "Collects regular tokens inside the current field."
+	})
+	debug_.tokensOverride = v3818("Tokens Override Manual", boostAssist, nil, assist, "tokensOverride", {
+		Tooltip = "ON: Inspire/boost/token tasks take control immediately.\nOFF: yields while you move and waits for Idle Delay."
+	})
+	local _baRebinding = false
+	local _baBindBtn
+	local function _baFormatBindText()
+		if _baRebinding then
+			return "Boost Assist Bind: Press key... (Esc = clear)"
+		end
+		local kName = tostring(assist.toggleKeybind or "")
+		return "Boost Assist Bind: " .. (kName ~= "" and kName or "None")
+	end
+	local function _baUpdateBindBtn()
+		if _baBindBtn and _baBindBtn.Instance then
+			local txt = _baFormatBindText()
+			_baBindBtn.Instance.Text = txt
+			local w = TextService:GetTextSize(txt, 13, Enum.Font.GothamBold, Vector2.new(320, 200)).X + 20
+			_baBindBtn.Instance.Size = UDim2.fromOffset(w, 20)
+		end
+	end
+	_baBindBtn = v3817(_baFormatBindText(), boostAssist, function()
+		_baRebinding = not _baRebinding
+		_baUpdateBindBtn()
+	end)
+	debug_.boostAssistBind = _baBindBtn
+	debug_.toggleKeybindSound = v3818("Bind Toggle Sound", boostAssist, nil, assist, "toggleKeybindSound", {
+		Tooltip = "Plays a short ON/OFF sound cue when toggling Boost Assist with the keybind."
+	})
+	t10:Add("boostAssistKeybind", UserInputService.InputBegan:Connect(function(inp, gpe)
+		if UserInputService:GetFocusedTextBox() then return end
+		if inp.UserInputType ~= Enum.UserInputType.Keyboard then return end
+		if _baRebinding then
+			if inp.KeyCode == Enum.KeyCode.Escape or inp.KeyCode == Enum.KeyCode.Backspace then
+				assist.toggleKeybind = ""
+			elseif inp.KeyCode ~= Enum.KeyCode.Unknown then
+				assist.toggleKeybind = inp.KeyCode.Name
+			else
+				return
+			end
+			_baRebinding = false
+			_baUpdateBindBtn()
+			_playBaToggleSound(true)
+			if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) end
+			return
+		end
+		if gpe then return end
+		local bindName = tostring(assist.toggleKeybind or "")
+		if bindName ~= "" and inp.KeyCode.Name == bindName then
+			local nextOn = not assist.enabled
+			t5.ToggleSwitch(debug_.enabled, nextOn)
+			_playBaToggleSound(nextOn)
+		end
+	end))
+	_G._AtlasUpdateBoostAssistBindUI = _baUpdateBindBtn
 end
 _G.loading = nil
 u79(true)
@@ -1230,6 +1685,19 @@ if built ~= 1 then
 			t5.ToggleSwitch(farming.honeymaskwreath, beesmas.honeymaskwreath)
 			t5.ToggleSwitch(farming.coolbreeze, beesmas.coolbreeze)
 		end
+		if farming.smartToolAim then t5.ToggleSwitch(farming.smartToolAim, face.smartToolAim == true) end
+		if farming.smartPetalAim then t5.ToggleSwitch(farming.smartPetalAim, face.smartPetalAim ~= false) end
+		if farming.smartTideAim then t5.ToggleSwitch(farming.smartTideAim, face.smartTideAim ~= false) end
+		if farming.smartScytheAim then t5.ToggleSwitch(farming.smartScytheAim, face.smartScytheAim ~= false) end
+		if farming.petalAimOrder then t5.SetDropdown(farming.petalAimOrder, face.petalAimOrder or "Fuzz → Bubbles") end
+		if farming.tideAimOrder then t5.SetDropdown(farming.tideAimOrder, face.tideAimOrder or "Gold → Bubbles") end
+		if farming.flameClusterRadius then t5.SetSlider(farming.flameClusterRadius, face.flameClusterRadius or 12) end
+		if farming.flameUrgentDist then t5.SetSlider(farming.flameUrgentDist, face.flameUrgentDist or 14) end
+		if farming.flameHoldDist then t5.SetSlider(farming.flameHoldDist, face.flameHoldDist or 14.5) end
+		if face.smartToolAim then
+			if face.smartTideAim ~= false and t10 and t10.balloons then pcall(t10.balloons, true) end
+			if v77 then pcall(v77, true) end
+		end
 		t5.ToggleSwitch(farming.balloons2, face.balloons)
 		t5.ToggleSwitch(farming.gballoons, face.gballoons)
 		t5.ToggleSwitch(farming.bubbles2, face.bubbles)
@@ -1248,10 +1716,19 @@ if built ~= 1 then
 		if farming.clusterPriority then t5.ToggleSwitch(farming.clusterPriority, puffshrooms.clusterPriority ~= false) end
 		t5.ToggleSwitch(farming.maintain, puffshrooms.maintain)
 		if farming.puffRefreshBalloon then t5.ToggleSwitch(farming.puffRefreshBalloon, puffshrooms.refreshBalloon == true) end
+		if farming.puffRefreshBalloonMin then t5.SetSlider(farming.puffRefreshBalloonMin, puffshrooms.refreshBalloonMin or 10) end
 		t5.SetSlider(farming.min, puffshrooms.min)
 		t5.SetSlider(farming.max, puffshrooms.max)
 		t5.SetSlider(farming.mintime, puffshrooms.mintime)
 		t5.SetDropdown(farming.rarity, puffshrooms.rarity)
+		if farming.ignoreCommonWhenMany then t5.ToggleSwitch(farming.ignoreCommonWhenMany, puffshrooms.ignoreCommonWhenMany == true) end
+		if farming.ignoreRareWhenMany then t5.ToggleSwitch(farming.ignoreRareWhenMany, puffshrooms.ignoreRareWhenMany == true) end
+		if farming.ignoreMinCount then t5.SetSlider(farming.ignoreMinCount, puffshrooms.ignoreMinCount or 2) end
+		if farming.clusterRadius then t5.SetSlider(farming.clusterRadius, puffshrooms.clusterRadius or 45) end
+		if farming.rareSwapDist then t5.SetSlider(farming.rareSwapDist, puffshrooms.rareSwapDist or 95) end
+		if farming.lootDelay then t5.SetSlider(farming.lootDelay, puffshrooms.lootDelay or 0.18) end
+		if farming.lootWindow then t5.SetSlider(farming.lootWindow, puffshrooms.lootWindow or 2.5) end
+		if farming.lootRadius then t5.SetSlider(farming.lootRadius, puffshrooms.lootRadius or 85) end
 		t5.SetDropdown(farming.fieldsbl, puffshrooms.fieldsbl)
 		t5.SetDropdown(farming.priorityfields, puffshrooms.priorityfields)
 		if farming.syncPuffLoot then farming.syncPuffLoot() end
@@ -1269,6 +1746,9 @@ if built ~= 1 then
 				if farming.tespPriorityOverride then t5.ToggleSwitch(farming.tespPriorityOverride, tespCfg.priorityOverride ~= false) end
 				if farming.tespLeafStickersP1 then t5.ToggleSwitch(farming.tespLeafStickersP1, tespCfg.leafStickersP1 ~= false) end
 				if farming.tespIgnoreLeafStickersP3 then t5.ToggleSwitch(farming.tespIgnoreLeafStickersP3, tespCfg.ignoreLeafStickersP3 == true) end
+				if farming.tespScanInterval then t5.SetSlider(farming.tespScanInterval, tespCfg.scanInterval or 0.32) end
+				if farming.tespP2SnowflakeDist then t5.SetSlider(farming.tespP2SnowflakeDist, tespCfg.p2SnowflakeDist or 95) end
+				if farming.tespP1NudgeCd then t5.SetSlider(farming.tespP1NudgeCd, tespCfg.p1NudgeCooldown or 0.45) end
 				if farming.tespSnowflakeTokens and farming.tespSnowflakeTokens.paint then farming.tespSnowflakeTokens.paint() end
 				if _G.AtlasSyncTokenEspUI then pcall(_G.AtlasSyncTokenEspUI) end
 			end
@@ -1859,6 +2339,13 @@ if built ~= 1 then
 		if debug_2.alertVicious then t5.ToggleSwitch(debug_2.alertVicious, misc4.alertVicious ~= false) end
 		if debug_2.alertWindy then t5.ToggleSwitch(debug_2.alertWindy, misc4.alertWindy ~= false) end
 		if debug_2.alertPuffshroom then t5.ToggleSwitch(debug_2.alertPuffshroom, misc4.alertPuffshroom ~= false) end
+		if debug_2.alertPuffRarities then t5.SetDropdown(debug_2.alertPuffRarities, misc4.alertPuffRarities) end
+		if debug_2.alertPuffMinLvl then t5.SetSlider(debug_2.alertPuffMinLvl, misc4.alertPuffMinLvl or 1) end
+		if debug_2.alertBalloonBlessing then t5.ToggleSwitch(debug_2.alertBalloonBlessing, misc4.alertBalloonBlessing == true) end
+		if debug_2.alertBalloonBlessingMin then t5.SetSlider(debug_2.alertBalloonBlessingMin, misc4.alertBalloonBlessingMin or 10) end
+		if debug_2.alertBalloonBlessingMode then t5.SetDropdown(debug_2.alertBalloonBlessingMode, misc4.alertBalloonBlessingMode or "Alert + Auto Refresh") end
+		if debug_2.alertBalloonBlessingWaitHive then t5.ToggleSwitch(debug_2.alertBalloonBlessingWaitHive, misc4.alertBalloonBlessingWaitHive == true) end
+		if debug_2.alertBalloonBlessingDelay then t5.SetSlider(debug_2.alertBalloonBlessingDelay, misc4.alertBalloonBlessingDelay or 1.2) end
 		if debug_2.goldcogAlert then t5.ToggleSwitch(debug_2.goldcogAlert, (t12.rbc and t12.rbc.goldcogAlert) == true) end
 		if misc4.spawnAlerts ~= false then
 			if t3 and t3.sprouts then pcall(t3.sprouts) end
@@ -1903,10 +2390,29 @@ if built ~= 1 then
 		t5.ToggleSwitch(debug_2.enabled, assist.enabled)
 		if debug_2.sprinkler then t5.ToggleSwitch(debug_2.sprinkler, assist.sprinkler == true) end
 		if debug_2.autodig then t5.ToggleSwitch(debug_2.autodig, assist.autodig == true) end
+		if debug_2.smartToolAim then t5.ToggleSwitch(debug_2.smartToolAim, assist.smartToolAim == true) end
+		if assist.enabled and assist.smartToolAim then
+			if (t12.face == nil or t12.face.smartTideAim ~= false) and t10 and t10.balloons then pcall(t10.balloons, true) end
+			if v77 then pcall(v77, true) end
+		end
 		t5.ToggleSwitch(debug_2.combococonuts, assist.combococonuts)
 		t5.ToggleSwitch(debug_2.showers, assist.showers)
 		if debug_2.showersOverride then t5.ToggleSwitch(debug_2.showersOverride, assist.showersOverride ~= false) end
 		if debug_2.showersIdleSec then t5.SetSlider(debug_2.showersIdleSec, math.clamp(tonumber(assist.showersIdleSec) or 0.25, 0.1, 0.5), true) end
+		if debug_2.smartInspire then t5.ToggleSwitch(debug_2.smartInspire, assist.smartInspire == true) end
+		if debug_2.smartBoostExt then t5.ToggleSwitch(debug_2.smartBoostExt, assist.smartBoostExt == true) end
+		if debug_2.boostExtAll then t5.ToggleSwitch(debug_2.boostExtAll, assist.boostExtAll == true) end
+		if debug_2.tokenlink then t5.ToggleSwitch(debug_2.tokenlink, assist.tokenlink == true) end
+		if debug_2.prioritytokens then t5.ToggleSwitch(debug_2.prioritytokens, assist.prioritytokens == true) end
+		if debug_2.dupedtokens then t5.ToggleSwitch(debug_2.dupedtokens, assist.dupedtokens == true) end
+		if debug_2.coconuts then t5.ToggleSwitch(debug_2.coconuts, assist.coconuts == true) end
+		if debug_2.tokens then t5.ToggleSwitch(debug_2.tokens, assist.tokens == true) end
+		if debug_2.tokensOverride then t5.ToggleSwitch(debug_2.tokensOverride, assist.tokensOverride == true) end
+		if debug_2.toggleKeybindSound then t5.ToggleSwitch(debug_2.toggleKeybindSound, assist.toggleKeybindSound ~= false) end
+		if _G._AtlasUpdateBoostAssistBindUI then pcall(_G._AtlasUpdateBoostAssistBindUI) end
+		if assist.enabled and (assist.smartInspire or assist.smartBoostExt or assist.dupedtokens) and t10 and t10.duped then
+			pcall(t10.duped, true)
+		end
 		t5.ToggleSwitch(p818.home.stop_everything, not v5074, true)
 		u27 = v5074
 		_G._AtlasStopped = not v5074

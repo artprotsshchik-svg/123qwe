@@ -242,7 +242,9 @@
 				end
 				pcall(t9.Cancel, t9, "walkspeed")
 				pcall(t9.Cancel, t9, "jump")
-				pcall(t9.Cancel, t9, "boostassist")
+				if not (t12 and t12.assist and t12.assist.enabled) then
+					pcall(t9.Cancel, t9, "boostassist")
+				end
 			end
 			_atlasHardStopMovement()
 			if not silentToggle and home.stop_everything then
@@ -281,6 +283,9 @@
 		home.stop_everything = v3818("Stop Everything", Home2, function(p693)
 			if p693 then
 				_atlasStopAllTasks(true)
+				if _AtlasCore and _AtlasCore.Active and t12 and t12.assist and t12.assist.enabled and _G._AtlasStartBoostAssist then
+					pcall(_G._AtlasStartBoostAssist)
+				end
 			else
 				_G._AtlasStopped = false
 				if t18 then t18._stopped = false end
@@ -292,12 +297,15 @@
 				if t1 and t1.status == "Stopped" then
 					t1.status = nil
 				end
+				if t12 and t12.assist and t12.assist.enabled and _G._AtlasStartBoostAssist then
+					pcall(_G._AtlasStartBoostAssist)
+				end
 				if t18 and t18._resumeAutoDigOnStart and t12 and t12.autofarm and t12.autofarm.autodig and t9 and not t9:Get("autodig") then
 					t18._resumeAutoDigOnStart = nil
 					t9:Add("autodig", function()
 						local LocalCollect = t11.LocalCollect
 						while RunService.Heartbeat:Wait() do
-							if u27 and not u31 and not _G._AtlasStopped then
+							if u27 and not u31 and not _G._AtlasScytheHoldDig and not _G._AtlasStopped then
 								u60(LocalCollect)
 								wait(0.1)
 							end
