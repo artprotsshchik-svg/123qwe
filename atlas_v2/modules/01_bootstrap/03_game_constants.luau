@@ -69,16 +69,6 @@
 						seen[val] = nil
 						return out
 					end
-					local function _safeEncodeConfig(tbl)
-						local okSan, clean = pcall(_sanitizeForJson, tbl)
-						if not okSan or type_(clean) ~= "table" then
-							return false, "sanitize failed: " .. tostring(clean)
-						end
-						return pcall(HttpService.JSONEncode, HttpService, clean)
-					end
-					_G._AtlasEncodeConfig = function()
-						return _safeEncodeConfig(t12)
-					end
 					local function _deepCopyVal(v)
 						if type_(v) ~= "table" then return v end
 						local c = {}
@@ -87,25 +77,297 @@
 						end
 						return c
 					end
+					local _cfgDefaults = _deepCopyVal(t12)
+					local function _tablesEqual(a, b, seen)
+						if a == b then return true end
+						local ta, tb = type_(a), type_(b)
+						if ta ~= tb or ta ~= "table" then return false end
+						seen = seen or {}
+						if seen[a] then return true end
+						seen[a] = true
+						for k, va in a do
+							if not _tablesEqual(va, b[k], seen) then
+								seen[a] = nil
+								return false
+							end
+						end
+						for k in b do
+							if a[k] == nil then
+								seen[a] = nil
+								return false
+							end
+						end
+						seen[a] = nil
+						return true
+					end
+					local _CFG_EXCLUDED = {
+						toys = {
+							stickers1 = true,
+							stickers2 = true,
+							smartStackerList = true,
+						},
+					}
+					local _CFG_SHORT = {
+						autofarm = "af", autoquest = "aq", antilag = "al", assist = "as",
+						beesmas = "bm", boosters = "bs", combat = "cb", convert = "cv",
+						detected = "dt", face = "fc", goals = "gl", hive = "hv",
+						misc = "ms", planters = "pl", puffshrooms = "pf", rbc = "rb",
+						snowflakes = "sf", sparkles = "sp", sprouts = "sr", tokenesp = "te",
+						toys = "ty", vars = "vr", webhook = "wh", amulet = "am",
+						enabled = "e", field1 = "f1", field2 = "f2", field3 = "f3",
+						fieldinterval = "fi", multiplefields = "mf", smartFieldOverride = "sfo",
+						autorotatefield = "ar", sprinklers = "sk", autodig = "ad",
+						combococonuts = "cc", showers = "sh", showersOverride = "so",
+						showersIdleSec = "si", sprinkler = "spr", refreshBalloon = "rbn",
+						neighborFields = "nf", onlyAllowedFields = "oaf", allowedFields = "alf",
+						maxDist = "md", stuckCooldown = "sc", maxTokenAge = "mta",
+						returnToFiveGate = "rfg", priorityMode = "pm", preferColor = "pc",
+						clusterPriority = "cp", highlvlpriority = "hlp", maintain = "mt",
+						mintime = "mn", fieldsbl = "fb", priorityfields = "pfs",
+						lootTable = "lt", tokenRules = "tr", tokenEnabled = "ten",
+						spawnAlerts = "sa", alertSprout = "aS", alertVicious = "aV",
+						alertWindy = "aW", alertPuffshroom = "aP", goldcogAlert = "aG",
+						autoCleanDeadTokens = "acd", watchdog = "wd", watchdogsec = "wds",
+						autorejoin = "arj", memRejoin = "mrj", console = "cn",
+						anonymous = "an", mobiletoggle = "mg", farmposenabled = "fpe",
+						farmposition = "fp", farmposradius = "fpr", farmposmode = "fpm",
+						farmposdir = "fpd", sprinklerpos = "spp", smartshower = "ss",
+						smartcoconut = "smc", smartcombo = "scb", gliderspeed = "gs",
+						antislip = "asl", jumpshortcuts = "js", cannon = "cn2",
+						walkspeed = "ws", wsenabled = "wse", smartws = "sws",
+						autocontrast = "ac", uiTransparency = "uit", topBarTransparency = "tbt",
+						bgColor = "bgc", color = "col", title = "ttl", background = "bg",
+						smartStacker = "ssk", smartStackerSkipSkins = "sss",
+						smartStackerSkipStarSigns = "ssg", smartStackerBlacklist = "ssb",
+						stacker = "stk", discard = "dsc", blenderOrders = "bo",
+						autoblender = "ab", honey = "hn", honeyat = "ha",
+						_atlasDelta = "_d", _atlasReplace = "_r",
+					}
+					local _CFG_LONG = {}
+					for fullK, shortK in _CFG_SHORT do
+						_CFG_LONG[shortK] = fullK
+					end
+					local function _stripExcluded(tbl)
+						if type_(tbl) ~= "table" then return end
+						for sect, keys in _CFG_EXCLUDED do
+							local sub = tbl[sect]
+							if type_(sub) == "table" then
+								for k in keys do
+									sub[k] = nil
+								end
+							end
+						end
+					end
+					local function _compactVal(v, seen)
+						local tv = type_(v)
+						if tv == "number" then
+							if v ~= v or v == math.huge or v == -math.huge then return 0 end
+							if math.abs(v) < 1e6 and v ~= math.floor(v) then
+								return math.floor(v * 10000 + 0.5) / 10000
+							end
+							return v
+						elseif tv ~= "table" then
+							return v
+						end
+						seen = seen or {}
+						if seen[v] then return nil end
+						seen[v] = true
+						local out = {}
+						for k, val in v do
+							local nk = (type_(k) == "string" and _CFG_SHORT[k]) or k
+							out[nk] = _compactVal(val, seen)
+						end
+						seen[v] = nil
+						return out
+					end
+					local function _expandVal(v, seen)
+						if type_(v) ~= "table" then return v end
+						seen = seen or {}
+						if seen[v] then return nil end
+						seen[v] = true
+						local out = {}
+						for k, val in v do
+							if k == "_c" then continue end
+							local nk = (type_(k) == "string" and _CFG_LONG[k]) or k
+							out[nk] = _expandVal(val, seen)
+						end
+						seen[v] = nil
+						return out
+					end
+					_G._AtlasStripExcludedConfig = function(tbl)
+						_stripExcluded(tbl)
+						return tbl
+					end
+					_G._AtlasCompactConfig = function(tbl)
+						if type_(tbl) ~= "table" then return tbl end
+						local c = _compactVal(tbl)
+						if type_(c) == "table" then c._c = 1 end
+						return c
+					end
+					_G._AtlasExpandConfig = function(tbl)
+						if type_(tbl) == "table" and tbl._c == 1 then
+							return _expandVal(tbl)
+						end
+						return tbl
+					end
+					local function _buildDelta(cur, def, seen, excl)
+						if type_(cur) ~= "table" or type_(def) ~= "table" then
+							return cur
+						end
+						seen = seen or {}
+						if seen[cur] then return nil end
+						seen[cur] = true
+						local out = {}
+						local changed = false
+						local hasRemoved = false
+						for k, vd in def do
+							if k ~= "_atlasDelta" and k ~= "_atlasReplace" and not (excl and excl[k]) and cur[k] == nil then
+								hasRemoved = true
+								changed = true
+								break
+							end
+						end
+						if hasRemoved then
+							for k, vc in cur do
+								if k ~= "_atlasDelta" and k ~= "_atlasReplace" and not (excl and excl[k]) then
+									out[k] = _deepCopyVal(vc)
+								end
+							end
+							out._atlasReplace = 1
+							seen[cur] = nil
+							return out, true
+						end
+						for k, vc in cur do
+							if k == "_atlasDelta" or k == "_atlasReplace" or (excl and excl[k]) then
+								continue
+							end
+							local vd = def[k]
+							local subExcl = (not excl) and _CFG_EXCLUDED[k] or nil
+							if type_(vc) == "table" then
+								if type_(vd) == "table" then
+									if _isPureArray(vc) or _isPureArray(vd) then
+										if not _tablesEqual(vc, vd) then
+											out[k] = _deepCopyVal(vc)
+											changed = true
+										end
+									elseif next(vc) == nil then
+										if next(vd) ~= nil then
+											out[k] = {}
+											changed = true
+										end
+									else
+										local sub, subChanged = _buildDelta(vc, vd, seen, subExcl)
+										if subChanged then
+											out[k] = sub
+											changed = true
+										end
+									end
+								elseif next(vc) ~= nil then
+									local cp = _deepCopyVal(vc)
+									if subExcl and type_(cp) == "table" then
+										for ek in subExcl do cp[ek] = nil end
+									end
+									if next(cp) ~= nil then
+										out[k] = cp
+										changed = true
+									end
+								else
+									out[k] = {}
+									changed = true
+								end
+							elseif vc ~= vd then
+								out[k] = vc
+								changed = true
+							end
+						end
+						seen[cur] = nil
+						return out, changed
+					end
+					local function _safeEncodeConfig(tbl, useDelta)
+						local targetTbl = tbl
+						if useDelta and tbl == t12 and type_(_cfgDefaults) == "table" then
+							local delta = _buildDelta(t12, _cfgDefaults, nil, nil)
+							if type_(delta) == "table" then
+								delta._atlasDelta = 1
+								targetTbl = delta
+							end
+						else
+							targetTbl = _deepCopyVal(tbl)
+							_stripExcluded(targetTbl)
+						end
+						local okSan, clean = pcall(_sanitizeForJson, targetTbl)
+						if not okSan or type_(clean) ~= "table" then
+							return false, "sanitize failed: " .. tostring(clean)
+						end
+						_stripExcluded(clean)
+						local compact = _compactVal(clean)
+						if type_(compact) == "table" then
+							compact._c = 1
+							clean = compact
+						end
+						return pcall(HttpService.JSONEncode, HttpService, clean)
+					end
+					_G._AtlasEncodeConfig = function(fullMode)
+						return _safeEncodeConfig(t12, not fullMode)
+					end
+					_G._AtlasGetConfigDefaults = function()
+						return _deepCopyVal(_cfgDefaults)
+					end
+					-- Reset dst in-place so UI controls and module upvalues keep valid table references!
+					local function _resetTableInPlace(dst, def)
+						if type_(dst) ~= "table" or type_(def) ~= "table" then return end
+						for k in dst do
+							if def[k] == nil then
+								dst[k] = nil
+							end
+						end
+						for k, vDef in def do
+							if type_(vDef) == "table" then
+								if type_(dst[k]) == "table" then
+									_resetTableInPlace(dst[k], vDef)
+								else
+									dst[k] = _deepCopyVal(vDef)
+								end
+							else
+								dst[k] = vDef
+							end
+						end
+					end
 					local function _deepMergeInto(dst, src, parentKey)
 						if type_(dst) ~= "table" or type_(src) ~= "table" then return end
+						if src._atlasReplace == 1 then
+							table.clear(dst)
+						end
 						for k, vSrc in src do
+							if k == "_atlasDelta" or k == "_atlasReplace" then
+								continue
+							end
 							if vSrc ~= nil then
 								if parentKey == "toys" and k == "blenderOrders" then
-									local nextOrders = {}
+									local target = (type_(dst[k]) == "table") and dst[k] or {}
+									table.clear(target)
 									if type_(vSrc) == "table" then
 										for _, row in ipairs(vSrc) do
 											if type_(row) == "table" and type_(row.Recipe) == "string" and type_(row.Count) == "number" then
-												table.insert(nextOrders, _deepCopyVal(row))
+												table.insert(target, _deepCopyVal(row))
 											end
 										end
 									end
-									dst[k] = nextOrders
+									dst[k] = target
 								elseif type_(vSrc) == "table" then
 									if _isPureArray(vSrc) then
-										dst[k] = _deepCopyVal(vSrc)
+										if type_(dst[k]) == "table" then
+											table.clear(dst[k])
+											for i = 1, #vSrc do
+												dst[k][i] = _deepCopyVal(vSrc[i])
+											end
+										else
+											dst[k] = _deepCopyVal(vSrc)
+										end
 									elseif next(vSrc) == nil then
-										if type_(dst[k]) ~= "table" then
+										if type_(dst[k]) == "table" then
+											table.clear(dst[k])
+										else
 											dst[k] = {}
 										end
 									elseif type_(dst[k]) == "table" then
@@ -119,21 +381,35 @@
 							end
 						end
 					end
-					v63 = function(p44)
+					_G._AtlasResetToDefaults = function()
+						if type_(_cfgDefaults) == "table" then
+							_resetTableInPlace(t12, _cfgDefaults)
+						end
+					end
+					v63 = function(p44, resetFirst)
 						if type_(p44) ~= "table" then return end
+						if p44._c == 1 then
+							p44 = _expandVal(p44)
+						end
+						if type_(p44) ~= "table" then return end
+						_stripExcluded(p44)
+						if resetFirst or p44._atlasDelta == 1 then
+							_G._AtlasResetToDefaults()
+						end
 						_deepMergeInto(t12, p44, nil)
 					end
 					if not isfolder("atlas1") then
 						makefolder("atlas1")
 					end
-					local okDef, encDef = _safeEncodeConfig(t12)
-					if okDef and type_(encDef) == "string" then
-						writefile("atlas1/default.json", encDef)
-					else
-						writefile("atlas1/default.json", HttpService:JSONEncode(t12))
+					if not (isfile and isfile("atlas1/default.json")) then
+						local okDef, encDef = _safeEncodeConfig(_cfgDefaults, false)
+						if okDef and type_(encDef) == "string" then
+							pcall(writefile, "atlas1/default.json", encDef)
+						end
 					end
 				end
-				writefile("atlas1/blue_default.json", table.concat({
+				if not (isfile and isfile("atlas1/blue_default.json")) then
+					writefile("atlas1/blue_default.json", table.concat({
 					"{\"hive\":{\"buyall\":false,\"rjamount\":100,\"mutations2\":{\"AbilityRate\":[false,1.01],\"InstantConversion\":[false,0.08],\"GatherMul\":[false,1.1",
 					"],\"ConvRateMul\":[false,1.1],\"AttackMul\":[false,1.05],\"AttackAdd\":[false,1],\"Movespeed\":[false,2],\"GatherAdd\":[false,2],\"CriticalChance\"",
 					":[false,0.01],\"Energy\":[false,1.1],\"ConvRateAdd\":[false,20]},\"mutations\":false,\"neonberry\":false,\"buyeggs\":true,\"lvlup\":false,\"buyrj\":t",
@@ -279,12 +555,15 @@
 					"lames\":true,\"precisemin\":30},\"puffshrooms\":{\"enabled\":false,\"preferColor\":\"Any\",\"rarity\":\"Common\",\"max\":15,\"highlvlpriority\":false,\"clu",
 					"sterPriority\":true,\"maintain\":false,\"mintime\":30,\"min\":1,\"fieldsbl\":false,\"priorityfields\":false}}"
 				}))
+				end
 				do
 					local function _trimCfgName(raw)
 						if type(raw) ~= "string" then return nil end
-						local s = string.gsub(raw, "^%s*(.-)%s*$", "%1")
+						local s = string.gsub(raw, "^\239\187\191", "")
+						s = string.gsub(s, "^%s*(.-)%s*$", "%1")
+						s = string.gsub(s, '^"(.*)"$', "%1")
 						s = string.gsub(s, "\\", "/")
-						s = string.gsub(s, "^atlas1/", "")
+						s = string.gsub(s, "^.*/", "")
 						if s == "" then return nil end
 						if not string.find(string.lower(s), "%.json$") then
 							s = s .. ".json"
@@ -298,20 +577,24 @@
 						for idx, cp in ipairs(candidates) do
 							if isfile(cp) then
 								local okR, raw = pcall(readfile, cp)
-								if okR and type(raw) == "string" and #raw >= 2 then
-									local okD, result = pcall(HttpService.JSONDecode, HttpService, raw)
-									if okD and type(result) == "table" then
-										u62 = string.gsub(fileName, "%.json$", "")
-										v63(result)
-										if idx == 2 then
-											warn("Atlas config recovered from backup: " .. cp)
-											pcall(writefile, path, raw)
-										end
-										return true
-									else
-										warn("Atlas config decode failed (" .. cp .. "): " .. tostring(result))
-										if idx == 1 then
-											pcall(writefile, path .. ".corrupt.bak", raw)
+								if okR and type(raw) == "string" then
+									local cleanRaw = string.gsub(raw, "^\239\187\191", "")
+									cleanRaw = string.gsub(cleanRaw, "^%s*(.-)%s*$", "%1")
+									if #cleanRaw >= 2 then
+										local okD, result = pcall(HttpService.JSONDecode, HttpService, cleanRaw)
+										if okD and type(result) == "table" then
+											u62 = string.gsub(fileName, "%.json$", "")
+											v63(result)
+											if idx == 2 then
+												warn("Atlas config recovered from backup: " .. cp)
+												pcall(writefile, path, cleanRaw)
+											end
+											return true
+										else
+											warn("Atlas config decode failed (" .. cp .. "): " .. tostring(result))
+											if idx == 1 then
+												pcall(writefile, path .. ".corrupt.bak", raw)
+											end
 										end
 									end
 								end
@@ -365,6 +648,7 @@
 					local _lastBakAt = 0
 					local _lastSaveTs = nil
 					local _lastSaveErr = nil
+					local _lastSavedBytes = 0
 					local function _atomicWriteJson(path, encoded, allowBak)
 						if type(encoded) ~= "string" or #encoded < 2 then
 							return false, "Empty payload"
@@ -378,15 +662,6 @@
 								makefolder("atlas1")
 							end
 						end)
-						local tmpPath = path .. ".tmp"
-						local okTmp = pcall(writefile, tmpPath, encoded)
-						if okTmp and isfile and isfile(tmpPath) then
-							local okRb, rb = pcall(readfile, tmpPath)
-							if not okRb or rb ~= encoded then
-								pcall(function() if delfile then delfile(tmpPath) end end)
-								return false, "Verify failed"
-							end
-						end
 						if allowBak and isfile and isfile(path) then
 							pcall(function()
 								local old = readfile(path)
@@ -398,16 +673,45 @@
 								end
 							end)
 						end
+						local tmpPath = path .. ".tmp"
+						local okTmp = pcall(writefile, tmpPath, encoded)
+						local tmpVerified = false
+						if okTmp and isfile and isfile(tmpPath) then
+							local okRb, rb = pcall(readfile, tmpPath)
+							if okRb and type(rb) == "string" and rb == encoded then
+								tmpVerified = true
+							end
+						end
 						local okW, errW = pcall(writefile, path, encoded)
-						pcall(function() if delfile and isfile and isfile(tmpPath) then delfile(tmpPath) end end)
+						if okTmp then
+							pcall(function() if delfile and isfile and isfile(tmpPath) then delfile(tmpPath) end end)
+						end
 						if not okW then
 							return false, tostring(errW)
 						end
+						if not tmpVerified and isfile and isfile(path) then
+							local okChk2, raw2 = pcall(readfile, path)
+							if okChk2 and type(raw2) == "string" and #raw2 >= 2 then
+								local okDec2, dec2 = pcall(HttpService.JSONDecode, HttpService, raw2)
+								if not okDec2 or type(dec2) ~= "table" then
+									return false, "Post-write verify failed"
+								end
+							end
+						end
+						_lastSavedBytes = #encoded
 						return true, nil
 					end
 					_G._AtlasAtomicWriteConfig = _atomicWriteJson
 					_G._AtlasGetSaveStatus = function()
 						return _lastSaveTs, _lastSaveErr, _savePending
+					end
+					_G._AtlasGetConfigSizeInfo = function()
+						local b = _lastSavedBytes
+						if (not b or b <= 0) and u62 and isfile and isfile("atlas1/" .. u62 .. ".json") then
+							local okR, raw = pcall(readfile, "atlas1/" .. u62 .. ".json")
+							if okR and type(raw) == "string" then b = #raw end
+						end
+						return b or 0, (b or 0) / 1024
 					end
 					local function _doSavePreset(isImmediate)
 						_savePending = false

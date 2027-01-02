@@ -37,6 +37,153 @@
 		end, autoquest, "claim", {
 			Multiple = true
 		})
+		if autoquest.onlyBeeBear == nil then autoquest.onlyBeeBear = false end
+		quests.onlyBeeBear = v3818("Bee Bear Only", Quests2, function(on)
+			if on then
+				autoquest.beebear = true
+				if quests.beebear then pcall(t5.ToggleSwitch, quests.beebear, true, true) end
+				autoquest.claimall = false
+				if quests.claimall then pcall(t5.ToggleSwitch, quests.claimall, false, true) end
+				if not autoquest.enabled then
+					autoquest.enabled = true
+					if quests.enabled then pcall(t5.ToggleSwitch, quests.enabled, true, true) end
+				end
+				t1:Cancel("claimquests", true, t1.task1, "cancelled", true)
+			elseif _G._AtlasRestoreTempTool then
+				pcall(_G._AtlasRestoreTempTool)
+			end
+			if t3.quests then pcall(t3.quests) end
+			if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) end
+		end, autoquest, "onlyBeeBear", {
+			Tooltip = "Runs and claims ONLY Bee Bear quests.\nOverrides other bear toggles & Include All Bears Xmas."
+		})
+		v3817("Run Bee Bear Quests", Quests2, function()
+			if not Value3 then
+				if t6 and t6.status then
+					t6.status(false, "Bee Bear is not active in this server.")
+				end
+				return
+			end
+			autoquest.claimall = false
+			if quests.claimall then pcall(t5.ToggleSwitch, quests.claimall, false, true) end
+			if type(autoquest.claim) ~= "table" then autoquest.claim = {} end
+			autoquest.claim["Bee Bear"] = true
+			if quests.claim and t5.SetDropdown then
+				pcall(t5.SetDropdown, quests.claim, autoquest.claim)
+			end
+			local bbKeys = {
+				"enabled", "onlyBeeBear", "beebear", "xmas", "xmasprio", "beesmasobjs",
+				"pollen", "goo", "mobs", "puffshrooms", "petals", "nearblooms",
+				"tools", "toys", "planters", "nectars", "items", "feedbees", "craft"
+			}
+			for _, qk in ipairs(bbKeys) do
+				autoquest[qk] = true
+				if quests[qk] then
+					pcall(t5.ToggleSwitch, quests[qk], true, true)
+				end
+			end
+			t1:Cancel("claimquests", true, t1.task1, "cancelled", true)
+			if t3.quests then pcall(t3.quests) end
+			if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) end
+			if t6 and t6.status then
+				t6.status(true, "Bee Bear Only quest runner enabled")
+			end
+		end)
+		if autoquest.questMode == nil then autoquest.questMode = "Custom" end
+		local _applyQuestMode = function(mode)
+			autoquest.questMode = mode
+			if mode == "Bee Bear Only" then
+				autoquest.onlyBeeBear = true
+				autoquest.beebear = true
+				autoquest.claimall = false
+				if quests.onlyBeeBear then pcall(t5.ToggleSwitch, quests.onlyBeeBear, true, true) end
+				if quests.beebear then pcall(t5.ToggleSwitch, quests.beebear, true, true) end
+				if quests.claimall then pcall(t5.ToggleSwitch, quests.claimall, false, true) end
+			elseif mode == "All Bears" then
+				autoquest.onlyBeeBear = false
+				autoquest.claimall = true
+				if quests.onlyBeeBear then pcall(t5.ToggleSwitch, quests.onlyBeeBear, false, true) end
+				if quests.claimall then pcall(t5.ToggleSwitch, quests.claimall, true, true) end
+			elseif mode == "Xmas Only" then
+				autoquest.onlyBeeBear = false
+				autoquest.xmas = true
+				autoquest.xmasall = true
+				autoquest.xmasprio = true
+				if quests.onlyBeeBear then pcall(t5.ToggleSwitch, quests.onlyBeeBear, false, true) end
+				if quests.xmas then pcall(t5.ToggleSwitch, quests.xmas, true, true) end
+				if quests.xmasall then pcall(t5.ToggleSwitch, quests.xmasall, true, true) end
+				if quests.xmasprio then pcall(t5.ToggleSwitch, quests.xmasprio, true, true) end
+			else
+				autoquest.onlyBeeBear = false
+				if quests.onlyBeeBear then pcall(t5.ToggleSwitch, quests.onlyBeeBear, false, true) end
+			end
+			if t3.quests then pcall(t3.quests) end
+			if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset, true) end
+		end
+		quests.questMode = v3820("Quest Mode", Quests2, {"Custom", "All Bears", "Bee Bear Only", "Xmas Only"}, nil, _applyQuestMode, autoquest, "questMode")
+		local _qProfRow = instanceNew("Frame")
+		_qProfRow.BackgroundTransparency = 1
+		_qProfRow.Size = UDim2.new(1, -4, 0, 22)
+		_qProfRow.Parent = Quests2.Box
+		local _makeQBtn = function(label, xFrac, fn)
+			local b = v3817(label, Quests2, fn)
+			b.Parent = _qProfRow
+			b.Position = UDim2.new(xFrac, 1, 0, 0)
+			b.Size = UDim2.new(0.25, -2, 0, 20)
+			return b
+		end
+		_makeQBtn("All Xmas", 0, function()
+			autoquest.enabled = true
+			if quests.enabled then pcall(t5.ToggleSwitch, quests.enabled, true, true) end
+			_applyQuestMode("Xmas Only")
+			if quests.questMode then pcall(t5.SetDropdown, quests.questMode, "Xmas Only") end
+		end)
+		_makeQBtn("Blue", 0.25, function()
+			autoquest.enabled = true
+			autoquest.onlyBeeBear = false
+			autoquest.buckobee = true
+			autoquest.rileybee = false
+			if quests.enabled then pcall(t5.ToggleSwitch, quests.enabled, true, true) end
+			if quests.buckobee then pcall(t5.ToggleSwitch, quests.buckobee, true, true) end
+			if quests.rileybee then pcall(t5.ToggleSwitch, quests.rileybee, false, true) end
+			_applyQuestMode("Custom")
+			if quests.questMode then pcall(t5.SetDropdown, quests.questMode, "Custom") end
+		end)
+		_makeQBtn("Red", 0.5, function()
+			autoquest.enabled = true
+			autoquest.onlyBeeBear = false
+			autoquest.rileybee = true
+			autoquest.buckobee = false
+			if quests.enabled then pcall(t5.ToggleSwitch, quests.enabled, true, true) end
+			if quests.rileybee then pcall(t5.ToggleSwitch, quests.rileybee, true, true) end
+			if quests.buckobee then pcall(t5.ToggleSwitch, quests.buckobee, false, true) end
+			_applyQuestMode("Custom")
+			if quests.questMode then pcall(t5.SetDropdown, quests.questMode, "Custom") end
+		end)
+		_makeQBtn("Pause", 0.75, function()
+			autoquest.enabled = false
+			autoquest.onlyBeeBear = false
+			autoquest.claimall = false
+			if quests.enabled then pcall(t5.ToggleSwitch, quests.enabled, false, true) end
+			if quests.onlyBeeBear then pcall(t5.ToggleSwitch, quests.onlyBeeBear, false, true) end
+			if quests.claimall then pcall(t5.ToggleSwitch, quests.claimall, false, true) end
+			if t3.quests then pcall(t3.quests) end
+			if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset, true) end
+		end)
+		local _qStatusLbl = v3814("Quest Status: Idle", Quests2)
+		if AtlasV2 and AtlasV2.TickBus and AtlasV2.TickBus.every then
+			AtlasV2.TickBus.every(3.0, "questSummaryUI", function()
+				if not (_qStatusLbl and _qStatusLbl.Parent) then return end
+				local mode = tostring(autoquest.questMode or (autoquest.onlyBeeBear and "Bee Bear Only" or "Custom"))
+				if not autoquest.enabled then
+					_qStatusLbl.Text = "Quest Status: Off | Mode: " .. mode
+					return
+				end
+				local cnt = (t30 and t30.activePollenObjs and #t30.activePollenObjs) or 0
+				local curT = (t1 and t1.task1 and t1.task1.name) or "idle"
+				_qStatusLbl.Text = string.format("Mode: %s | Task: %s | Pollen objs: %d", mode, tostring(curT), cnt)
+			end)
+		end
 		t5.ToggleFolder(Quests2, true)
 		local questSettings = v3816("Quest Settings", Quests, v4601)
 		quests.bestbluefield = v3820("Best Blue Field", questSettings, t18.bluefields, nil, nil, autoquest, "bestbluefield", {

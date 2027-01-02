@@ -826,11 +826,11 @@ do
 		end
 		do
 			local _rDrag, _rStart, _sStart = false, nil, nil
-			Frame4.InputBegan:Connect(function(inp)
+			t10:Add("consoleResizeBegan", Frame4.InputBegan:Connect(function(inp)
 				if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
 					_rDrag = true; _rStart = inp.Position; _sStart = Frame3.Size
 				end
-			end)
+			end))
 			t10:Add("consoleResizeChanged", UserInputService.InputChanged:Connect(function(inp)
 				if not _rDrag or not _rStart or not _sStart then return end
 				if inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch then
@@ -848,7 +848,7 @@ do
 				end
 			end))
 		end
-		_cMinBtn.Activated:Connect(function()
+		t10:Add("consoleMinBtn", _cMinBtn.Activated:Connect(function()
 			_cExp = not _cExp
 			_cMinBtn.Text = _cExp and "-" or "+"
 			_cTabBar.Visible = _cExp
@@ -857,7 +857,7 @@ do
 			TweenService:Create(Frame3, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 				Size = _cExp and UDim2.fromOffset(vector24.X, vector24.Y) or UDim2.fromOffset(vector24.X, 30)
 			}):Play()
-		end)
+		end))
 		Frame3.Parent = ScreenGui
 		t6.main = Frame3
 		local u3853
@@ -2316,14 +2316,15 @@ do
 			end
 			clone.Text = v3976(t219, p562, v3996)
 			clone.Parent = p560.Objects
-			clone.MouseEnter:Connect(function()
+			local _cEnter = clone.MouseEnter:Connect(function()
 				clone.BackgroundTransparency = 0
 			end)
-			clone.MouseLeave:Connect(function()
+			local _cLeave = clone.MouseLeave:Connect(function()
 				clone.BackgroundTransparency = 1
 			end)
+			local _cClick
 			if Options and Options.Multiple then
-				clone.MouseButton1Click:Connect(function()
+				_cClick = clone.MouseButton1Click:Connect(function()
 					local v3999 = not t219[2]
 					t219[2] = v3999
 					local v4000, v4001 = v3976(t219, p562, v3999)
@@ -2351,7 +2352,7 @@ do
 					end
 				end)
 			else
-				clone.MouseButton1Click:Connect(function()
+				_cClick = clone.MouseButton1Click:Connect(function()
 					t5.ToggleDropdown(p560, p561, false)
 					local v4007
 					if not Options or not Options.Clear then
@@ -2368,10 +2369,17 @@ do
 					end
 				end)
 			end
+			t219[4] = {_cEnter, _cLeave, _cClick}
 		end
 		t5.RemoveDropdownItem = function(p563, p564)
 			local v4008 = p563.Items[p564]
 			if v4008 then
+				if type(v4008[4]) == "table" then
+					for _, cn in ipairs(v4008[4]) do
+						pcall(function() cn:Disconnect() end)
+					end
+					v4008[4] = nil
+				end
 				v4008[1]:Destroy()
 				p563.Items[p564] = nil
 				p563.ItemCount -= 1
@@ -2379,6 +2387,12 @@ do
 		end
 		t5.RemoveAllDropdownItems = function(p565)
 			for _, item in p565.Items do
+				if type(item[4]) == "table" then
+					for _, cn in ipairs(item[4]) do
+						pcall(function() cn:Disconnect() end)
+					end
+					item[4] = nil
+				end
 				item[1]:Destroy()
 			end
 			p565.Items = {}
@@ -2652,7 +2666,8 @@ do
 			clone2.Size = UDim2.fromOffset(225, 358)
 			local vector25 = Vector2.new(225, 358)
 			local ScrollingFrame = clone2.Frame.ScrollingFrame
-			ScrollingFrame.TextBox:Destroy()
+			local _cpTb = ScrollingFrame:FindFirstChild("TextBox")
+			if _cpTb then _cpTb:Destroy() end
 			v100(clone2, "Color Picker", function(p588)
 				TweenService:Create(clone2, TweenInfo.new(0.1, Enum.EasingStyle.Linear, Enum.EasingDirection.In), {
 					Size = p588 and UDim2.fromOffset(vector25.X, vector25.Y) or UDim2.fromOffset(vector25.X, 25)
@@ -3087,7 +3102,13 @@ do
 		for _, desc in ipairs(clone:GetDescendants()) do
 			_bumpModalZ(desc)
 		end
-		clone.DescendantAdded:Connect(_bumpModalZ)
+		local _mzConn = clone.DescendantAdded:Connect(_bumpModalZ)
+		clone.Destroying:Once(function()
+			if _mzConn then
+				pcall(_mzConn.Disconnect, _mzConn)
+				_mzConn = nil
+			end
+		end)
 		u42 = {
 			clone,
 			t222.Bee
@@ -3315,7 +3336,8 @@ do
 				u4189 = {}
 				p624[p625] = u4189
 			end
-			p623.TextBox:Destroy()
+			local _amTb = p623 and p623:FindFirstChild("TextBox")
+			if _amTb then _amTb:Destroy() end
 			p623.UIListLayout.Padding = UDim.new(0, 5)
 			local v4190 = string.find(p626, "King Beetle", 1, true) or string.find(p626, "Moon", 1, true)
 			local v4191 = string.find(p626, "Star Amulet", 1, true)
@@ -3708,7 +3730,8 @@ do
 				end
 			else
 				honeycomb = u60(ClientStatCache.Get, nil, "Honeycomb")
-				p632.TextBox:Destroy()
+				local _beTb = p632 and p632:FindFirstChild("TextBox")
+				if _beTb then _beTb:Destroy() end
 				local clone = t7.ha:Clone()
 				clone.Name = "Header"
 				clone.Size = UDim2.new(1, 0, 0, 4)
@@ -5674,9 +5697,12 @@ do
 			Box = p689
 		}
 		local isStacker = (p691 == "stickers1")
-		local t285 = { isStacker and "Donatable" or "All" }
+		local isUnstacked = (p691 == "smartStackerList")
+		local t285 = { isUnstacked and "Unstacked" or (isStacker and "Donatable" or "All") }
 		local t286 = {}
 		local _cachedOwnedMap = nil
+		local _cachedStackedMap = nil
+		local _cachedUnstackedOwnedMap = nil
 		local function _buildIdToName()
 			local idToName = {}
 			if t11 and type(t11.StickerTypes) == "table" then
@@ -5815,16 +5841,55 @@ do
 			end)
 			return owned
 		end
+		local function _readStackAndUnstackedOwned()
+			local stacked = {}
+			local ownedDon = {}
+			pcall(function()
+				local idToName = _buildIdToName()
+				local st = u60(ClientStatCache.Get)
+				if not st then return end
+				if t11 and t11.StickerStack and type(t11.StickerStack.GetStickerStackMap) == "function" then
+					local okM, sm = pcall(u60, t11.StickerStack.GetStickerStackMap, st)
+					if okM and type(sm) == "table" then
+						for nm, val in pairs(sm) do
+							if val then stacked[nm] = true end
+						end
+					end
+				end
+				if t11 and t11.StickerStack and type(t11.StickerStack.GetDonatableStickerFiles) == "function" then
+					local okF, files = pcall(u60, t11.StickerStack.GetDonatableStickerFiles, st)
+					if okF and type(files) == "table" then
+						for _, entry in ipairs(files) do
+							_addStickerEntry(ownedDon, idToName, entry)
+						end
+					end
+				end
+				for nm in pairs(stacked) do
+					ownedDon[nm] = nil
+				end
+			end)
+			return stacked, ownedDon
+		end
 		if isStacker then
 			_cachedOwnedMap = _readDonatableStickers()
+		elseif isUnstacked then
+			_cachedStackedMap, _cachedUnstackedOwnedMap = _readStackAndUnstackedOwned()
+			_cachedOwnedMap = _cachedUnstackedOwnedMap
 		end
 		local emptyHint = nil
 		local function _isStickerRowVisible(v, mode)
 			if not v[4] then return false end
+			local nm = v[1]
 			if mode == "All" then
 				return true
+			elseif mode == "Unstacked" then
+				return not (_cachedStackedMap and _cachedStackedMap[nm] == true)
+			elseif mode == "Unstacked (Owned)" then
+				return (not (_cachedStackedMap and _cachedStackedMap[nm] == true)) and (_cachedUnstackedOwnedMap and _cachedUnstackedOwnedMap[nm] == true) or false
+			elseif mode == "Unstacked (Missing)" then
+				return (not (_cachedStackedMap and _cachedStackedMap[nm] == true)) and not (_cachedUnstackedOwnedMap and _cachedUnstackedOwnedMap[nm] == true)
 			elseif mode == "Donatable" or mode == "Owned" then
-				return (_cachedOwnedMap and _cachedOwnedMap[v[1]] == true) or false
+				return (_cachedOwnedMap and _cachedOwnedMap[nm] == true) or false
 			elseif mode == "Enabled" then
 				return v[3] and true or false
 			elseif mode == "Disabled" then
@@ -5840,8 +5905,8 @@ do
 				if vis then visCount += 1 end
 			end
 			if emptyHint then
-				if visCount == 0 and mode == "Donatable" then
-					emptyHint.Text = "No donatable stickers"
+				if visCount == 0 and (mode == "Donatable" or mode == "Unstacked" or mode == "Unstacked (Owned)" or mode == "Unstacked (Missing)") then
+					emptyHint.Text = (mode == "Donatable") and "No donatable stickers" or "No matching unstacked stickers"
 					emptyHint.Visible = true
 				else
 					emptyHint.Visible = false
@@ -5849,8 +5914,8 @@ do
 			end
 		end
 		local _stkTb = p689 and p689:FindFirstChild("TextBox")
+		local _stkConn
 		if _stkTb then
-			local _stkConn
 			_stkConn = _stkTb.Changed:Connect(function()
 				if not p689.Parent or not _stkTb.Parent then
 					if _stkConn then _stkConn:Disconnect() _stkConn = nil end
@@ -5859,6 +5924,9 @@ do
 				local mode = t285[1]
 				if (mode == "Owned" or mode == "Donatable") and not _cachedOwnedMap then
 					_cachedOwnedMap = _readOwnedStickers()
+				elseif isUnstacked and not _cachedStackedMap then
+					_cachedStackedMap, _cachedUnstackedOwnedMap = _readStackAndUnstackedOwned()
+					_cachedOwnedMap = _cachedUnstackedOwnedMap
 				end
 				local q = string.lower(_stkTb.Text or "")
 				local visCount = 0
@@ -5873,8 +5941,8 @@ do
 					if vis then visCount += 1 end
 				end
 				if emptyHint then
-					if visCount == 0 and mode == "Donatable" then
-						emptyHint.Text = "No donatable stickers"
+					if visCount == 0 and (mode == "Donatable" or mode == "Unstacked" or mode == "Unstacked (Owned)" or mode == "Unstacked (Missing)") then
+						emptyHint.Text = (mode == "Donatable") and "No donatable stickers" or "No matching unstacked stickers"
 						emptyHint.Visible = true
 					else
 						emptyHint.Visible = false
@@ -5882,7 +5950,19 @@ do
 				end
 			end)
 		end
-		local t287 = isStacker and {
+		if p689 then
+			p689.Destroying:Once(function()
+				if _stkConn then pcall(_stkConn.Disconnect, _stkConn); _stkConn = nil end
+			end)
+		end
+		local t287 = isUnstacked and {
+			"Unstacked",
+			"Unstacked (Owned)",
+			"Unstacked (Missing)",
+			"All",
+			"Enabled",
+			"Disabled"
+		} or (isStacker and {
 			"Donatable",
 			"All",
 			"Enabled",
@@ -5892,27 +5972,88 @@ do
 			"Owned",
 			"Enabled",
 			"Disabled"
-		}
+		})
 		local function v4501(p692)
-			if p692 == "Owned" or p692 == "Donatable" then
+			if isUnstacked and (p692 == "Unstacked" or p692 == "Unstacked (Owned)" or p692 == "Unstacked (Missing)") then
+				_cachedStackedMap, _cachedUnstackedOwnedMap = _readStackAndUnstackedOwned()
+				_cachedOwnedMap = _cachedUnstackedOwnedMap
+			elseif p692 == "Owned" or p692 == "Donatable" then
 				_cachedOwnedMap = _readOwnedStickers()
 			end
 			_refreshStickerVisibility(p692)
 		end
 		v3820("Filter", t284, t287, nil, v4501, t285, 1, {
-			Width = 150
-		}).Button.Text = isStacker and "   Filter: Donatable" or "   Filter: All"
+			Width = isUnstacked and 185 or 150
+		}).Button.Text = isUnstacked and "   Filter: Unstacked" or (isStacker and "   Filter: Donatable" or "   Filter: All")
+		if isUnstacked or isStacker then
+			local _actRow = instanceNew("Frame")
+			_actRow.BackgroundTransparency = 1
+			_actRow.Size = UDim2.new(1, 0, 0, 24)
+			_actRow.Parent = p689
+			local _selAllBtn = instanceNew("TextButton")
+			_selAllBtn.Size = UDim2.fromOffset(118, 22)
+			_selAllBtn.Position = UDim2.fromOffset(0, 0)
+			_selAllBtn.BackgroundColor3 = Color3.fromRGB(36, 68, 48)
+			_selAllBtn.BorderSizePixel = 0
+			_selAllBtn.Font = Enum.Font.Highway
+			_selAllBtn.TextSize = 13
+			_selAllBtn.TextColor3 = Color3.fromRGB(220, 248, 226)
+			_selAllBtn.Text = "Select Visible"
+			_selAllBtn.Parent = _actRow
+			local _sac = instanceNew("UICorner"); _sac.CornerRadius = UDim.new(0, 4); _sac.Parent = _selAllBtn
+			local _clrBtn = instanceNew("TextButton")
+			_clrBtn.Size = UDim2.fromOffset(118, 22)
+			_clrBtn.Position = UDim2.fromOffset(124, 0)
+			_clrBtn.BackgroundColor3 = Color3.fromRGB(68, 36, 40)
+			_clrBtn.BorderSizePixel = 0
+			_clrBtn.Font = Enum.Font.Highway
+			_clrBtn.TextSize = 13
+			_clrBtn.TextColor3 = Color3.fromRGB(248, 220, 224)
+			_clrBtn.Text = "Clear Visible"
+			_clrBtn.Parent = _actRow
+			local _crc = instanceNew("UICorner"); _crc.CornerRadius = UDim.new(0, 4); _crc.Parent = _clrBtn
+			local _cSel = _selAllBtn.MouseButton1Click:Connect(function()
+				for _, v in ipairs(t286) do
+					if v[2] and v[2].Visible then
+						v[3] = true
+						v4492[v[1]] = true
+						local ov = v[2]:FindFirstChild("_StkCheck")
+						if ov then ov.Visible = true end
+					end
+				end
+				if t3.stacker then pcall(t3.stacker) end
+				if _G._AtlasRefreshSmartStackSummary then pcall(_G._AtlasRefreshSmartStackSummary) end
+				if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) else writefile("atlas1/" .. u62 .. ".json", HttpService:JSONEncode(t12)) end
+			end)
+			local _cClr = _clrBtn.MouseButton1Click:Connect(function()
+				for _, v in ipairs(t286) do
+					if v[2] and v[2].Visible then
+						v[3] = nil
+						v4492[v[1]] = nil
+						local ov = v[2]:FindFirstChild("_StkCheck")
+						if ov then ov.Visible = false end
+					end
+				end
+				if t3.stacker then pcall(t3.stacker) end
+				if _G._AtlasRefreshSmartStackSummary then pcall(_G._AtlasRefreshSmartStackSummary) end
+				if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) else writefile("atlas1/" .. u62 .. ".json", HttpService:JSONEncode(t12)) end
+			end)
+			_actRow.Destroying:Once(function()
+				pcall(_cSel.Disconnect, _cSel)
+				pcall(_cClr.Disconnect, _cClr)
+			end)
+		end
 		local clone = t7.ha:Clone()
 		clone.Size = UDim2.new(1, 0, 0, 4)
 		clone.Parent = p689
-		if isStacker then
+		if isStacker or isUnstacked then
 			emptyHint = instanceNew("TextLabel")
 			emptyHint.BackgroundTransparency = 1
 			emptyHint.Size = UDim2.new(1, 0, 0, 26)
 			emptyHint.Font = Enum.Font.Highway
 			emptyHint.TextSize = 15
 			emptyHint.TextColor3 = Color3.fromRGB(180, 180, 190)
-			emptyHint.Text = "No donatable stickers"
+			emptyHint.Text = isUnstacked and "No matching unstacked stickers" or "No donatable stickers"
 			emptyHint.Visible = false
 			emptyHint.Parent = p689
 		end
@@ -5971,9 +6112,17 @@ do
 			local sName = tostring(stickerType.Name or k)
 			local isStarSign = (string.find(tostring(k), "Star Sign", 1, true) ~= nil) or (string.find(sName, "Star Sign", 1, true) ~= nil)
 			local allowSticker = (not stickerType.Test and not stickerType.System and not stickerType.HiddenFromIndex)
-				and (isStacker
+				and ((isStacker or isUnstacked)
 					and (stickerType.CosmeticType == "Sticker" or isStarSign)
 					or (stickerType.CosmeticType == "Sticker" and not isStarSign))
+			if isUnstacked and allowSticker then
+				local skipSkins = (t12 and t12.toys and t12.toys.smartStackerSkipSkins ~= false)
+				local skipSigns = (t12 and t12.toys and t12.toys.smartStackerSkipStarSigns == true)
+				local isSkin = (string.find(sName, "Cub Skin", 1, true) ~= nil) or (string.find(sName, "Hive Skin", 1, true) ~= nil)
+				if (skipSkins and isSkin) or (skipSigns and isStarSign) then
+					allowSticker = false
+				end
+			end
 			if allowSticker then
 				local buffDesc = tostring(stickerType.StackBuffDesc or "")
 				local ImageButton = instanceNew("ImageButton")
@@ -5990,8 +6139,19 @@ do
 				ImageButton.Visible = _isStickerRowVisible(t288, t285[1])
 				table.insert(t286, t288)
 				local clone2 = TextLabel4:Clone()
+				clone2.Name = "_StkCheck"
 				clone2.Visible = v4513 and true or false
 				clone2.Parent = ImageButton
+				if isUnstacked and _cachedUnstackedOwnedMap and _cachedUnstackedOwnedMap[sName] and not (_cachedStackedMap and _cachedStackedMap[sName]) then
+					local ownedDot = instanceNew("Frame")
+					ownedDot.Size = UDim2.fromOffset(8, 8)
+					ownedDot.Position = UDim2.new(1, -10, 0, 2)
+					ownedDot.BackgroundColor3 = Color3.fromRGB(80, 235, 130)
+					ownedDot.BorderSizePixel = 0
+					ownedDot.ZIndex = 5
+					local odc = instanceNew("UICorner"); odc.CornerRadius = UDim.new(1, 0); odc.Parent = ownedDot
+					ownedDot.Parent = ImageButton
+				end
 				local ImageLabel2 = instanceNew("ImageLabel")
 				ImageLabel2.AnchorPoint = Vector2.new(0.5, 0.5)
 				ImageLabel2.BackgroundTransparency = 1
@@ -6015,17 +6175,17 @@ do
 				local UICorner2 = instanceNew("UICorner")
 				UICorner2.CornerRadius = UDim.new(0, 4)
 				UICorner2.Parent = TextLabel5
-				ImageButton.MouseEnter:Connect(function()
+				local _cEnterS = ImageButton.MouseEnter:Connect(function()
 					local guiInset = v13("GuiService"):GetGuiInset()
 					ImageLabel2:TweenSize(UDim2.fromScale(1.3, 1.3), Enum.EasingDirection.Out, Enum.EasingStyle.Quad, 0.15, true)
 					TextLabel5.Position = UDim2.fromOffset(ImageLabel2.AbsolutePosition.X + ImageLabel2.AbsoluteSize.X / 2 + guiInset.X - TextLabel5.Size.X.Offset / 2, ImageLabel2.AbsolutePosition.Y + guiInset.Y - 25)
 					TextLabel5.Parent = ScreenGui
 				end)
-				ImageButton.MouseLeave:Connect(function()
+				local _cLeaveS = ImageButton.MouseLeave:Connect(function()
 					ImageLabel2:TweenSize(UDim2.fromScale(1, 1), Enum.EasingDirection.Out, Enum.EasingStyle.Quad, 0.1, true)
 					TextLabel5.Parent = nil
 				end)
-				ImageButton.MouseButton1Click:Connect(function()
+				local _cClickS = ImageButton.MouseButton1Click:Connect(function()
 					if v4492[sName] then
 						clone2.Visible = false
 						t288[3] = nil
@@ -6037,7 +6197,14 @@ do
 					end
 					_refreshStickerVisibility(t285[1])
 					t3.stacker()
+					if isUnstacked and _G._AtlasRefreshSmartStackSummary then pcall(_G._AtlasRefreshSmartStackSummary) end
 					if _G.AtlasSavePreset then _G.AtlasSavePreset() else writefile("atlas1/" .. u62 .. ".json", HttpService:JSONEncode(t12)) end
+				end)
+				ImageButton.Destroying:Once(function()
+					pcall(function() _cEnterS:Disconnect() end)
+					pcall(function() _cLeaveS:Disconnect() end)
+					pcall(function() _cClickS:Disconnect() end)
+					pcall(function() TextLabel5:Destroy() end)
 				end)
 			end
 		end

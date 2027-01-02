@@ -246,22 +246,51 @@ do
 				end
 			end
 		end
+		local _spawnAlertsActive = {}
+		local _spawnAlertSeq = 0
+		local _GC_GOLD_COLOR = Color3.fromRGB(246, 206, 92)
+		local _gcRail = nil
+		local _gcTitle = nil
+		local function _gcPruneSpawnAlerts(nowTs)
+			for k, info in _spawnAlertsActive do
+				if info.expiresAt and nowTs >= info.expiresAt then
+					_spawnAlertsActive[k] = nil
+				end
+			end
+		end
 		local function _gcSyncUI()
-			if not (t12 and t12.rbc and t12.rbc.goldcogAlert) then
+			local masterOn = (t12 and t12.misc and t12.misc.spawnAlerts ~= false)
+			local gcOn = masterOn and (t12 and t12.rbc and t12.rbc.goldcogAlert == true)
+			if not masterOn then
 				_gcHide()
 				return
 			end
+			local nowTs = os.clock()
+			_gcPruneSpawnAlerts(nowTs)
 			local visible = {}
-			for key, info in _gcActive do
-				if not _gcDismissed[key] then
-					table.insert(visible, info)
+			if gcOn then
+				for key, info in _gcActive do
+					if not _gcDismissed[key] then
+						table.insert(visible, {
+							key = key,
+							subtitle = "Заспавнился Golden Cog",
+							field = tostring(info.field or "Unknown"),
+							color = _GC_GOLD_COLOR,
+							seenAt = info.seenAt or 0,
+							isLive = true,
+						})
+					end
 				end
 			end
-			table.sort(visible, function(a, b) return (a.seenAt or 0) < (b.seenAt or 0) end)
+			for key, info in _spawnAlertsActive do
+				table.insert(visible, info)
+			end
+			table.sort(visible, function(a, b) return (a.seenAt or 0) > (b.seenAt or 0) end)
 			if #visible == 0 then
 				_gcHide()
 				return
 			end
+			local topAccent = visible[1].color or _GC_GOLD_COLOR
 			local shown = math.min(#visible, _GC_MAX_ROWS)
 			local listH = shown * _GC_ROW_H + math.max(0, shown - 1) * _GC_ROW_GAP
 			local totalH = #visible * _GC_ROW_H + math.max(0, #visible - 1) * _GC_ROW_GAP
@@ -300,11 +329,12 @@ do
 					local cs = instanceNew("UIStroke"); cs.Color = Color3.fromRGB(65, 67, 71); cs.Transparency = 0.36; cs.Thickness = 1; cs.Parent = card
 
 					local rail = instanceNew("Frame")
-					rail.BackgroundColor3 = Color3.fromRGB(235, 192, 74)
+					rail.BackgroundColor3 = topAccent
 					rail.BorderSizePixel = 0
 					rail.Size = UDim2.new(1, 0, 0, 2)
 					rail.ZIndex = 3
 					rail.Parent = card
+					_gcRail = rail
 
 					local hdr = instanceNew("Frame")
 					hdr.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
@@ -328,9 +358,10 @@ do
 					title.Font = Enum.Font.GothamBold
 					title.TextSize = 12
 					title.TextXAlignment = Enum.TextXAlignment.Left
-					title.TextColor3 = Color3.fromRGB(246, 206, 92)
-					title.Text = "Golden Cogmower"
+					title.TextColor3 = topAccent
+					title.Text = "Spawn Alerts"
 					title.Parent = hdr
+					_gcTitle = title
 
 					local closeBtn = instanceNew("TextButton")
 					closeBtn.BackgroundColor3 = Color3.fromRGB(52, 53, 56)
@@ -355,6 +386,7 @@ do
 					end)
 					closeBtn.Activated:Connect(function()
 						for k in _gcActive do _gcDismissed[k] = true end
+						table.clear(_spawnAlertsActive)
 						_gcHide()
 					end)
 
@@ -381,6 +413,8 @@ do
 					_gcList.CanvasSize = UDim2.fromOffset(0, totalH)
 					_gcList.ScrollingEnabled = (#visible > _GC_MAX_ROWS)
 					_gcList.Active = (#visible > _GC_MAX_ROWS)
+					if _gcRail and _gcRail.Parent then _gcRail.BackgroundColor3 = topAccent end
+					if _gcTitle and _gcTitle.Parent then _gcTitle.TextColor3 = topAccent end
 					if not _gcDragging then
 						local cx, cy = _gcClampPos(_gcCard.Position.X.Offset, _gcCard.Position.Y.Offset, _GC_CARD_W, cardH, _gcGui)
 						if cx ~= _gcCard.Position.X.Offset or cy ~= _gcCard.Position.Y.Offset then
@@ -425,8 +459,9 @@ do
 						line1.Font = Enum.Font.GothamMedium
 						line1.TextSize = 11
 						line1.TextXAlignment = Enum.TextXAlignment.Left
-						line1.TextColor3 = Color3.fromRGB(246, 206, 92)
-						line1.Text = "Заспавнился Golden Cog"
+						line1.TextTruncate = Enum.TextTruncate.AtEnd
+						line1.TextColor3 = info.color or _GC_GOLD_COLOR
+						line1.Text = tostring(info.subtitle or "Alert")
 						line1.Parent = rf
 
 						local line2 = instanceNew("TextLabel")
@@ -444,6 +479,8 @@ do
 						_gcRowPool[info.key] = row
 					else
 						row.frame.Position = UDim2.fromOffset(0, yPos)
+						row.line1.TextColor3 = info.color or _GC_GOLD_COLOR
+						row.line1.Text = tostring(info.subtitle or "Alert")
 					end
 					if row.div then row.div.Visible = (idx > 1) end
 					local fName = tostring(info.field or "Unknown")
@@ -463,6 +500,63 @@ do
 			end)
 		end
 
+		_G._AtlasPushUnifiedAlert = function(kind, subtitle, fieldName, accentColor, ttlSec)
+			if not (t12 and t12.misc and t12.misc.spawnAlerts ~= false) then return end
+			local nowTs = os.clock()
+			_gcPruneSpawnAlerts(nowTs)
+			_spawnAlertSeq += 1
+			local fStr = tostring(fieldName or "Unknown Field")
+			local subStr = tostring(subtitle or kind or "Alert")
+			local key = "sp:" .. tostring(kind or "alert") .. ":" .. fStr .. ":" .. tostring(_spawnAlertSeq)
+			-- Dedupe identical kind+field+subtitle if already active
+			for existingKey, existing in _spawnAlertsActive do
+				if existing.subtitle == subStr and existing.field == fStr then
+					existing.seenAt = nowTs
+					existing.expiresAt = nowTs + (tonumber(ttlSec) or 25)
+					pcall(_gcSyncUI)
+					return
+				end
+			end
+			-- Keep list bounded to 10 transient alerts
+			local count = 0
+			local oldestKey, oldestTs = nil, math.huge
+			for ek, ev in _spawnAlertsActive do
+				count += 1
+				if (ev.seenAt or 0) < oldestTs then
+					oldestTs = ev.seenAt or 0
+					oldestKey = ek
+				end
+			end
+			if count >= 10 and oldestKey then
+				_spawnAlertsActive[oldestKey] = nil
+			end
+			_spawnAlertsActive[key] = {
+				key = key,
+				subtitle = subStr,
+				field = fStr,
+				color = accentColor or _GC_GOLD_COLOR,
+				seenAt = nowTs,
+				expiresAt = nowTs + (tonumber(ttlSec) or 25),
+				isLive = false,
+			}
+			pcall(_gcSyncUI)
+		end
+
+		_G._AtlasRefreshAlertUI = function(clearDismissed)
+			if clearDismissed then
+				table.clear(_gcDismissed)
+			end
+			if t12 and t12.misc and t12.misc.spawnAlerts == false then
+				table.clear(_spawnAlertsActive)
+				_gcHide()
+				return
+			end
+			if t12 and t12.rbc and t12.rbc.goldcogAlert then
+				pcall(_gcScanLive)
+			end
+			pcall(_gcSyncUI)
+		end
+
 		_G._AtlasOnGoldCogSpawn = function(id, ent)
 			local key = "id:" .. tostring(id)
 			local pos, field = _gcResolvePosAndField(ent, nil)
@@ -477,23 +571,15 @@ do
 			pcall(_gcSyncUI)
 		end
 
-		rbc.goldcogAlert = v3818("Golden Cogmower Alert", roboBearChallenge, function(on)
-			table.clear(_gcDismissed)
-			if on then
-				pcall(_gcScanLive)
-				pcall(_gcSyncUI)
-			else
-				_gcHide()
-			end
-			if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) end
-		end, rbc3, "goldcogAlert", {
-			Tooltip = "Shows a floating window when a Golden Cogmower spawns, displaying the field name and field icon."
-		})
-
 		t9:Add("goldCogAlertUI", function()
 			while true do
-				if t12 and t12.rbc and t12.rbc.goldcogAlert then
-					pcall(_gcScanLive)
+				if not (_AtlasCore and _AtlasCore.Active and ScreenGui and ScreenGui.Parent) then
+					break
+				end
+				if t12 and t12.misc and t12.misc.spawnAlerts ~= false then
+					if t12.rbc and t12.rbc.goldcogAlert then
+						pcall(_gcScanLive)
+					end
 					pcall(_gcSyncUI)
 				else
 					_gcHide()

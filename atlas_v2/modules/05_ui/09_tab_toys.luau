@@ -47,7 +47,10 @@ do
 				end
 			end
 			_fitToyTitle()
-			sw.Instance:GetPropertyChangedSignal("AbsoluteSize"):Connect(_fitToyTitle)
+			local _fitConn = sw.Instance:GetPropertyChangedSignal("AbsoluteSize"):Connect(_fitToyTitle)
+			sw.Instance.Destroying:Once(function()
+				if _fitConn then pcall(_fitConn.Disconnect, _fitConn); _fitConn = nil end
+			end)
 			task.defer(_fitToyTitle)
 		end
 		table.insert(_toyCdList, {
@@ -95,18 +98,41 @@ do
 					local effCd = (playCdSec and playCdSec > 0) and playCdSec or ((cdSec and cdSec > 0) and cdSec or rec.cd)
 					local rem = nil
 					local gbcAvail = nil
-					if rec.isGbc and toyObj and stats and stats.SystemTimes then
-						local pCdObj = toyObj:FindFirstChild("PlaytimeCooldown")
-						local pCd = (pCdObj and tonumber(pCdObj.Value)) or effCd
-						if pCd and pCd > 0 and totalPlay then
-							local lastG = tonumber(stats.SystemTimes.GingerbreadPlaytime) or totalPlay
-							local raw = (totalPlay - lastG + 10) / pCd + ((stats.Totals and tonumber(stats.Totals.GBCRem)) or 0)
-							local avail = math.floor(raw)
-							if avail >= 1 then
+					if rec.isGbc and stats then
+						local pCdObj = toyObj and toyObj:FindFirstChild("PlaytimeCooldown")
+						local pCd = (pCdObj and tonumber(pCdObj.Value)) or effCd or 7200
+						local tp = totalPlay
+						if not tp then
+							tp = (stats.Totals and tonumber(stats.Totals.Playtime))
+								or (stats.ToyPlaytimes and tonumber(stats.ToyPlaytimes[rec.key]))
+						end
+						local gbcRem = (stats.Totals and tonumber(stats.Totals.GBCRem)) or 0
+						local sysTimes = stats.SystemTimes
+						local lastG = (sysTimes and tonumber(sysTimes.GingerbreadPlaytime))
+							or (stats.ToyPlaytimes and tonumber(stats.ToyPlaytimes[rec.key]))
+						if pCd and pCd > 0 then
+							if tp and lastG then
+								local raw = (tp - lastG + 10) / pCd + gbcRem
+								local avail = math.floor(raw)
+								if avail >= 1 then
+									rem = 0
+									gbcAvail = avail
+								else
+									rem = math.clamp((1 - (raw - avail)) * pCd, 0, pCd)
+								end
+							elseif gbcRem >= 1 then
 								rem = 0
-								gbcAvail = avail
-							else
-								rem = math.max(0, (1 - (raw - avail)) * pCd)
+								gbcAvail = math.floor(gbcRem)
+							elseif tp and not lastG then
+								-- Never claimed yet / timestamp missing: compute from GBCRem or show ready/cooldown safely
+								local raw = (tp % pCd) / pCd + gbcRem
+								local avail = math.floor(raw)
+								if avail >= 1 then
+									rem = 0
+									gbcAvail = avail
+								else
+									rem = math.clamp((1 - raw) * pCd, 0, pCd)
+								end
 							end
 						end
 					end
@@ -182,9 +208,14 @@ do
 						end
 					end
 					local locked = false
-					if toyObj and ButtonText then
+					if toyObj and ButtonText and not rec.isGbc then
 						local okB, bTxt, bCol = pcall(u60, ButtonText, LocalPlayer, toyObj)
 						if okB and (not bTxt or bCol == "Red") and (rem == nil or rem <= 0) then
+							locked = true
+						end
+					elseif rec.isGbc and toyObj and ButtonText and rem == nil then
+						local okB, bTxt, bCol = pcall(u60, ButtonText, LocalPlayer, toyObj)
+						if okB and (not bTxt or bCol == "Red") then
 							locked = true
 						end
 					end
@@ -205,6 +236,7 @@ do
 			end
 		end
 	end
+	_G._AtlasRefreshToyCds = _refreshToyCds
 	local function _isToysVisible()
 		if not u32 or not u32.Visible then return false end
 		local tab = t5 and t5._tabs and t5._tabs["Toys"]
@@ -1944,6 +1976,49 @@ do
 		_G._AtlasAttachToyCd(toys.stacker, "Sticker Stack", 3600, "StickerStack")
 	end
 	toys.tickets = v3818("Use Tickets If No Sticker", Stickers, t3.stacker, toys2, "tickets")
+	if toys2.smartStacker == nil then toys2.smartStacker = false end
+	if toys2.smartStackerSkipSkins == nil then toys2.smartStackerSkipSkins = true end
+	if toys2.smartStackerSkipStarSigns == nil then toys2.smartStackerSkipStarSigns = false end
+	toys.smartStacker = v3818("Smart Auto-Stack Missing", Stickers, function(on)
+		if on and not toys2.stacker then
+			toys2.stacker = true
+			if toys.stacker then pcall(t5.ToggleSwitch, toys.stacker, true, true) end
+		end
+		if on and not toys2.enabled then
+			t5.ToggleSwitch(toys.enabled, true)
+		end
+		t3.stacker()
+	end, toys2, "smartStacker", {
+		Tooltip = "Automatically detects stickers missing from your Sticker Stack\nand donates them as soon as you obtain them."
+	})
+	toys.smartStackerSkipSkins = v3818("Smart: Skip Cub/Hive Skins", Stickers, function()
+		t3.stacker()
+		if _G._AtlasRefreshSmartStackSummary then pcall(_G._AtlasRefreshSmartStackSummary) end
+	end, toys2, "smartStackerSkipSkins")
+	toys.smartStackerSkipStarSigns = v3818("Smart: Skip Star Signs", Stickers, function()
+		t3.stacker()
+		if _G._AtlasRefreshSmartStackSummary then pcall(_G._AtlasRefreshSmartStackSummary) end
+	end, toys2, "smartStackerSkipStarSigns")
+	local _ssLbl = v3814("Stacked: — | Unstacked: — | Selected: 0", Stickers)
+	local function _refreshSmartStackSummary()
+		if not (_ssLbl and _ssLbl.Parent) then return end
+		local selN = 0
+		if type(toys2.smartStackerList) == "table" then
+			for _, on in pairs(toys2.smartStackerList) do
+				if on then selN += 1 end
+			end
+		end
+		if _G._AtlasScanStickers then
+			local info = _G._AtlasScanStickers()
+			local unstackedN = #(info.ownedUnstacked or {}) + #(info.missingUnowned or {})
+			_ssLbl.Text = string.format("Stacked: %d/%d | Unstacked: %d | Selected: %d", info.stackedCount or 0, info.totalCount or 0, unstackedN, selN)
+		else
+			_ssLbl.Text = string.format("Selected: %d (open to scan)", selN)
+		end
+	end
+	_G._AtlasRefreshSmartStackSummary = _refreshSmartStackSummary
+	v3823("Configure Stickers", "Unstacked Stickers", Stickers, toys2, "smartStackerList")
+	task.defer(_refreshSmartStackSummary)
 	v3823("Configure Stickers", "Stacker Stickers", Stickers, toys2, "stickers1")
 	toys.discard = v3818("Auto Discard Stickers", Stickers, v73, toys2, "discard")
 	v3823("Configure Stickers", "Discard Stickers", Stickers, toys2, "stickers2")
@@ -2528,18 +2603,387 @@ do
 				end)
 			end
 		end
-		reqLbl:GetPropertyChangedSignal("AbsoluteSize"):Connect(_onProgLblChanged)
-		missLbl:GetPropertyChangedSignal("AbsoluteSize"):Connect(_onProgLblChanged)
+		local _progC1 = reqLbl:GetPropertyChangedSignal("AbsoluteSize"):Connect(_onProgLblChanged)
+		local _progC2 = missLbl:GetPropertyChangedSignal("AbsoluteSize"):Connect(_onProgLblChanged)
+		reqLbl.Destroying:Once(function()
+			if _progC1 then pcall(_progC1.Disconnect, _progC1); _progC1 = nil end
+			if _progC2 then pcall(_progC2.Disconnect, _progC2); _progC2 = nil end
+		end)
+		-- Collapsible sub-ingredients tree directly inside Progression
+		local subBar = instanceNew("Frame")
+		subBar.Name = "ProgSubBar"
+		subBar.Size = UDim2.new(1, - 4, 0, 22)
+		subBar.BackgroundTransparency = 1
+		subBar.Parent = Progression.Box
+		local subToggleBtn = instanceNew("TextButton")
+		subToggleBtn.Name = "ProgSubToggleBtn"
+		subToggleBtn.Size = UDim2.new(1, - 66, 1, 0)
+		subToggleBtn.BackgroundColor3 = Color3.fromRGB(30, 33, 42)
+		subToggleBtn.BackgroundTransparency = 0.12
+		subToggleBtn.BorderSizePixel = 0
+		subToggleBtn.AutoButtonColor = false
+		subToggleBtn.Font = Enum.Font.GothamBold
+		subToggleBtn.TextSize = 10.5
+		subToggleBtn.TextColor3 = Color3.fromRGB(216, 224, 240)
+		subToggleBtn.Text = "Состав ▸"
+		subToggleBtn.Parent = subBar
+		local stc = instanceNew("UICorner")
+		stc.CornerRadius = UDim.new(0, 4)
+		stc.Parent = subToggleBtn
+		local sts = instanceNew("UIStroke")
+		sts.Color = Color3.fromRGB(68, 76, 94)
+		sts.Transparency = 0.45
+		sts.Thickness = 1
+		sts.Parent = subToggleBtn
+		local subCraftAllBtn = instanceNew("TextButton")
+		subCraftAllBtn.Name = "ProgCraftMissingBtn"
+		subCraftAllBtn.Size = UDim2.fromOffset(62, 22)
+		subCraftAllBtn.Position = UDim2.new(1, - 62, 0, 0)
+		subCraftAllBtn.BackgroundColor3 = Color3.fromRGB(46, 68, 112)
+		subCraftAllBtn.BackgroundTransparency = 0.1
+		subCraftAllBtn.BorderSizePixel = 0
+		subCraftAllBtn.AutoButtonColor = false
+		subCraftAllBtn.Font = Enum.Font.GothamBold
+		subCraftAllBtn.TextSize = 10
+		subCraftAllBtn.TextColor3 = Color3.fromRGB(238, 244, 255)
+		subCraftAllBtn.Text = "+ Крафт"
+		subCraftAllBtn.Parent = subBar
+		local scac = instanceNew("UICorner")
+		scac.CornerRadius = UDim.new(0, 4)
+		scac.Parent = subCraftAllBtn
+		local scas = instanceNew("UIStroke")
+		scas.Color = Color3.fromRGB(82, 148, 242)
+		scas.Transparency = 0.4
+		scas.Thickness = 1
+		scas.Parent = subCraftAllBtn
+		local subTree = instanceNew("ScrollingFrame")
+		subTree.Name = "ProgSubTreeFrame"
+		subTree.Size = UDim2.new(1, - 4, 0, 0)
+		subTree.CanvasSize = UDim2.new()
+		subTree.ScrollingDirection = Enum.ScrollingDirection.Y
+		subTree.ScrollBarThickness = 3
+		subTree.ScrollBarImageColor3 = Color3.fromRGB(76, 86, 108)
+		subTree.BackgroundColor3 = Color3.fromRGB(21, 23, 28)
+		subTree.BackgroundTransparency = 0.15
+		subTree.BorderSizePixel = 0
+		subTree.Visible = false
+		subTree.Parent = Progression.Box
+		local sftc = instanceNew("UICorner")
+		sftc.CornerRadius = UDim.new(0, 4)
+		sftc.Parent = subTree
+		local sfts = instanceNew("UIStroke")
+		sfts.Color = Color3.fromRGB(62, 68, 84)
+		sfts.Transparency = 0.55
+		sfts.Thickness = 1
+		sfts.Parent = subTree
+		local subOpen = false
+		local subExpanded = {}
+		local _getRec = function(key)
+			if not key then return nil end
+			if t11 and t11.GetBlenderRecipe then
+				local ok, def = pcall(u60, t11.GetBlenderRecipe, key)
+				if ok and type(def) == "table" then return def end
+			end
+			if t11 and t11.BlenderRecipes and type(t11.BlenderRecipes[key]) == "table" then
+				return t11.BlenderRecipes[key]
+			end
+			return nil
+		end
+		local function _dispEgg(k)
+			return (t11 and t11.EggTypes and t11.EggTypes[k] and t11.EggTypes[k].DisplayName) or tostring(k)
+		end
+		local function _makeMiniClock(parent, x, y, sz, color)
+			local ring = instanceNew("Frame")
+			ring.Size = UDim2.fromOffset(sz, sz)
+			ring.Position = UDim2.fromOffset(x, y)
+			ring.BackgroundColor3 = Color3.fromRGB(26, 22, 12)
+			ring.BackgroundTransparency = 0.08
+			ring.BorderSizePixel = 0
+			ring.ZIndex = 5
+			ring.Parent = parent
+			local rc = instanceNew("UICorner")
+			rc.CornerRadius = UDim.new(1, 0)
+			rc.Parent = ring
+			local rs = instanceNew("UIStroke")
+			rs.Color = color
+			rs.Thickness = 1.2
+			rs.Parent = ring
+			local h1 = instanceNew("Frame")
+			h1.BorderSizePixel = 0
+			h1.BackgroundColor3 = color
+			h1.AnchorPoint = Vector2.new(0.5, 1)
+			h1.Position = UDim2.new(0.5, 0, 0.5, 1)
+			h1.Size = UDim2.fromOffset(1, math.max(2, math.floor(sz * 0.34)))
+			h1.ZIndex = 6
+			h1.Parent = ring
+			local h2 = instanceNew("Frame")
+			h2.BorderSizePixel = 0
+			h2.BackgroundColor3 = color
+			h2.AnchorPoint = Vector2.new(0, 0.5)
+			h2.Position = UDim2.new(0.5, 0, 0.5, 0)
+			h2.Size = UDim2.fromOffset(math.max(2, math.floor(sz * 0.28)), 1)
+			h2.ZIndex = 6
+			h2.Parent = ring
+			return ring
+		end
+		local function _renderProgSubTree()
+			if not subTree or not subTree.Parent then return end
+			for _, ch in ipairs(subTree:GetChildren()) do
+				if ch:IsA("GuiObject") then ch:Destroy() end
+			end
+			if not subOpen then
+				subTree.Visible = false
+				subTree.Size = UDim2.new(1, - 4, 0, 0)
+				return
+			end
+			local info = _G._AtlasLastProgCost
+			if not info or type(info.list) ~= "table" or #info.list == 0 then
+				subTree.Visible = true
+				subTree.Size = UDim2.new(1, - 4, 0, 28)
+				subTree.CanvasSize = UDim2.fromOffset(0, 28)
+				local emptyL = instanceNew("TextLabel")
+				emptyL.Size = UDim2.new(1, - 12, 0, 24)
+				emptyL.Position = UDim2.fromOffset(6, 2)
+				emptyL.BackgroundTransparency = 1
+				emptyL.Font = Enum.Font.Gotham
+				emptyL.TextSize = 10
+				emptyL.TextColor3 = Color3.fromRGB(160, 168, 184)
+				emptyL.TextXAlignment = Enum.TextXAlignment.Left
+				emptyL.Text = "Нет данных о составе"
+				emptyL.Parent = subTree
+				return
+			end
+			local st = info.stats or (ClientStatCache and ClientStatCache.Get and select(2, pcall(u60, ClientStatCache.Get))) or {}
+			local eggs = (st and st.Eggs) or {}
+			local bMap = _G._AtlasGetBlenderItemTotals and _G._AtlasGetBlenderItemTotals(st) or {}
+			local flat = {}
+			local function pushNode(key, need, depth, path)
+				if not key or depth > 3 then return end
+				local rec = _getRec(key)
+				local hasChildren = rec and type(rec.Ingredients) == "table" and #rec.Ingredients > 0
+				local have = tonumber(eggs[key]) or 0
+				local bInfo = bMap and bMap[key]
+				local inB = (bInfo and tonumber(bInfo.total)) or 0
+				local id = path .. "/" .. tostring(key)
+				table.insert(flat, {
+					id = id,
+					key = key,
+					need = math.max(0, math.ceil(tonumber(need) or 0)),
+					have = have,
+					inB = inB,
+					bInfo = bInfo,
+					depth = depth,
+					craftable = hasChildren == true,
+				})
+				if hasChildren and subExpanded[id] then
+					local effShort = math.max(0, math.ceil(tonumber(need) or 0) - have - inB)
+					local mult = effShort > 0 and effShort or 1
+					for _, ing in ipairs(rec.Ingredients) do
+						if ing and ing.Type and ing.Type ~= "Honey" then
+							pushNode(ing.Type, (tonumber(ing.Amount) or 0) * mult, depth + 1, id)
+						end
+					end
+				end
+			end
+			for _, cv in ipairs(info.list) do
+				if cv and cv.Category ~= "Honey" and cv.Type then
+					pushNode(cv.Type, tonumber(cv.Amount) or 0, 0, "root")
+				end
+			end
+			local green = Color3.fromRGB(94, 216, 155)
+			local yellow = Color3.fromRGB(246, 206, 92)
+			local red = Color3.fromRGB(255, 116, 107)
+			local rowH = 22
+			local y = 3
+			for _, node in ipairs(flat) do
+				local indent = node.depth * 11
+				local row = instanceNew("Frame")
+				row.Size = UDim2.new(1, - 8 - indent, 0, rowH)
+				row.Position = UDim2.fromOffset(4 + indent, y)
+				row.BackgroundColor3 = Color3.fromRGB(30, 33, 42)
+				row.BackgroundTransparency = node.depth == 0 and 0.45 or 0.72
+				row.BorderSizePixel = 0
+				row.Parent = subTree
+				local rcr = instanceNew("UICorner")
+				rcr.CornerRadius = UDim.new(0, 3)
+				rcr.Parent = row
+				if node.depth > 0 then
+					local lineG = instanceNew("Frame")
+					lineG.BorderSizePixel = 0
+					lineG.BackgroundColor3 = Color3.fromRGB(96, 116, 144)
+					lineG.Position = UDim2.fromOffset(- 6, 0)
+					lineG.Size = UDim2.fromOffset(1, rowH)
+					lineG.Parent = row
+				end
+				local leftX = 4
+				if node.craftable then
+					local expBtn = instanceNew("TextButton")
+					expBtn.Size = UDim2.fromOffset(16, rowH)
+					expBtn.Position = UDim2.fromOffset(2, 0)
+					expBtn.BackgroundTransparency = 1
+					expBtn.Font = Enum.Font.GothamBold
+					expBtn.TextSize = 10
+					expBtn.TextColor3 = Color3.fromRGB(168, 198, 240)
+					expBtn.Text = subExpanded[node.id] and "▾" or "▸"
+					expBtn.Parent = row
+					expBtn.Activated:Connect(function()
+						subExpanded[node.id] = not subExpanded[node.id]
+						_renderProgSubTree()
+						if Progression and Progression.Open and t5.RefreshFolder then
+							pcall(t5.RefreshFolder, Progression)
+						end
+					end)
+					leftX = 18
+				end
+				local effHave = node.have + node.inB
+				local rawShort = math.max(0, node.need - node.have)
+				local effShort = math.max(0, node.need - effHave)
+				local col = rawShort == 0 and green or (node.inB > 0 and yellow or red)
+				if node.inB > 0 and rawShort > 0 then
+					_makeMiniClock(row, leftX, 6, 10, yellow)
+					leftX += 13
+				end
+				local canCraftBtn = node.craftable and effShort > 0
+				local rightPad = canCraftBtn and 26 or 4
+				local nameLbl = instanceNew("TextLabel")
+				nameLbl.Size = UDim2.new(1, -(leftX + rightPad + 76), 1, 0)
+				nameLbl.Position = UDim2.fromOffset(leftX, 0)
+				nameLbl.BackgroundTransparency = 1
+				nameLbl.Font = node.depth == 0 and Enum.Font.GothamBold or Enum.Font.Gotham
+				nameLbl.TextSize = 10
+				nameLbl.TextXAlignment = Enum.TextXAlignment.Left
+				nameLbl.TextTruncate = Enum.TextTruncate.AtEnd
+				nameLbl.TextColor3 = (node.inB > 0 and rawShort > 0) and yellow or Color3.fromRGB(228, 232, 240)
+				nameLbl.Text = _dispEgg(node.key)
+				nameLbl.Parent = row
+				local cntLbl = instanceNew("TextLabel")
+				cntLbl.Size = UDim2.fromOffset(74, rowH)
+				cntLbl.Position = UDim2.new(1, -(rightPad + 74), 0, 0)
+				cntLbl.BackgroundTransparency = 1
+				cntLbl.Font = Enum.Font.GothamBold
+				cntLbl.TextSize = 9.5
+				cntLbl.TextXAlignment = Enum.TextXAlignment.Right
+				cntLbl.TextColor3 = col
+				cntLbl.Text = (rawShort == 0) and ("✓ " .. v48(node.need)) or (v48(effHave) .. "/" .. v48(node.need))
+				cntLbl.Parent = row
+				if canCraftBtn then
+					local cb = instanceNew("TextButton")
+					cb.Size = UDim2.fromOffset(20, 16)
+					cb.Position = UDim2.new(1, - 22, 0, 3)
+					cb.BackgroundColor3 = Color3.fromRGB(48, 70, 120)
+					cb.BorderSizePixel = 0
+					cb.AutoButtonColor = false
+					cb.Font = Enum.Font.GothamBold
+					cb.TextSize = 11
+					cb.TextColor3 = Color3.fromRGB(238, 244, 255)
+					cb.Text = "+"
+					cb.Parent = row
+					local cbc = instanceNew("UICorner")
+					cbc.CornerRadius = UDim.new(0, 3)
+					cbc.Parent = cb
+					cb.Activated:Connect(function()
+						local api = _G.AtlasBlender16
+						if api and api.enqueue then
+							if api.enqueue(node.key, effShort) then
+								cb.Text = "✓"
+								task.delay(1.0, function()
+									if _G._AtlasRefreshProgReqs then pcall(_G._AtlasRefreshProgReqs) end
+								end)
+							end
+						end
+					end)
+				end
+				y += rowH + 2
+			end
+			y += 2
+			local maxH = math.min(220, math.max(28, y))
+			subTree.Visible = true
+			subTree.Size = UDim2.new(1, - 4, 0, maxH)
+			subTree.CanvasSize = UDim2.fromOffset(0, y)
+		end
+		_G._AtlasRefreshProgSubTree = _renderProgSubTree
+		subToggleBtn.Activated:Connect(function()
+			subOpen = not subOpen
+			subToggleBtn.Text = subOpen and "Состав ▾" or "Состав ▸"
+			_renderProgSubTree()
+			if Progression and Progression.Open and t5.RefreshFolder then
+				pcall(t5.RefreshFolder, Progression)
+			end
+		end)
+		subCraftAllBtn.Activated:Connect(function()
+			local api = _G.AtlasBlender16
+			local info = _G._AtlasLastProgCost
+			if not api or not info or type(info.list) ~= "table" then
+				subCraftAllBtn.Text = "Нет"
+				task.delay(1.0, function() if subCraftAllBtn and subCraftAllBtn.Parent then subCraftAllBtn.Text = "+ Крафт" end end)
+				return
+			end
+			local st = info.stats or (ClientStatCache and ClientStatCache.Get and select(2, pcall(u60, ClientStatCache.Get))) or {}
+			local eggs = (st and st.Eggs) or {}
+			local bMap = _G._AtlasGetBlenderItemTotals and _G._AtlasGetBlenderItemTotals(st) or {}
+			local orders, seen = {}, {}
+			local function collect(key, need, depth)
+				if not key or depth > 3 then return end
+				local rec = _getRec(key)
+				if not rec then return end
+				local have = tonumber(eggs[key]) or 0
+				local inB = (bMap[key] and tonumber(bMap[key].total)) or 0
+				local miss = math.max(0, math.ceil((tonumber(need) or 0) - have - inB))
+				if miss <= 0 then return end
+				if type(rec.Ingredients) == "table" then
+					for _, ing in ipairs(rec.Ingredients) do
+						if ing and ing.Type and ing.Type ~= "Honey" then
+							collect(ing.Type, (tonumber(ing.Amount) or 0) * miss, depth + 1)
+						end
+					end
+				end
+				if seen[key] then
+					seen[key].count += miss
+				else
+					local e = {name = key, count = miss}
+					seen[key] = e
+					table.insert(orders, e)
+				end
+			end
+			for _, cv in ipairs(info.list) do
+				if cv and cv.Category ~= "Honey" and cv.Type then
+					collect(cv.Type, tonumber(cv.Amount) or 0, 0)
+				end
+			end
+			if #orders == 0 then
+				subCraftAllBtn.Text = "Ок!"
+			else
+				local added = api.enqueueMany and api.enqueueMany(orders) or 0
+				if not api.enqueueMany then
+					for _, o in ipairs(orders) do
+						if api.enqueue(o.name, o.count) then added += 1 end
+					end
+				end
+				subCraftAllBtn.Text = "+" .. tostring(added)
+			end
+			task.delay(1.2, function()
+				if subCraftAllBtn and subCraftAllBtn.Parent then subCraftAllBtn.Text = "+ Крафт" end
+				if _G._AtlasRefreshProgReqs then pcall(_G._AtlasRefreshProgReqs) end
+			end)
+		end)
+		task.spawn(function()
+			while Progression and Progression.Instance and Progression.Instance.Parent do
+				task.wait(1.5)
+				if Progression.Open and (not ScreenGui or ScreenGui.Enabled) and _G._AtlasRefreshProgReqs then
+					pcall(_G._AtlasRefreshProgReqs)
+				end
+			end
+		end)
 	end
 	toys.progfolder = Progression
-	-- Move Blender and Equipment Goals directly underneath Progression in Toys left column
+	-- Move Goals & Blender and Blender Queue directly underneath Progression in Toys left column
 	task.defer(function()
 		local bf = t8 and t8._blenderFolder
 		local eq = t8 and t8._equipmentGoalsFolder
 		if not (Progression and Progression.Instance and Progression.Instance.Parent) then return end
 		local parentCol = Progression.Instance.Parent
-		if bf and bf.Instance then bf.Instance.Parent = parentCol end
 		if eq and eq.Instance then eq.Instance.Parent = parentCol end
+		if bf and bf.Instance then bf.Instance.Parent = parentCol end
 		local ordered = {}
 		for _, ch in ipairs(parentCol:GetChildren()) do
 			if ch:IsA("GuiObject") and ch ~= (bf and bf.Instance) and ch ~= (eq and eq.Instance) then
@@ -2558,13 +3002,13 @@ do
 			end
 			seq += 10
 		end
-		if bf and bf.Instance then
-			bf.Instance.LayoutOrder = progOrder + 1
-			if t5.RefreshFolder then pcall(t5.RefreshFolder, bf) end
-		end
 		if eq and eq.Instance then
-			eq.Instance.LayoutOrder = progOrder + 2
+			eq.Instance.LayoutOrder = progOrder + 1
 			if t5.RefreshFolder then pcall(t5.RefreshFolder, eq) end
+		end
+		if bf and bf.Instance then
+			bf.Instance.LayoutOrder = progOrder + 2
+			if t5.RefreshFolder then pcall(t5.RefreshFolder, bf) end
 		end
 		if t5.RefreshFolder then pcall(t5.RefreshFolder, Progression) end
 	end)
@@ -3362,6 +3806,9 @@ do
 		if p751 and not t9:Get("beequipsdel") then
 			t9:Add("beequipsdel", function()
 				while true do
+					if not (_AtlasCore and _AtlasCore.Active and ScreenGui and ScreenGui.Parent) then
+						break
+					end
 					if toys2.enabled and misc.bqdel2 then
 						local v4740 = u60(ClientStatCache.UpdateIfOlderThan, nil, 29)
 						for _, v in ipairs({

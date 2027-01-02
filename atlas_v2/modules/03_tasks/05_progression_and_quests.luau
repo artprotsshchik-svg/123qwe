@@ -88,7 +88,11 @@
 					return
 				end
 				local claimList = {}
-				if claimAll then
+				if t12.autoquest.onlyBeeBear == true then
+					if Value3 then
+						table.insert(claimList, "Bee Bear")
+					end
+				elseif claimAll then
 					if Value3 then
 						table.insert(claimList, "Bee Bear")
 					end
@@ -448,9 +452,9 @@
 				},
 				menuwhitelist = {
 					farming = {
-						field1 = true,
-						field2 = true,
-						field3 = true,
+						field1 = false,
+						field2 = false,
+						field3 = false,
 						fieldinterval = true,
 						autofarm = true,
 						sprinklers = true,
@@ -482,9 +486,11 @@
 						end
 					end
 					if not firstName then
+						_G._AtlasLastProgCost = nil
 						toysUI.nextitem.Text = "Next item: ?"
 						toysUI.itemcosts.Text = "Requirements: ?"
 						if toysUI.itemmissing then toysUI.itemmissing.Text = "Missing: ?" end
+						if _G._AtlasRefreshProgSubTree then pcall(_G._AtlasRefreshProgSubTree) end
 						if toysUI.progfolder and t5.RefreshFolder then t5.RefreshFolder(toysUI.progfolder) end
 						return
 					end
@@ -530,9 +536,11 @@
 						end
 					end
 					if not spec then
+						_G._AtlasLastProgCost = nil
 						toysUI.nextitem.Text = "Next item: " .. tostring(firstName)
 						toysUI.itemcosts.Text = "Requirements: ?"
 						if toysUI.itemmissing then toysUI.itemmissing.Text = "Missing: ?" end
+						if _G._AtlasRefreshProgSubTree then pcall(_G._AtlasRefreshProgSubTree) end
 						if toysUI.progfolder and t5.RefreshFolder then t5.RefreshFolder(toysUI.progfolder) end
 						return
 					end
@@ -541,8 +549,10 @@
 					local cost = u60(t11.ItemPackages.GetCost, pkg, st)
 					local honey = (LocalPlayer and LocalPlayer:FindFirstChild("CoreStats") and LocalPlayer.CoreStats:FindFirstChild("Honey") and LocalPlayer.CoreStats.Honey.Value) or 0
 					local eggs = (st and st.Eggs) or {}
+					local bMap = _G._AtlasGetBlenderItemTotals and _G._AtlasGetBlenderItemTotals(st) or nil
 					local reqLines, missLines = {}, {}
 					local listCost = (type(cost) == "table" and not cost[1] and {cost}) or (type(cost) == "table" and cost) or {}
+					_G._AtlasLastProgCost = {itemName = firstName, list = listCost, stats = st}
 					for _, cv in ipairs(listCost) do
 						local need = tonumber(cv.Amount) or 0
 						if cv.Category == "Honey" then
@@ -557,13 +567,29 @@
 						else
 							local dName = (t11.EggTypes and t11.EggTypes[cv.Type] and t11.EggTypes[cv.Type].DisplayName) or tostring(cv.Type)
 							local have = tonumber(eggs[cv.Type]) or 0
+							local bInfo = bMap and bMap[cv.Type]
+							local inBlender = (bInfo and tonumber(bInfo.total)) or 0
+							local effHave = have + inBlender
 							local short = math.max(0, need - have)
+							local effShort = math.max(0, need - effHave)
 							if u60(t11.ItemPackages.PlayerHas, cv, st) or short <= 0 then
-								table.insert(reqLines, "<font color=\"#5aff5a\">" .. need .. "x " .. dName .. "</font>")
+								table.insert(reqLines, "<font color=\"#5aff5a\">" .. v48(need) .. "x " .. dName .. "</font>")
 								table.insert(missLines, "<font color=\"#5aff5a\">✓</font>")
+							elseif inBlender > 0 then
+								table.insert(reqLines, "<font color=\"#f6ce5c\">⏳ " .. v48(effHave) .. "/" .. v48(need) .. " " .. dName .. "</font>")
+								if effShort <= 0 then
+									local etaTxt = ""
+									if bInfo and bInfo.isCrafting and bInfo.left and bInfo.left > 0 then
+										local s = math.floor(bInfo.left)
+										etaTxt = string.format(" %d:%02d", s // 60, s % 60)
+									end
+									table.insert(missLines, "<font color=\"#f6ce5c\">⏳" .. etaTxt .. " готовится</font>")
+								else
+									table.insert(missLines, "<font color=\"#f6ce5c\">⏳ " .. v48(effShort) .. "x " .. dName .. "</font>")
+								end
 							else
-								table.insert(reqLines, "<font color=\"#ff6040\">" .. need .. "x " .. dName .. "</font>")
-								table.insert(missLines, "<font color=\"#ff6040\">" .. short .. "x " .. dName .. "</font>")
+								table.insert(reqLines, "<font color=\"#ff6040\">" .. v48(need) .. "x " .. dName .. "</font>")
+								table.insert(missLines, "<font color=\"#ff6040\">" .. v48(short) .. "x " .. dName .. "</font>")
 							end
 						end
 					end
@@ -572,6 +598,7 @@
 					if toysUI.itemmissing then
 						toysUI.itemmissing.Text = "Missing:\n" .. (#missLines > 0 and table.concat(missLines, "\n") or "?")
 					end
+					if _G._AtlasRefreshProgSubTree then pcall(_G._AtlasRefreshProgSubTree) end
 					if toysUI.progfolder and t5.RefreshFolder then t5.RefreshFolder(toysUI.progfolder) end
 				end)
 				return okR
@@ -965,14 +992,34 @@
 												elseif v2.Category ~= "Honey" then
 													local _dNm = t11.EggTypes[v2.Type].DisplayName
 													if u60(t11.ItemPackages.PlayerHas, v2, p392) then
-														table.insert(t166, "<font color=\"#5aff5a\">" .. v2.Amount .. "x " .. _dNm .. "</font>")
+														table.insert(t166, "<font color=\"#5aff5a\">" .. v48(v2.Amount) .. "x " .. _dNm .. "</font>")
 														table.insert(t166Miss, "<font color=\"#5aff5a\">✓</font>")
 													else
 														v2651 = false
 														local _haveAmt = (p392 and p392.Eggs and tonumber(p392.Eggs[v2.Type])) or 0
-														local _shortAmt = math.max(0, (tonumber(v2.Amount) or 0) - _haveAmt)
-														table.insert(t166, "<font color=\"#ff6040\">" .. v2.Amount .. "x " .. _dNm .. "</font>")
-														table.insert(t166Miss, "<font color=\"#ff6040\">" .. _shortAmt .. "x " .. _dNm .. "</font>")
+														local _needAmt = tonumber(v2.Amount) or 0
+														local _shortAmt = math.max(0, _needAmt - _haveAmt)
+														local _bMap = _G._AtlasGetBlenderItemTotals and _G._AtlasGetBlenderItemTotals(p392) or nil
+														local _bInfo = _bMap and _bMap[v2.Type]
+														local _inB = (_bInfo and tonumber(_bInfo.total)) or 0
+														if _inB > 0 then
+															local _effHave = _haveAmt + _inB
+															local _effShort = math.max(0, _needAmt - _effHave)
+															table.insert(t166, "<font color=\"#f6ce5c\">⏳ " .. v48(_effHave) .. "/" .. v48(_needAmt) .. " " .. _dNm .. "</font>")
+															if _effShort <= 0 then
+																local _etaTxt = ""
+																if _bInfo and _bInfo.isCrafting and _bInfo.left and _bInfo.left > 0 then
+																	local _s = math.floor(_bInfo.left)
+																	_etaTxt = string.format(" %d:%02d", _s // 60, _s % 60)
+																end
+																table.insert(t166Miss, "<font color=\"#f6ce5c\">⏳" .. _etaTxt .. " готовится</font>")
+															else
+																table.insert(t166Miss, "<font color=\"#f6ce5c\">⏳ " .. v48(_effShort) .. "x " .. _dNm .. "</font>")
+															end
+														else
+															table.insert(t166, "<font color=\"#ff6040\">" .. v48(_needAmt) .. "x " .. _dNm .. "</font>")
+															table.insert(t166Miss, "<font color=\"#ff6040\">" .. v48(_shortAmt) .. "x " .. _dNm .. "</font>")
+														end
 														if s10 ~= "Sprinkler" and v2.craft then
 															table.insert(p396, {
 																Cost = v2,
@@ -1178,7 +1225,7 @@
 								break
 							end
 						end
-						if menuwhitelist then
+						if menuwhitelist and v2704 and k ~= "farming.field1" and k ~= "farming.field2" and k ~= "farming.field3" then
 							t5.SetDropdown(v2704, v)
 						end
 					end
@@ -1843,6 +1890,133 @@
 								end
 							end
 						end
+					end
+					local function _ensureShopItemsMap()
+						if not t21.shopitems then
+							t21.shopitems = {}
+							local shops = workspace:FindFirstChild("Shops")
+							if shops then
+								for _, v in ipairs(shops:GetChildren()) do
+									local itemsF = v:FindFirstChild("Items")
+									if itemsF then
+										for _, child in ipairs(itemsF:GetChildren()) do
+											local nm = child.Name
+											if nm == "Hydroponic Planter" then
+												nm = "HydroponicPlanter"
+											elseif nm == "Petal Planter" then
+												nm = "PetalPlanter"
+											end
+											t21.shopitems[nm] = v.Name
+										end
+									end
+								end
+							end
+						end
+						return t21.shopitems
+					end
+					local function _equipCollectorViaShop(ctx, toolName)
+						if not toolName or toolName == "" then
+							return false
+						end
+						local stats = u60(ClientStatCache.Get)
+						if not stats then
+							return false
+						end
+						if stats.EquippedCollector == toolName then
+							return true
+						end
+						local owned = false
+						if type(stats.Collectors) == "table" then
+							for _, cname in ipairs(stats.Collectors) do
+								if cname == toolName then
+									owned = true
+									break
+								end
+							end
+						end
+						if not owned then
+							return false
+						end
+						local sMap = _ensureShopItemsMap()
+						local shopName = sMap and sMap[toolName]
+						local shopPos = shopName and t27 and t27[shopName]
+						if not shopName or not shopPos then
+							return false
+						end
+						t6.status(true, "Auto Quest: Swapping tool to " .. tostring(toolName))
+						if shopName == "GummyBearShop" and handlers and handlers["Glue Dispenser"] then
+							if not handlers["Glue Dispenser"](ctx, t27.GummyBearShop) then
+								return "busy"
+							end
+						elseif not v133(ctx, shopPos, shopName, nil, true) then
+							return "busy"
+						end
+						wait(0.25)
+						local okEq, resEq = pcall(function()
+							return Events.ItemPackageEvent:InvokeServer("Equip", {
+								Type = toolName,
+								Category = "Collector"
+							})
+						end)
+						if okEq and resEq then
+							wait(0.25)
+							u60(ClientStatCache.Update)
+							return true
+						end
+						return false
+					end
+					do
+						local wantTool = nil
+						if t12.autoquest and t12.autoquest.tools then
+							for _, pv in ipairs(t30.priority) do
+								if pv.Type == "Tool" and pv.Tool then
+									wantTool = pv.Tool
+									break
+								end
+							end
+						end
+						if wantTool then
+							local stats = u60(ClientStatCache.Get)
+							local curEq = stats and stats.EquippedCollector
+							if curEq and curEq ~= wantTool then
+								if not t18._savedTempTool then
+									t18._savedTempTool = curEq
+								end
+								local eqRes = _equipCollectorViaShop(p399, wantTool)
+								if eqRes == "busy" then
+									return true
+								elseif eqRes == true then
+									t18._activeTempTool = wantTool
+								end
+							end
+						elseif t18._savedTempTool then
+							local restoreName = t18._savedTempTool
+							local eqRes = _equipCollectorViaShop(p399, restoreName)
+							if eqRes == "busy" then
+								return true
+							else
+								t18._savedTempTool = nil
+								t18._activeTempTool = nil
+							end
+						end
+					end
+					_G._AtlasRestoreTempTool = function()
+						if not t18 or not t18._savedTempTool then
+							return
+						end
+						local restoreName = t18._savedTempTool
+						task.spawn(function()
+							pcall(function()
+								local dummyCtx = t1 and t1.context or {}
+								local res = _equipCollectorViaShop(dummyCtx, restoreName)
+								if res == true then
+									if t18 then
+										t18._savedTempTool = nil
+										t18._activeTempTool = nil
+									end
+								end
+							end)
+						end)
 					end
 				end, nil, "questspriority", {"passive"})
 			end
@@ -3806,7 +3980,16 @@
 				else
 					t6.status(nil, "Doing", p417.Name)
 				end
-				if Name == "Glue Dispenser" and not handlers["Glue Dispenser"](p416, p417.Position) or Name ~= "Glue Dispenser" and not v133(p416, p417.Position, Name, p417.Waypoints, true) then
+				if Name == "Glue Dispenser" and not handlers["Glue Dispenser"](p416, p417.Position) then
+					return true
+				elseif Name == "Night Memory Match" then
+					local okMM = v133(p416, p417.Position, Name, p417.Waypoints, true)
+					if not okMM and not p416.cancelled then
+						task.wait(0.5)
+						okMM = v133(p416, p417.Position, Name, nil, true)
+					end
+					if not okMM then return true end
+				elseif Name ~= "Glue Dispenser" and not v133(p416, p417.Position, Name, p417.Waypoints, true) then
 					return true
 				end
 				if Name == "Sticker Printer" then
@@ -4356,7 +4539,7 @@
 					t150 = t151
 					if t18 then t18._toyMeta = t150 end
 					t1.tasks.toys = true
-					if t1.task1 and t1.priority.toys <= t1.task1.priority then
+					if t1.task1 and t1.priority and t1.priority.toys and t1.task1.priority and t1.priority.toys <= t1.task1.priority then
 						t1.context.cancelled = true
 					end
 				elseif p418 == "toggle" then
@@ -4430,7 +4613,7 @@
 						end
 					end
 					u2206 = nil
-					if t1.task1 and t1.priority.toys <= t1.task1.priority then
+					if t1.task1 and t1.priority and t1.priority.toys and t1.task1.priority and t1.priority.toys <= t1.task1.priority then
 						t1.context.cancelled = true
 					end
 				else
@@ -5401,6 +5584,57 @@
 					t1:Cancel("rbc", t12.rbc.enabled, t1.task1, "cancelled", true)
 					t1:Cancel("stacker", t12.toys.stacker, t1.task1, "cancelled", true)
 				end
+				_G._AtlasScanStickers = function()
+					local res = {stackedCount = 0, totalCount = 0, ownedUnstacked = {}, missingUnowned = {}}
+					pcall(function()
+						local st = u60(ClientStatCache.Get)
+						if not st then return end
+						local stackMap = {}
+						if t11 and t11.StickerStack and type(t11.StickerStack.GetStickerStackMap) == "function" then
+							local okM, sm = pcall(u60, t11.StickerStack.GetStickerStackMap, st)
+							if okM and type(sm) == "table" then stackMap = sm end
+						end
+						local donatableNames = {}
+						if t11 and t11.StickerStack and type(t11.StickerStack.GetDonatableStickerFiles) == "function" then
+							local okF, files = pcall(u60, t11.StickerStack.GetDonatableStickerFiles, st)
+							if okF and type(files) == "table" then
+								for _, f in ipairs(files) do
+									local nm = (type(f.GetTypeName) == "function") and u60(f.GetTypeName, f) or nil
+									if type(nm) == "string" and nm ~= "" then
+										donatableNames[nm] = true
+									end
+								end
+							end
+						end
+						local skipSkins = (t12.toys.smartStackerSkipSkins ~= false)
+						local skipSigns = (t12.toys.smartStackerSkipStarSigns == true)
+						local bl = (type(t12.toys.smartStackerBlacklist) == "table") and t12.toys.smartStackerBlacklist or {}
+						if t11 and type(t11.StickerTypes) == "table" then
+							for k, stDef in t11.StickerTypes do
+								if type(stDef) == "table" and not stDef.Test and not stDef.System and not stDef.HiddenFromIndex then
+									local nm = tostring(stDef.Name or k)
+									local isSkin = string.find(nm, "Cub Skin", 1, true) or string.find(nm, "Hive Skin", 1, true)
+									local isSign = string.find(nm, "Star Sign", 1, true) or string.find(tostring(k), "Star Sign", 1, true)
+									if (stDef.CosmeticType == "Sticker" or isSign) and (not skipSkins or not isSkin) and (not skipSigns or not isSign) then
+										res.totalCount += 1
+										if stackMap[nm] then
+											res.stackedCount += 1
+										elseif not bl[nm] then
+											if donatableNames[nm] then
+												table.insert(res.ownedUnstacked, nm)
+											else
+												table.insert(res.missingUnowned, nm)
+											end
+										end
+									end
+								end
+							end
+						end
+						table.sort(res.ownedUnstacked)
+						table.sort(res.missingUnowned)
+					end)
+					return res
+				end
 				t1:Add("stacker", function(p426, p427)
 					if t12.toys.enabled then
 						if (not u2911 or not (os.clock() < u2911)) and (not t12.rbc.stacker or not t12.rbc.stackerrbc or p427) then
@@ -5410,7 +5644,7 @@
 								Requirements = require(stickerStack.Requirements)
 							end
 							local v2917 = u60(ClientStatCache.Get)
-							if not (t12.toys.stickers1 or u60(t11.StatReqs, v2917, Requirements)) then
+							if not (t12.toys.smartStacker or t12.toys.stickers1 or u60(t11.StatReqs, v2917, Requirements)) then
 								u2911 = os.clock() + 300
 								return
 							end
@@ -5425,8 +5659,31 @@
 								u2911 = os.clock() + v2918
 								return
 							end
-							if t12.toys.stickers1 then
-								local v2921 = u60(t11.StickerStack.GetDonatableStickerFiles, v2917)
+							local v2921 = u60(t11.StickerStack.GetDonatableStickerFiles, v2917)
+							if t12.toys.smartStacker and type(v2921) == "table" then
+								local stackMap = {}
+								if t11.StickerStack and type(t11.StickerStack.GetStickerStackMap) == "function" then
+									local okM, sm = pcall(u60, t11.StickerStack.GetStickerStackMap, v2917)
+									if okM and type(sm) == "table" then stackMap = sm end
+								end
+								local skipSkins = (t12.toys.smartStackerSkipSkins ~= false)
+								local skipSigns = (t12.toys.smartStackerSkipStarSigns == true)
+								local bl = (type(t12.toys.smartStackerBlacklist) == "table") and t12.toys.smartStackerBlacklist or {}
+								local selList = (type(t12.toys.smartStackerList) == "table" and next(t12.toys.smartStackerList) ~= nil) and t12.toys.smartStackerList or nil
+								for _, v in ipairs(v2921) do
+									local nm = u60(v.GetTypeName, v)
+									if nm and not stackMap[nm] and not bl[nm] and (not selList or selList[nm]) then
+										local isSkin = string.find(nm, "Cub Skin", 1, true) or string.find(nm, "Hive Skin", 1, true)
+										local isSign = string.find(nm, "Star Sign", 1, true)
+										if (not skipSkins or not isSkin) and (not skipSigns or not isSign) then
+											v2920 = nm
+											v2919 = v
+											break
+										end
+									end
+								end
+							end
+							if not v2919 and t12.toys.stickers1 and type(v2921) == "table" then
 								for _, v in ipairs(v2921) do
 									local v2924 = u60(v.GetTypeName, v)
 									if v2924 and not (string.find(v2924, "Cub Skin", 1, true) or string.find(v2924, "Hive Skin", 1, true) or not t12.toys.stickers1[v2924]) then

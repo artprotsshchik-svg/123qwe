@@ -30,6 +30,9 @@
 						t9:CancelAll()
 					end
 					_AtlasCore.RunCleanup()
+					if AtlasV2 and AtlasV2.Lifecycle and AtlasV2.Lifecycle.shutdown then
+						pcall(AtlasV2.Lifecycle.shutdown, "destroy")
+					end
 					if t4 then
 						for k in t4 do
 							_AtlasCore.SafeRestore(k)

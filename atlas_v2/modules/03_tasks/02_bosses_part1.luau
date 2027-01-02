@@ -1065,7 +1065,7 @@
 							local toys = t12.toys
 							while RunService.Heartbeat:Wait() do
 								if (not u1947 or u1947 < os.clock()) and autofarm.enabled and u27 and toys.enabled and boosters.enabled and boosters.allowed and t1.task1 then
-									if not (t1.priority.boostersmaintain < t1.task1.priority) then
+									if not (t1.priority and t1.priority.boostersmaintain and t1.task1.priority and t1.priority.boostersmaintain < t1.task1.priority) then
 										continue
 									end
 									v1958(nil, true)
@@ -1099,7 +1099,8 @@
 						return true
 					end
 					local combat = t12.combat
-					if combat.mondotime < 15 then
+					local _mTime = tonumber(combat and combat.mondotime) or 0
+					if _mTime < 15 then
 						local GuiAttachment = p326.Head:FindFirstChild("GuiAttachment")
 						if not GuiAttachment then
 							return true
@@ -1122,8 +1123,8 @@
 						if not Scale then
 							return true
 						end
-						if combat.mondotime < Scale * 15 then
-							u2014 = os.clock() + Scale * 15 - combat.mondotime
+						if _mTime < Scale * 15 then
+							u2014 = os.clock() + Scale * 15 - _mTime
 							return
 						end
 					end
@@ -1182,7 +1183,7 @@
 					if u2014 and os.clock() < u2014 then
 						return
 					end
-					if u108 < 25 then
+					if (u108 or 0) < 25 then
 						u2014 = os.clock() + 300
 						return
 					end

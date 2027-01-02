@@ -11,24 +11,64 @@
 	do
 		local Farming2 = v3816("Farming", Farming)
 		farming.farmingfolder = Farming2
+		local _fieldCancelTasks = {
+			setfield = true, movetofield = true, farm = true, token = true,
+			leaves = true, bubbles = true, flames = true, marks = true,
+			balloons = true, clouds = true, precise = true, precisemark = true,
+			sprinklers = true, petals = true, fuzzbombs = true, coconuts = true,
+		}
 		local function v4536(p694, p695)
-			if p695 ~= p694 and t1.task1 and t1.task1.name == "setfield" then
-				t1.context.cancelled = true
+			if p695 ~= p694 then
+				local suppressed = (t18 and t18._suppressPresetSave)
+				if not suppressed then
+					if _G._AtlasInvalidateFarmPosPattern then pcall(_G._AtlasInvalidateFarmPosPattern) end
+					if farming.refreshFarmPosLabel then
+						pcall(farming.refreshFarmPosLabel)
+					end
+					if type(p694) == "string" and t13 and t13[p694] then
+						pcall(v123, p694, true)
+					end
+				end
+				if t1 and t1.task1 and _fieldCancelTasks[t1.task1.name] then
+					t1.context.cancelled = true
+				end
+				if not suppressed and _G.AtlasSavePreset then
+					pcall(_G.AtlasSavePreset, true)
+				end
+			end
+		end
+		local function _onAuxFieldChanged(p694, p695)
+			if p695 ~= p694 then
+				if autofarm.multiplefields and t1 and t1.task1 and t1.task1.name == "setfield" then
+					t1.context.cancelled = true
+				end
+				if not (t18 and t18._suppressPresetSave) and _G.AtlasSavePreset then
+					pcall(_G.AtlasSavePreset, true)
+				end
 			end
 		end
 		farming.field1 = v3820("Field 1", Farming2, t13, true, v4536, autofarm, "field1", {
 			Field = true
 		})
-		farming.field2 = v3820("Field 2", Farming2, t13, true, v4536, autofarm, "field2", {
+		farming.field2 = v3820("Field 2", Farming2, t13, true, _onAuxFieldChanged, autofarm, "field2", {
 			Field = true,
 			Start = "None"
 		})
-		farming.field3 = v3820("Field 3", Farming2, t13, true, v4536, autofarm, "field3", {
+		farming.field3 = v3820("Field 3", Farming2, t13, true, _onAuxFieldChanged, autofarm, "field3", {
 			Field = true,
 			Start = "None"
 		})
 		farming.fieldinterval = v3821("Field Interval (minutes)", Farming2, nil, 1, 60, autofarm, "fieldinterval", {
 			Left = true
+		})
+		if autofarm.smartFieldOverride == nil then autofarm.smartFieldOverride = false end
+		farming.smartFieldOverride = v3818("Smart Field Override", Farming2, function()
+			if t1 and t1.task1 and t1.task1.name == "setfield" then
+				t1.context.cancelled = true
+			end
+			if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset, true) end
+		end, autofarm, "smartFieldOverride", {
+			Tooltip = "If the chosen field has full nectar (>=98%) and no active field boost,\nsmartly switches back to Field 1 or another useful field."
 		})
 		farming.autofarm = v3818("Autofarm", Farming2, function(p696)
 			if not p696 then
@@ -56,66 +96,126 @@
 		if autofarm.farmposenabled == nil then autofarm.farmposenabled = false end
 		if autofarm.farmposition == nil then autofarm.farmposition = false end
 		if tonumber(autofarm.farmposradius) == nil then autofarm.farmposradius = 25 end
-		local _farmPosLbl = v3814("Pos: Not set", Farming2)
+		if type(autofarm.farmposdir) ~= "string" or autofarm.farmposdir == "" then autofarm.farmposdir = "Center" end
+		if autofarm.farmposmode ~= "Custom" and autofarm.farmposmode ~= "Direction" then
+			autofarm.farmposmode = (type(autofarm.farmposition) == "table" and tonumber(autofarm.farmposition.X)) and "Custom" or "Direction"
+		end
+		local _farmPosLbl = v3814("Pos: Direction (Center)", Farming2)
+		local _dirBtns = {}
+		local _dirDefs = {
+			{"Up-Left", "↖"}, {"Up", "↑"}, {"Up-Right", "↗"},
+			{"Left", "←"}, {"Center", "●"}, {"Right", "→"},
+			{"Down-Left", "↙"}, {"Down", "↓"}, {"Down-Right", "↘"},
+		}
 		local function _refreshFarmPosLabel()
-			if not (_farmPosLbl and _farmPosLbl.Parent) then return end
-			local fp = autofarm.farmposition
-			if type(fp) == "table" and tonumber(fp.X) and tonumber(fp.Z) then
-				local fName = (type(fp.Field) == "string" and fp.Field ~= "") and fp.Field or "?"
-				_farmPosLbl.Text = string.format("Pos: %s (%.0f, %.0f, %.0f)", fName, fp.X, fp.Y or 0, fp.Z)
-				_farmPosLbl.TextColor3 = autofarm.farmposenabled and Color3.fromRGB(130, 210, 155) or Color3.fromRGB(205, 208, 218)
-			else
-				_farmPosLbl.Text = "Pos: Not set"
-				_farmPosLbl.TextColor3 = Color3.fromRGB(155, 158, 170)
+			local mode = autofarm.farmposmode or "Direction"
+			local dir = autofarm.farmposdir or "Center"
+			local rad = math.clamp(tonumber(autofarm.farmposradius) or 25, 10, 60)
+			if _farmPosLbl and _farmPosLbl.Parent then
+				if mode == "Custom" then
+					local fp = autofarm.farmposition
+					if type(fp) == "table" and tonumber(fp.X) and tonumber(fp.Z) then
+						local fName = (type(fp.Field) == "string" and fp.Field ~= "") and fp.Field or "?"
+						_farmPosLbl.Text = string.format("Near: Custom %s (r=%d)", fName, rad)
+						_farmPosLbl.TextColor3 = autofarm.farmposenabled and Color3.fromRGB(130, 210, 155) or Color3.fromRGB(205, 208, 218)
+					else
+						_farmPosLbl.Text = string.format("Near: %s • %s (r=%d)", tostring(u65 or autofarm.field1 or "Field"), dir, rad)
+						_farmPosLbl.TextColor3 = autofarm.farmposenabled and Color3.fromRGB(130, 210, 155) or Color3.fromRGB(185, 190, 204)
+					end
+				else
+					_farmPosLbl.Text = string.format("Near: %s • %s (r=%d)", tostring(u65 or autofarm.field1 or "Field"), dir, rad)
+					_farmPosLbl.TextColor3 = autofarm.farmposenabled and Color3.fromRGB(130, 210, 155) or Color3.fromRGB(185, 190, 204)
+				end
+			end
+			for dKey, btn in pairs(_dirBtns) do
+				if btn and btn.Parent then
+					local active = (mode == "Direction" and dir == dKey)
+					btn.BackgroundColor3 = active and Color3.fromRGB(52, 118, 196) or Color3.fromRGB(36, 40, 50)
+					btn.TextColor3 = active and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(190, 198, 216)
+				end
 			end
 		end
 		farming.refreshFarmPosLabel = _refreshFarmPosLabel
 		farming.farmposenabled = v3818("Farm Near Position", Farming2, function(on)
+			if on and autofarm.farmposmode == "Custom" and not (type(autofarm.farmposition) == "table" and tonumber(autofarm.farmposition.X)) then
+				autofarm.farmposmode = "Direction"
+			end
+			if _G._AtlasInvalidateFarmPosPattern then pcall(_G._AtlasInvalidateFarmPosPattern) end
 			_refreshFarmPosLabel()
-			if t1 and t1.task1 and t1.task1.name == "setfield" then
-				t1.context.cancelled = true
-			end
-			if on and not (type(autofarm.farmposition) == "table" and tonumber(autofarm.farmposition.X)) and HumanoidRootPart then
-				local pos = HumanoidRootPart.Position
-				autofarm.farmposition = {
-					X = math.floor(pos.X * 10 + 0.5) / 10,
-					Y = math.floor(pos.Y * 10 + 0.5) / 10,
-					Z = math.floor(pos.Z * 10 + 0.5) / 10,
-					Field = v67(pos) or autofarm.field1,
-				}
-				_refreshFarmPosLabel()
-			end
 			if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) end
 		end, autofarm, "farmposenabled", {
-			Tooltip = "Farms tokens, flowers, and sprinklers within the\nselected radius around your saved position."
+			Tooltip = "During free time (no urgent tokens/events), farms smoothly\naround the chosen 9-way field sector or custom position.\nTokens, sprinklers, flames & events still work on the full field."
 		})
-		farming.farmposradius = v3821("Farm Position Radius", Farming2, nil, 10, 60, autofarm, "farmposradius", {
+		farming.farmposradius = v3821("Farm Position Radius", Farming2, function()
+			if _G._AtlasInvalidateFarmPosPattern then pcall(_G._AtlasInvalidateFarmPosPattern) end
+			_refreshFarmPosLabel()
+		end, 10, 60, autofarm, "farmposradius", {
 			Left = true
 		})
+		local _dirGrid = instanceNew("Frame")
+		_dirGrid.BackgroundTransparency = 1
+		_dirGrid.Size = UDim2.new(1, -4, 0, 74)
+		_dirGrid.Parent = Farming2.Box
+		local _dgLayout = instanceNew("UIGridLayout")
+		_dgLayout.CellSize = UDim2.new(0.333, -3, 0, 22)
+		_dgLayout.CellPadding = UDim2.fromOffset(3, 3)
+		_dgLayout.FillDirectionMaxCells = 3
+		_dgLayout.SortOrder = Enum.SortOrder.LayoutOrder
+		_dgLayout.Parent = _dirGrid
+		local _dirConns = {}
+		for idx, def in ipairs(_dirDefs) do
+			local dKey, dGlyph = def[1], def[2]
+			local db = instanceNew("TextButton")
+			db.AutoButtonColor = true
+			db.BorderSizePixel = 0
+			db.LayoutOrder = idx
+			db.Font = Enum.Font.GothamBold
+			db.TextSize = 11
+			db.Text = dGlyph .. " " .. dKey:gsub("Down%-", "D-"):gsub("Up%-", "U-")
+			db.Parent = _dirGrid
+			local dbc = instanceNew("UICorner"); dbc.CornerRadius = UDim.new(0, 4); dbc.Parent = db
+			_dirBtns[dKey] = db
+			table.insert(_dirConns, db.MouseButton1Click:Connect(function()
+				autofarm.farmposmode = "Direction"
+				autofarm.farmposdir = dKey
+				if not autofarm.farmposenabled and farming.farmposenabled then
+					t5.ToggleSwitch(farming.farmposenabled, true)
+				end
+				if _G._AtlasInvalidateFarmPosPattern then pcall(_G._AtlasInvalidateFarmPosPattern) end
+				_refreshFarmPosLabel()
+				if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) end
+			end))
+		end
+		_dirGrid.Destroying:Once(function()
+			for _, c in ipairs(_dirConns) do pcall(c.Disconnect, c) end
+			table.clear(_dirConns)
+		end)
 		local _fpBtnRow = instanceNew("Frame")
 		_fpBtnRow.BackgroundTransparency = 1
 		_fpBtnRow.Size = UDim2.new(1, -4, 0, 22)
 		_fpBtnRow.Parent = Farming2.Box
-		local _fpSetBtn = v3817("Set Position", Farming2, function()
+		local _fpSetBtn = v3817("Set Custom Pos", Farming2, function()
 			if not HumanoidRootPart then return end
 			local pos = HumanoidRootPart.Position
+			autofarm.farmposmode = "Custom"
 			autofarm.farmposition = {
 				X = math.floor(pos.X * 10 + 0.5) / 10,
 				Y = math.floor(pos.Y * 10 + 0.5) / 10,
 				Z = math.floor(pos.Z * 10 + 0.5) / 10,
 				Field = v67(pos) or autofarm.field1,
 			}
-			_refreshFarmPosLabel()
-			if t1 and t1.task1 and t1.task1.name == "setfield" then
-				t1.context.cancelled = true
+			if not autofarm.farmposenabled and farming.farmposenabled then
+				t5.ToggleSwitch(farming.farmposenabled, true)
 			end
+			if _G._AtlasInvalidateFarmPosPattern then pcall(_G._AtlasInvalidateFarmPosPattern) end
+			_refreshFarmPosLabel()
 			if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) end
 		end)
-		local _fpClrBtn = v3817("Clear Position", Farming2, function()
+		local _fpClrBtn = v3817("Reset to Center", Farming2, function()
 			autofarm.farmposition = false
-			if farming.farmposenabled then
-				t5.ToggleSwitch(farming.farmposenabled, false)
-			end
+			autofarm.farmposmode = "Direction"
+			autofarm.farmposdir = "Center"
+			if _G._AtlasInvalidateFarmPosPattern then pcall(_G._AtlasInvalidateFarmPosPattern) end
 			_refreshFarmPosLabel()
 			if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) end
 		end)
@@ -126,7 +226,9 @@
 		_fpClrBtn.Position = UDim2.new(0.5, 3, 0, 0)
 		_fpClrBtn.Size = UDim2.new(0.5, -3, 0, 20)
 		_refreshFarmPosLabel()
-		autofarm.autorotatefield = false
+		if autofarm.autorotatefield == nil then
+			autofarm.autorotatefield = false
+		end
 		t5.ToggleFolder(Farming2, true)
 	end
 	do
@@ -2450,6 +2552,91 @@
 		end)
 	end
 	do
+		if type(t12.sparkles) ~= "table" then
+			t12.sparkles = {
+				enabled = false,
+				neighborFields = false,
+				onlyAllowedFields = false,
+				allowedFields = false,
+				maxDist = 220
+			}
+		end
+		local spCfg = t12.sparkles
+		if spCfg.enabled == nil then spCfg.enabled = false end
+		if spCfg.neighborFields == nil then spCfg.neighborFields = false end
+		if spCfg.onlyAllowedFields == nil then spCfg.onlyAllowedFields = false end
+		if tonumber(spCfg.maxDist) == nil then spCfg.maxDist = 220 end
+		local spFolder = v3816("Sparkles", Farming)
+		local _spLbl = v3814("Active Sparkles: 0", spFolder)
+		farming.sparkles = v3818("Enable Sparkles Farm", spFolder, function(on)
+			if t10 and t10.flowers then
+				pcall(t10.flowers, on == true)
+			end
+			if t1 and t1.tasks then
+				if on then
+					t1.tasks.leaves = true
+					if t1.task2 and t1.priority and t1.priority.leaves and t1.task2.priority and t1.priority.leaves < t1.task2.priority then
+						t1.context.cancelled2 = true
+					end
+				elseif not (t12.autofarm and t12.autofarm.leaves) then
+					t1.tasks.leaves = nil
+				end
+			end
+			if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) end
+		end, spCfg, "enabled", {
+			Tooltip = "Tracks sparkling flowers and prioritizes them in parallel\nwith Autofarm (overrides normal farming priority)."
+		})
+		farming.sparklesNeighborFields = v3818("Farm Neighboring Fields (While Farming)", spFolder, function()
+			if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) end
+		end, spCfg, "neighborFields", {
+			Tooltip = "When OFF, collects Sparkles in your current field.\nWhen ON, travels to nearby/allowed fields for Sparkles."
+		})
+		farming.sparklesOnlyAllowed = v3818("Restrict To Allowed Fields", spFolder, function()
+			if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) end
+		end, spCfg, "onlyAllowedFields")
+		farming.sparklesAllowedFields = v3820("Allowed Fields", spFolder, {
+			"Bamboo Field",
+			"Blue Flower Field",
+			"Cactus Field",
+			"Clover Field",
+			"Coconut Field",
+			"Dandelion Field",
+			"Mountain Top Field",
+			"Mushroom Field",
+			"Pepper Patch",
+			"Pine Tree Forest",
+			"Pineapple Patch",
+			"Pumpkin Patch",
+			"Rose Field",
+			"Spider Field",
+			"Strawberry Field",
+			"Stump Field",
+			"Sunflower Field",
+		}, nil, function()
+			if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) end
+		end, spCfg, "allowedFields", {
+			Multiple = true,
+			Width = 240
+		})
+		farming.sparklesMaxDist = v3821("Max Distance", spFolder, nil, 40, 400, spCfg, "maxDist", {
+			Left = true
+		})
+		if AtlasV2 and AtlasV2.TickBus then
+			AtlasV2.TickBus.every(1.5, "sparklesUiCount", function()
+				if not (_AtlasCore and _AtlasCore.Active and _spLbl and _spLbl.Parent and u32 and u32.Visible) then return end
+				local cnt = 0
+				if t18 and t18.leaves then
+					for k, lf in pairs(t18.leaves) do
+						if typeof(k) == "Instance" and k.Parent and type(lf) == "table" and lf.Sparkles then
+							cnt += 1
+						end
+					end
+				end
+				_spLbl.Text = "Active Sparkles: " .. tostring(cnt)
+			end)
+		end
+	end
+	do
 		local function v4552()
 			t1:Cancel("convert", true, t1.task2, "cancelled")
 		end
@@ -2683,11 +2870,22 @@
 	local Puffshrooms = v3816("Puffshrooms", Farming, v4527)
 	farming.puffshrooms = v3818("Farm Puffshrooms", Puffshrooms, t3.puffshrooms, puffshrooms, "enabled")
 	farming.highlvlpriority = v3818("High Level Priority", Puffshrooms, t3.puffshrooms, puffshrooms, "highlvlpriority")
-	if puffshrooms.preferColor == nil then puffshrooms.preferColor = "Any"end
+	if puffshrooms.priorityMode == nil then puffshrooms.priorityMode = "Epic+" end
+	if puffshrooms.preferColor == nil then puffshrooms.preferColor = "Any" end
 	if puffshrooms.clusterPriority == nil then puffshrooms.clusterPriority = true end
-	v3820("Prefer Field Color", Puffshrooms, {"Any", "Red", "Blue", "White"}, nil, nil, puffshrooms, "preferColor")
-	v3818("Prioritize Dense Clusters", Puffshrooms, nil, puffshrooms, "clusterPriority")
+	farming.priorityMode = v3820("Priority Mode", Puffshrooms, {"Epic+", "Dense", "Color"}, nil, t3.puffshrooms, puffshrooms, "priorityMode")
+	farming.preferColor = v3820("Prefer Field Color", Puffshrooms, {"Any", "Red", "Blue", "White"}, nil, t3.puffshrooms, puffshrooms, "preferColor")
+	farming.clusterPriority = v3818("Prioritize Dense Clusters", Puffshrooms, t3.puffshrooms, puffshrooms, "clusterPriority")
 	farming.maintain = v3818("Maintain 100x Blessing", Puffshrooms, t3.puffshrooms, puffshrooms, "maintain")
+	if puffshrooms.refreshBalloon == nil then puffshrooms.refreshBalloon = false end
+	farming.puffRefreshBalloon = v3818("Refresh Balloon Blessing (<=10m)", Puffshrooms, function()
+		if t18 then
+			t18._puffBalloonRefreshCd = nil
+			t18._puffForceBalloonConvert = nil
+		end
+	end, puffshrooms, "refreshBalloon", {
+		Tooltip = "When farming Puffshrooms and Balloon Blessing is ACTIVE with <=10 min left:\nconverts Hive Balloon if one exists, or briefly farms Dandelion Field\n(if Buoyant Bee is in hive) to spawn and convert one."
+	})
 	farming.min = v3821("Minimum Level", Puffshrooms, t3.puffshrooms, 1, 30, puffshrooms, "min", {
 		Left = true
 	})
@@ -4582,10 +4780,13 @@
 			end
 		end
 
-		searchBox:GetPropertyChangedSignal("Text"):Connect(function()
+		local _espSearchConn = searchBox:GetPropertyChangedSignal("Text"):Connect(function()
 			searchClear.Visible = (searchBox.Text ~= "")
 			_searchText = _normKey(searchBox.Text)
 			if _rebuildTokenListUI then pcall(_rebuildTokenListUI) end
+		end)
+		searchBox.Destroying:Once(function()
+			if _espSearchConn then pcall(_espSearchConn.Disconnect, _espSearchConn); _espSearchConn = nil end
 		end)
 
 		_G.AtlasSyncTokenEspUI = function()

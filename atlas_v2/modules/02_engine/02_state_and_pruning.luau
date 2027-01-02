@@ -4289,6 +4289,46 @@
 								end
 							end
 						end
+						if (now2 - (t18._extraCachePruneAt or 0)) >= 15.0 then
+							t18._extraCachePruneAt = now2
+							if type(t18._nectarBarCache) == "table" then
+								for _nk, _nv in t18._nectarBarCache do
+									if type(_nv) ~= "table" or not _nv.bar or not _nv.bar.Parent then
+										t18._nectarBarCache[_nk] = nil
+									end
+								end
+							end
+							if type(t18.meteorState) == "table" then
+								local _fli = t18.meteorState.fieldLastImpact
+								if type(_fli) == "table" then
+									for _fk, _ft in _fli do
+										if type(_ft) ~= "number" or (now2 - _ft) > 300 then _fli[_fk] = nil end
+									end
+								end
+								local _fls = t18.meteorState.fieldLastSeen
+								if type(_fls) == "table" then
+									for _fk, _ft in _fls do
+										if type(_ft) ~= "number" or (now2 - _ft) > 300 then _fls[_fk] = nil end
+									end
+								end
+							end
+							local _et
+							for _ei = 1, 6 do
+								if _ei == 1 then _et = t18.dupedtokens
+								elseif _ei == 2 then _et = t18.dupedbear
+								elseif _ei == 3 then _et = t18.dupedsmiley
+								elseif _ei == 4 then _et = t18.bloom
+								elseif _ei == 5 then _et = t18.mark
+								else _et = t18.precisemark end
+								if type(_et) == "table" and next(_et) ~= nil then
+									for _ek, _ev in _et do
+										if (typeof(_ek) == "Instance" and not _ek.Parent) or (type(_ev) == "table" and type(_ev.End) == "number" and _ev.End <= now2) then
+											_et[_ek] = nil
+										end
+									end
+								end
+							end
+						end
 						local xflame = t1.tasks.xflame
 						if xflame then
 							if xflame <= now2 then
@@ -4735,7 +4775,7 @@
 							if not (t12.autofarm.balloons or t12.face.balloons or t12.antilag.gballoons or (t12.autoquest and t12.autoquest.enabled and t12.autoquest.beesmasobjs ~= false)) then
 								t10:Cancel("balloons")
 								t10:Cancel("balloons2")
-								t18.balloon = {}
+								t18.balloon = setmetatable({}, {__mode = "k"})
 							end
 						end
 					end
@@ -4856,17 +4896,31 @@
 												"quests",
 												"rbc"
 											}) do
-											u60(t5.SetDropdown, t8[v].bestbluefield, "Pine Tree Forest")
-											u60(t5.SetDropdown, t8[v].bestredfield, "Rose Field")
+											local cfgKey = (v == "quests") and "autoquest" or "rbc"
+											local cfgTbl = t12 and t12[cfgKey]
+											if cfgTbl and (not cfgTbl.bestbluefield or cfgTbl.bestbluefield == "") then
+												u60(t5.SetDropdown, t8[v].bestbluefield, "Pine Tree Forest")
+											end
+											if cfgTbl and (not cfgTbl.bestredfield or cfgTbl.bestredfield == "") then
+												u60(t5.SetDropdown, t8[v].bestredfield, "Rose Field")
+											end
 										end
 									elseif v724 < 5 and u108 >= 5 then
 										for _, v in ipairs({
 												"quests",
 												"rbc"
 											}) do
-											u60(t5.SetDropdown, t8[v].bestbluefield, "Bamboo Field")
-											u60(t5.SetDropdown, t8[v].bestredfield, "Strawberry Field")
-											u60(t5.SetDropdown, t8[v].bestwhitefield, "Spider Field")
+											local cfgKey = (v == "quests") and "autoquest" or "rbc"
+											local cfgTbl = t12 and t12[cfgKey]
+											if cfgTbl and (not cfgTbl.bestbluefield or cfgTbl.bestbluefield == "") then
+												u60(t5.SetDropdown, t8[v].bestbluefield, "Bamboo Field")
+											end
+											if cfgTbl and (not cfgTbl.bestredfield or cfgTbl.bestredfield == "") then
+												u60(t5.SetDropdown, t8[v].bestredfield, "Strawberry Field")
+											end
+											if cfgTbl and (not cfgTbl.bestwhitefield or cfgTbl.bestwhitefield == "") then
+												u60(t5.SetDropdown, t8[v].bestwhitefield, "Spider Field")
+											end
 										end
 									end
 								end
@@ -4894,7 +4948,7 @@
 					local Z = v67(N.Position)
 					if Z then
 						t1.tasks.clouds = true
-						if t1.task2 and not t1.context.avoid and t1.priority.clouds < t1.task2.priority then
+						if t1.task2 and not t1.context.avoid and t1.priority and t1.priority.clouds and t1.task2.priority and t1.priority.clouds < t1.task2.priority then
 							t1.context.cancelled2 = true
 						end
 						t18.cloud[c] = {Plane = N, Field = Z}
@@ -4906,7 +4960,7 @@
 					if not p161 then
 						t10:Cancel("clouds")
 						t10:Cancel("clouds2")
-						t18.cloud = {}
+						t18.cloud = setmetatable({}, {__mode = "k"})
 					end
 				else
 					local Clouds = workspace:FindFirstChild("Clouds")
@@ -4982,6 +5036,7 @@
 				end))
 				do
 					local _whLast = {}
+					local _whLastPruneAt = 0
 					_G.AtlasNotifyWebhook = function(kind, title, msg)
 						local wh = t12 and t12.webhook
 						if not wh or not wh.enabled or not wh.url or wh.url == "" then
@@ -4992,6 +5047,14 @@
 						if kind == "watchdog" and not wh.watchdog then return end
 						if kind == "disconnect" and not wh.disconnect then return end
 						local nowC = os.clock()
+						if (nowC - _whLastPruneAt) > 60 then
+							_whLastPruneAt = nowC
+							for _wk, _wt in _whLast do
+								if (nowC - _wt) > 60 then
+									_whLast[_wk] = nil
+								end
+							end
+						end
 						local key = tostring(kind) .. ":" .. tostring(title)
 						if _whLast[key] and nowC - _whLast[key] < 5 then
 							return
@@ -5088,6 +5151,50 @@
 							end
 						end))
 					end)
+					if AtlasV2 and AtlasV2.TickBus then
+						local _statsSvc = nil
+						local _memOverHits = 0
+						local _memLastTry = 0
+						AtlasV2.TickBus.every(10.0, "memRejoinWatch", function()
+							if not _AtlasCore.Active or _epRejoining then return end
+							local m = t12 and t12.misc
+							if not m or not m.memRejoin then
+								_memOverHits = 0
+								return
+							end
+							if not _statsSvc then
+								local okS, s = pcall(v13, "Stats")
+								if okS and s then _statsSvc = s else return end
+							end
+							local okM, mb = pcall(_statsSvc.GetTotalMemoryUsageMb, _statsSvc)
+							if not okM or type(mb) ~= "number" then return end
+							local limitMb = (tonumber(m.memRejoinGb) or 4) * 1024
+							if mb >= limitMb then
+								_memOverHits += 1
+								local nowC = os.clock()
+								if _memOverHits >= 2 and (nowC - _memLastTry) >= 30 then
+									_memLastTry = nowC
+									_epRejoining = true
+									if _G.AtlasFlushPreset then pcall(_G.AtlasFlushPreset) end
+									if t6 and t6.status then
+										t6.status(true, string.format("Memory %.0f MB >= %.0f MB — rejoining...", mb, limitMb))
+									end
+									if _G.AtlasNotifyWebhook then
+										_G.AtlasNotifyWebhook("disconnect", "Memory Rejoin", string.format("Total memory %.0f MB reached %.0f MB limit. Rejoining.", mb, limitMb))
+									end
+									pcall(function()
+										TeleportService:TeleportCancel()
+										if clear_teleport_queue_ then
+											clear_teleport_queue_()
+										end
+										TeleportService:Teleport(game.PlaceId, LocalPlayer)
+									end)
+								end
+							else
+								_memOverHits = 0
+							end
+						end)
+					end
 					t10.watchdog = function(enabled)
 						t9:Cancel("watchdog")
 						if not enabled then return end
@@ -5167,8 +5274,9 @@
 								if not af or not af.autorotatefield or not af.enabled or not u27 then
 									continue
 								end
-								if not _arActiveBoostField then
+								if af.field1 ~= _arBaseField then
 									_arBaseField = af.field1
+									_arActiveBoostField = nil
 								end
 								local bestField, bestScore = nil, 0
 								if t18 and t18.guiding then
@@ -5261,6 +5369,56 @@
 						Snowbear = true,
 						["Tunnel Bear"] = true
 					}
+					local _spawnAlertSeen = setmetatable({}, {__mode = "k"})
+					local _spawnAlertKeyTime = {}
+					_G._AtlasSpawnAlert = function(kind, msg, inst, cfgKey)
+						local m = t12 and t12.misc
+						if m and m.spawnAlerts == false then return end
+						if cfgKey and m and m[cfgKey] == false then return end
+						if typeof(inst) == "Instance" then
+							if _spawnAlertSeen[inst] then return end
+							_spawnAlertSeen[inst] = true
+						end
+						local nowTs = os.clock()
+						local dedupKey = tostring(kind) .. "|" .. tostring(msg)
+						local lastTs = _spawnAlertKeyTime[dedupKey]
+						if lastTs and (nowTs - lastTs) < 8 then return end
+						_spawnAlertKeyTime[dedupKey] = nowTs
+						-- Keep dedup map bounded
+						local cnt = 0
+						for k, ts in pairs(_spawnAlertKeyTime) do
+							if (nowTs - ts) > 60 then
+								_spawnAlertKeyTime[k] = nil
+							else
+								cnt += 1
+							end
+						end
+						if cnt > 40 then table.clear(_spawnAlertKeyTime) end
+						if t6 and t6.log then
+							t6.log("[Alert] " .. tostring(msg))
+						end
+						if _G._AtlasPushUnifiedAlert then
+							local msgStr = tostring(msg)
+							local subPart, fldPart = string.match(msgStr, "^(.-)%s+in%s+(.+)$")
+							if not fldPart then
+								subPart = tostring(kind)
+								fldPart = msgStr
+							end
+							local accent = Color3.fromRGB(246, 206, 92)
+							if kind == "Sprout" then
+								accent = Color3.fromRGB(92, 224, 134)
+							elseif kind == "Vicious Bee" then
+								accent = Color3.fromRGB(246, 98, 98)
+							elseif kind == "Windy Bee" then
+								accent = Color3.fromRGB(118, 214, 255)
+							elseif kind == "Puffshroom" then
+								accent = Color3.fromRGB(224, 132, 255)
+							end
+							pcall(_G._AtlasPushUnifiedAlert, tostring(kind), subPart, fldPart, accent, 25)
+						elseif u43 then
+							pcall(u43, tostring(kind), tostring(msg))
+						end
+					end
 					local function v755(child)
 						local Name = child.Name
 						local v757 = t60[Name]
@@ -5297,12 +5455,29 @@
 										end
 										t1.tasks.avoidvicious = true
 										t18.viciousold = nil
+										local vLvl = tonumber(string.match(child.Name, "%d+"))
 										v[child] = {
 											gifted = k == "Gifted Vicious" or nil,
-											lvl = tonumber(string.match(child.Name, "%d+")),
+											lvl = vLvl,
 											field = v761,
 											root = HumanoidRootPart2
 										}
+										if _G._AtlasSpawnAlert then
+											local lbl = (k == "Gifted Vicious") and "Gifted Vicious Bee" or "Vicious Bee"
+											local lvlTxt = vLvl and (" (Lvl " .. tostring(vLvl) .. ")") or ""
+											_G._AtlasSpawnAlert("Vicious Bee", lbl .. lvlTxt .. " in " .. tostring(v761), child, "alertVicious")
+										end
+									elseif k == "Windy Bee" then
+										v[child] = true
+										if _G._AtlasSpawnAlert then
+											task.spawn(function()
+												local hrpW = child:WaitForChild("HumanoidRootPart", 3)
+												local fldW = (hrpW and v67(hrpW.Position)) or "Unknown Field"
+												local wLvl = tonumber(string.match(child.Name, "%d+"))
+												local lvlTxt = wLvl and (" (Lvl " .. tostring(wLvl) .. ")") or ""
+												_G._AtlasSpawnAlert("Windy Bee", "Windy Bee" .. lvlTxt .. " in " .. tostring(fldW), child, "alertWindy")
+											end)
+										end
 									elseif k == "Aphid" then
 										if t12.combat.aphid then
 											local HumanoidRootPart2 = child:WaitForChild("HumanoidRootPart", 2)
@@ -6211,7 +6386,7 @@
 									t18.precise[ID] = t66
 									t18.precisegroup[ID] = p165.FEID
 									t1.tasks.precise = true
-									if t1.task2 and t1.priority.preciseavoid < t1.task2.priority then
+									if t1.task2 and t1.priority and t1.priority.preciseavoid and t1.task2.priority and t1.priority.preciseavoid < t1.task2.priority then
 										t1.context.cancelled2 = true
 									end
 								end
@@ -6224,7 +6399,7 @@
 								local v791 = t18.precise[p165.ID]
 								if v791 then
 									v791.Touched = true
-									if t1.task2 and t1.priority.precise < t1.task2.priority then
+									if t1.task2 and t1.priority and t1.priority.precise and t1.task2.priority and t1.priority.precise < t1.task2.priority then
 										t1.context.cancelled2 = true
 									end
 								end
@@ -6285,7 +6460,7 @@
 										Kind = (p164 == "BeesmasLightsFallingStar") and "beesmas" or "star"
 									}
 									t1.tasks.showers = true
-									if t1.task2 and t1.priority.showers < t1.task2.priority then
+									if t1.task2 and t1.priority and t1.priority.showers and t1.task2.priority and t1.priority.showers < t1.task2.priority then
 										t1.context.cancelled2 = true
 									end
 								elseif p164 == "Lob" then
@@ -6294,7 +6469,7 @@
 									local _petDur = math.clamp(tonumber(p165.Duration) or 4.0, 0.5, 12.0)
 									t18.field[p165.ZoneName].petal[p165.GoalPos] = os.clock() + _petDur
 									t1.tasks.petals = true
-									if t1.task2 and t1.priority.petals < t1.task2.priority then
+									if t1.task2 and t1.priority and t1.priority.petals and t1.task2.priority and t1.priority.petals < t1.task2.priority then
 										t1.context.cancelled2 = true
 									end
 								elseif p164 == "FallingSnowflake" and u27 and ((t12.snowflakes and t12.snowflakes.enabled) or (t18 and t18._snowMachineActive) or (t12.tokenesp and t12.tokenesp.enabled and t12.tokenesp.fallingSnowflakes ~= false)) and type(p165) == "table" then
@@ -6401,7 +6576,7 @@
 											task.delay(_durC - 1.5, function()
 												if t1 and autofarm.combococonuts then
 													t1.tasks.combococonut = true
-													if t1.task2 and t1.priority.combococonut < t1.task2.priority then
+													if t1.task2 and t1.priority and t1.priority.combococonut and t1.task2.priority and t1.priority.combococonut < t1.task2.priority then
 														t1.context.cancelled2 = true
 													end
 												end
@@ -6414,12 +6589,12 @@
 										if autofarm.combofield then
 											t1.tasks.combococonut = true
 											t1.tasks.combococonutfield = true
-											if t1.task2 and t1.priority.combococonutfield < t1.task2.priority then
+											if t1.task2 and t1.priority and t1.priority.combococonutfield and t1.task2.priority and t1.priority.combococonutfield < t1.task2.priority then
 												t1.context.cancelled2 = true
 											end
 										else
 											t1.tasks.combococonut = true
-											if t1.task2 and t1.priority.combococonut < t1.task2.priority then
+											if t1.task2 and t1.priority and t1.priority.combococonut and t1.task2.priority and t1.priority.combococonut < t1.task2.priority then
 												t1.context.cancelled2 = true
 											end
 										end
@@ -6430,7 +6605,7 @@
 											End = _fcNow + _durC
 										}
 										t1.tasks.coconuts = true
-										if t1.task2 and t1.priority.coconuts < t1.task2.priority then
+										if t1.task2 and t1.priority and t1.priority.coconuts and t1.task2.priority and t1.priority.coconuts < t1.task2.priority then
 											t1.context.cancelled2 = true
 										end
 									end
@@ -6455,7 +6630,7 @@
 											ExpireAt = nowB + 14
 										}
 										t1.tasks.bubbles = true
-										if t1.task2 and not t1.context.avoid and t1.priority.bubbles < t1.task2.priority then
+										if t1.task2 and not t1.context.avoid and t1.priority and t1.priority.bubbles and t1.task2.priority and t1.priority.bubbles < t1.task2.priority then
 											if nowB -(t18._lastBubbleCancelAt or 0) >= 0.3 then
 												t18._lastBubbleCancelAt = nowB
 												t1.context.cancelled2 = true
@@ -6488,7 +6663,7 @@
 												Active = true
 											}
 											t1.tasks.flames = true
-											if t1.task2 and not t1.context.avoid and t1.priority.flames < t1.task2.priority then
+											if t1.task2 and not t1.context.avoid and t1.priority and t1.priority.flames and t1.task2.priority and t1.priority.flames < t1.task2.priority then
 												t1.context.cancelled2 = true
 											end
 										end
@@ -6529,7 +6704,7 @@
 															End = os.clock() + v804
 														}
 														t1.tasks.puffshrooms = true
-														if t1.task1 and t1.priority.puffshrooms < t1.task1.priority then
+														if t1.task1 and t1.priority and t1.priority.puffshrooms and t1.task1.priority and t1.priority.puffshrooms < t1.task1.priority then
 															t1.context.cancelled = true
 														end
 													end
@@ -7383,7 +7558,7 @@
 						local v808 = v67(Plane.Position)
 						if v808 then
 							t1.tasks.fuzzbombs = true
-							if t1.task2 and not t1.context.avoid and t1.priority.fuzzbombs < t1.task2.priority then
+							if t1.task2 and not t1.context.avoid and t1.priority and t1.priority.fuzzbombs and t1.task2.priority and t1.priority.fuzzbombs < t1.task2.priority then
 								t1.context.cancelled2 = true
 							end
 							t18.fuzzbomb[child] = {

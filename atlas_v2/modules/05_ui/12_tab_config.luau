@@ -106,6 +106,15 @@ do
 		u4918 = p787
 	end)
 	config.config = selectedConfig
+	local _cfgSizeLbl = v3814("Compact Config: ?", Settings)
+	local function _refreshCfgSizeLabel()
+		if _cfgSizeLbl and _cfgSizeLbl.Parent and _G._AtlasGetConfigSizeInfo then
+			local b, kb = _G._AtlasGetConfigSizeInfo()
+			_cfgSizeLbl.Text = string.format("Compact Config: %.1f KB (%d B)", kb or 0, b or 0)
+		end
+	end
+	_G._AtlasRefreshCfgSize = _refreshCfgSizeLabel
+	_refreshCfgSizeLabel()
 	v3819("Autoload For Username", Settings, function(p788)
 		if p788 == "" then
 			u43("Config", "Invalid username")
@@ -129,6 +138,10 @@ do
 			t5.AddDropdownItem(selectedConfig, Settings, p789)
 			writefile("atlas1/" .. p789 .. ".json", readfile("atlas1/" .. u4918 .. ".json"))
 			delfile("atlas1/" .. u4918 .. ".json")
+			if isfile("atlas1/" .. u4918 .. ".json.bak") then
+				pcall(writefile, "atlas1/" .. p789 .. ".json.bak", readfile("atlas1/" .. u4918 .. ".json.bak"))
+				pcall(delfile, "atlas1/" .. u4918 .. ".json.bak")
+			end
 			if u62 == u4918 then
 				u62 = p789
 				writefile("atlas1-" .. LocalPlayer.Name .. ".json", p789 .. ".json")
@@ -146,15 +159,22 @@ do
 	v3817("Export Config To Clipboard", Settings, function()
 		if isfile("atlas1/" .. u4918 .. ".json") then
 			local ok, result = pcall(HttpService.JSONDecode, HttpService, readfile("atlas1/" .. u4918 .. ".json"))
-			if ok then
-				if result.webhook then
-					table.clear(result.webhook)
+			if ok and type(result) == "table" then
+				if _G._AtlasExpandConfig then
+					result = _G._AtlasExpandConfig(result)
 				end
-				if result.detected then
-					table.clear(result.detected)
+				result.webhook = nil
+				result.detected = nil
+				if _G._AtlasStripExcludedConfig then
+					_G._AtlasStripExcludedConfig(result)
+				elseif type(result.toys) == "table" then
+					result.toys.stickers1 = nil
+					result.toys.stickers2 = nil
+					result.toys.smartStackerList = nil
 				end
-				result.toys.stickers1 = false
-				result.toys.stickers2 = false
+				if _G._AtlasCompactConfig then
+					result = _G._AtlasCompactConfig(result)
+				end
 				setclipboard(HttpService:JSONEncode(result))
 				u43("Config", "Exported config " .. u4918 .. " to clipboard")
 			else
@@ -173,6 +193,9 @@ do
 			t5.ToggleDropdown(selectedConfig, Settings, false)
 			t5.RemoveDropdownItem(selectedConfig, u4918)
 			delfile("atlas1/" .. u4918 .. ".json")
+			if isfile("atlas1/" .. u4918 .. ".json.bak") then
+				pcall(delfile, "atlas1/" .. u4918 .. ".json.bak")
+			end
 			u43("Config", "Deleted config " .. u4918)
 			t5.SetDropdown(selectedConfig, u62)
 		else
@@ -305,8 +328,14 @@ do
 		if _G._AtlasOnConfigSavedUI then
 			pcall(_G._AtlasOnConfigSavedUI, target, os.date("%H:%M:%S"))
 		end
+		_refreshCfgSizeLabel()
 		if not silent then
-			u43("Save", (switched and "Saved as: " or "Saved: ") .. target .. " (" .. os.date("%H:%M:%S") .. ")")
+			local kb = 0
+			if _G._AtlasGetConfigSizeInfo then
+				local _, kVal = _G._AtlasGetConfigSizeInfo()
+				kb = tonumber(kVal) or 0
+			end
+			u43("Save", string.format("%s%s (%s, %.1f KB)", switched and "Saved as: " or "Saved: ", target, os.date("%H:%M:%S"), kb))
 		end
 		return true, target
 	end
@@ -330,31 +359,40 @@ do
 			return false, "Already loaded"
 		end
 		local wasReload = (u62 == nm)
-		if _G.AtlasFlushPreset then pcall(_G.AtlasFlushPreset) end
+		-- Only flush dirty state when switching to a DIFFERENT config so reloading reads true disk contents
+		if not wasReload and _G.AtlasFlushPreset then
+			pcall(_G.AtlasFlushPreset)
+		end
 		local defOk, defTbl = false, nil
 		if isfile and isfile("atlas1/default.json") then
 			local okRd, rawDef = pcall(readfile, "atlas1/default.json")
 			if okRd and type(rawDef) == "string" then
+				rawDef = string.gsub(rawDef, "^\239\187\191", "")
 				defOk, defTbl = pcall(HttpService.JSONDecode, HttpService, rawDef)
 			end
 		end
-		local loadedTbl, decodeErr, usedBak = nil, nil, false
+		local loadedTbl, loadedRaw, decodeErr, usedBak = nil, nil, nil, false
 		local candidates = {}
 		if hasMain then table.insert(candidates, {path, false}) end
 		if hasBak then table.insert(candidates, {bakPath, true}) end
 		for _, pair in ipairs(candidates) do
 			local okR, rawC = pcall(readfile, pair[1])
-			if okR and type(rawC) == "string" and #rawC >= 2 then
-				local okD, dec = pcall(HttpService.JSONDecode, HttpService, rawC)
-				if okD and type(dec) == "table" then
-					loadedTbl = dec
-					usedBak = pair[2]
-					if usedBak then
-						pcall(writefile, path, rawC)
+			if okR and type(rawC) == "string" then
+				local cleanRaw = string.gsub(rawC, "^\239\187\191", "")
+				cleanRaw = string.gsub(cleanRaw, "^%s*(.-)%s*$", "%1")
+				if #cleanRaw >= 2 then
+					local okD, dec = pcall(HttpService.JSONDecode, HttpService, cleanRaw)
+					if okD and type(dec) == "table" then
+						loadedTbl = dec
+						loadedRaw = cleanRaw
+						usedBak = pair[2]
+						if usedBak then
+							pcall(writefile, path, cleanRaw)
+						end
+						break
+					else
+						decodeErr = dec
 					end
-					break
-				else
-					decodeErr = dec
 				end
 			else
 				decodeErr = rawC
@@ -366,16 +404,31 @@ do
 			end
 			return false, tostring(decodeErr)
 		end
-		if defOk and type(defTbl) == "table" then
+		t18._suppressPresetSave = true
+		if _G._AtlasResetToDefaults then
+			_G._AtlasResetToDefaults()
+		elseif defOk and type(defTbl) == "table" then
 			v63(defTbl)
 		end
 		v63(loadedTbl)
 		u62 = nm
 		u4918 = nm
 		pcall(writefile, "atlas1-" .. LocalPlayer.Name .. ".json", nm .. ".json")
-		t18._suppressPresetSave = true
 		local ok3, err3 = pcall(u33, t8)
-		t18._suppressPresetSave = false
+		if t12 and t12.autofarm and type(t12.autofarm.field1) == "string" and t13 and t13[t12.autofarm.field1] and v123 then
+			pcall(v123, t12.autofarm.field1, true)
+		end
+		task.defer(function()
+			t18._suppressPresetSave = false
+		end)
+		if _G._AtlasMarkConfigSaved then
+			local okRe, encNow = false, nil
+			if _G._AtlasEncodeConfig then
+				okRe, encNow = _G._AtlasEncodeConfig()
+			end
+			_G._AtlasMarkConfigSaved((okRe and type(encNow) == "string") and encNow or loadedRaw)
+		end
+		_refreshCfgSizeLabel()
 		if not ok3 then
 			if not silent then
 				u43("Config Error", type_(err3) == "string" and err3 or "Failed to apply config")
@@ -468,13 +521,20 @@ do
 					return tostring((tonumber(p793) or 0) + 1)
 				end)
 			end
+			if _G._AtlasExpandConfig then
+				result = _G._AtlasExpandConfig(result)
+			end
 			result.webhook = nil
 			result.detected = nil
-			if result.toys then
+			if _G._AtlasStripExcludedConfig then
+				_G._AtlasStripExcludedConfig(result)
+			elseif type(result.toys) == "table" then
 				result.toys.stickers1 = nil
-			end
-			if result.toys then
 				result.toys.stickers2 = nil
+				result.toys.smartStackerList = nil
+			end
+			if _G._AtlasCompactConfig then
+				result = _G._AtlasCompactConfig(result)
 			end
 			writefile("atlas1/" .. s19, HttpService:JSONEncode(result))
 			t5.AddDropdownItem(selectedConfig, Settings, string.gsub(s19, ".json", ""))
@@ -1431,6 +1491,7 @@ do
 					tl.Text = fn; tl.ZIndex = fb.ZIndex + 1; tl.Parent = fb
 					fb.Activated:Connect(function()
 						if t8.farming and t8.farming.field1 then t5.SetDropdown(t8.farming.field1, fn) end
+						if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset, true) end
 						local e = _openMinis["Farm"]; if e and e.refresh then pcall(e.refresh) end
 					end)
 				end
@@ -2193,8 +2254,12 @@ do
 			searchResults.Position = UDim2.fromOffset(bp.X + bs.X - 224, bp.Y + bs.Y + 3)
 		end
 		_syncSearchPos()
-		topBar:GetPropertyChangedSignal("AbsolutePosition"):Connect(_syncSearchPos)
-		topBar:GetPropertyChangedSignal("AbsoluteSize"):Connect(_syncSearchPos)
+		local _srPosC = topBar:GetPropertyChangedSignal("AbsolutePosition"):Connect(_syncSearchPos)
+		local _srSizC = topBar:GetPropertyChangedSignal("AbsoluteSize"):Connect(_syncSearchPos)
+		searchResults.Destroying:Once(function()
+			if _srPosC then pcall(_srPosC.Disconnect, _srPosC); _srPosC = nil end
+			if _srSizC then pcall(_srSizC.Disconnect, _srSizC); _srSizC = nil end
+		end)
 		_G._AtlasOnUiScaleChanged = _G._AtlasOnUiScaleChanged or {}
 		table.insert(_G._AtlasOnUiScaleChanged, _syncSearchPos)
 
@@ -2221,8 +2286,12 @@ do
 			end
 			_syncCfgPos()
 			table.insert(_G._AtlasOnUiScaleChanged, _syncCfgPos)
-			topBar:GetPropertyChangedSignal("AbsolutePosition"):Connect(_syncCfgPos)
-			topBar:GetPropertyChangedSignal("AbsoluteSize"):Connect(_syncCfgPos)
+			local _cfPosC = topBar:GetPropertyChangedSignal("AbsolutePosition"):Connect(_syncCfgPos)
+			local _cfSizC = topBar:GetPropertyChangedSignal("AbsoluteSize"):Connect(_syncCfgPos)
+			cfgPopup.Destroying:Once(function()
+				if _cfPosC then pcall(_cfPosC.Disconnect, _cfPosC); _cfPosC = nil end
+				if _cfSizC then pcall(_cfSizC.Disconnect, _cfSizC); _cfSizC = nil end
+			end)
 
 			local hdr = instanceNew("TextLabel")
 			hdr.BackgroundTransparency = 1

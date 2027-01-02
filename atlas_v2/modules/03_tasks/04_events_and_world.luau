@@ -966,13 +966,15 @@
 			end
 			local function _isSnowFieldSafe(fieldName)
 				local sfCfg = t12 and t12.snowflakes
-				local isAutoFarming = (t12 and t12.autofarm and t12.autofarm.enabled == true)
-				if isAutoFarming and (not sfCfg or sfCfg.neighborFields ~= true) then
+				if not sfCfg or sfCfg.neighborFields ~= true then
 					local activeFld = (type(u65) == "string" and u65 ~= "") and u65 or nil
+					if not activeFld and t12 and t12.autofarm and t12.autofarm.enabled == true and type(t12.autofarm.field1) == "string" and t12.autofarm.field1 ~= "" then
+						activeFld = t12.autofarm.field1
+					end
 					if not activeFld and HumanoidRootPart then
 						activeFld = v67(HumanoidRootPart.Position) or _findFieldXZ(HumanoidRootPart.Position, 18)
 					end
-					if activeFld and fieldName ~= activeFld then
+					if activeFld and (not fieldName or fieldName ~= activeFld) then
 						return false
 					end
 				end
@@ -1441,8 +1443,8 @@
 								break
 							end
 						end
-						-- Return toward 5 Bee Gate only when not restricted to current farm field
-						local allowGateRet = (not prevAutoFarm) or (t12.snowflakes and t12.snowflakes.neighborFields == true)
+						-- Return toward 5 Bee Gate only when neighboring fields are enabled
+						local allowGateRet = (t12.snowflakes and t12.snowflakes.neighborFields == true)
 						if allowGateRet and not ctx.cancelled and not _sfShouldYield() and (t12.snowflakes and t12.snowflakes.returnToFiveGate ~= false) then
 							local gatePos = _getFiveBeeGatePos()
 							if (HumanoidRootPart.Position - gatePos).Magnitude > 18 then
@@ -1903,12 +1905,14 @@
 		end
 		do
 			t3.sprouts = function()
-				local enabled = t12.sprouts.enabled or t12.sprouts.plant
+				local farmOn = t12.sprouts.enabled or t12.sprouts.plant
+				local alertOn = (t12.misc and t12.misc.spawnAlerts ~= false and t12.misc.alertSprout ~= false)
+				local enabled = farmOn or alertOn
 				if not enabled or t10:Get("sprouts") then
 					if not enabled then
 						t10:Cancel("sprouts")
 						t10:Cancel("sprouts2")
-						t18.sprout = {}
+						t18.sprout = setmetatable({}, {__mode = "k"})
 					end
 				else
 					local Sprouts = workspace:FindFirstChild("Sprouts")
@@ -1917,13 +1921,21 @@
 					end
 					t10:Add("sprouts", Sprouts.ChildAdded:Connect(function(child)
 						if child.Name == "Sprout" then
-							t1.tasks.sprouts = true
 							local v2081 = t141[child.BrickColor.Name] or 5
+							local sField = v67(child.Position)
+							if _G._AtlasSpawnAlert then
+								local rName = t142[v2081] or "Sprout"
+								_G._AtlasSpawnAlert("Sprout", rName .. " Sprout in " .. tostring(sField or "Unknown Field"), child, "alertSprout")
+							end
+							if not (t12.sprouts.enabled or t12.sprouts.plant) then
+								return
+							end
+							t1.tasks.sprouts = true
 							t18.sprout[child] = {
 								Rarity = v2081,
-								Field = v67(child.Position)
+								Field = sField
 							}
-							if not u2062 and t1.task1 and ((t1.task1.name ~= "sprouts" or not t18.sproutold) and t1.priority.sprouts < t1.task1.priority or t1.task1.name == "sprouts" and t18.sproutold and t18.sproutold[2].Rarity < v2081) then
+							if not u2062 and t1.task1 and ((t1.task1.name ~= "sprouts" or not t18.sproutold) and t1.priority and t1.priority.sprouts and t1.task1.priority and t1.priority.sprouts < t1.task1.priority or t1.task1.name == "sprouts" and t18.sproutold and t18.sproutold[2] and (tonumber(t18.sproutold[2].Rarity) or 0) < (tonumber(v2081) or 0)) then
 								t1.context.cancelled = true
 							end
 						end
@@ -2197,33 +2209,78 @@
 							local v2137 = v.Position.X - HumanoidRootPart.Position.X
 							local v2138 = v.Position.Z - HumanoidRootPart.Position.Z
 							local v2139 = v2137 * v2137 + v2138 * v2138
+							local _dist = math.sqrt(v2139)
 							local priorityfields = t12.autoquest.enabled and t30.tasks.puffshrooms == v.Field or puffshrooms.priorityfields and puffshrooms.priorityfields[v.Field]
-							local _pfScore =(v.rarity or 1) * 1000
-							if priorityfields then _pfScore += 500 end
-							local _prefCol = puffshrooms.preferColor or "Any"
-							if _prefCol ~= "Any" and t18 then
-								local colList =(_prefCol == "Red" and t18.redfields) or (_prefCol == "Blue" and t18.bluefields) or (_prefCol == "White" and t18.whitefields)
-								if colList and table.find(colList, v.Field) then
-									_pfScore += 320
+							local _mode = puffshrooms.priorityMode or "Epic+"
+							local _rar = tonumber(v.rarity) or 1
+							-- Epic+ ALWAYS highest priority; Rare & Common share the same default base priority
+							local _pfScore
+							if _rar >= 5 then
+								_pfScore = 10500
+							elseif _rar == 4 then
+								_pfScore = 7500
+							elseif _rar == 3 then
+								_pfScore = 5000
+							else
+								_pfScore = 1000
+								-- Rare gets only a modest proximity bonus when nearby (<= 95 studs or same field)
+								if _rar == 2 then
+									if _dist <= 95 then
+										_pfScore += (1 - (_dist / 95)) * 120
+									end
+									if u65 and v.Field == u65 then
+										_pfScore += 45
+									end
 								end
 							end
-							if puffshrooms.clusterPriority ~= false then
+							if priorityfields then _pfScore += 600 end
+							-- Resolve target color (explicit preferColor, or active field u65 color in "Color" mode)
+							local _prefCol = puffshrooms.preferColor or "Any"
+							local _targetCol = _prefCol
+							if _targetCol == "Any" and _mode == "Color" and u65 and t18 then
+								if t18.redfields and table.find(t18.redfields, u65) then
+									_targetCol = "Red"
+								elseif t18.bluefields and table.find(t18.bluefields, u65) then
+									_targetCol = "Blue"
+								elseif t18.whitefields and table.find(t18.whitefields, u65) then
+									_targetCol = "White"
+								end
+							end
+							if _targetCol ~= "Any" and t18 then
+								local colList = (_targetCol == "Red" and t18.redfields) or (_targetCol == "Blue" and t18.bluefields) or (_targetCol == "White" and t18.whitefields)
+								if colList and table.find(colList, v.Field) then
+									_pfScore += (_mode == "Color") and 900 or 320
+								end
+							end
+							-- Dense cluster score (nearby within 45 studs OR same field)
+							if puffshrooms.clusterPriority ~= false or _mode == "Dense" then
 								local nearby = 0
+								local epicNearby = 0
 								for k2, v2 in puffshroom do
 									if k2 ~= k and v2 and v2.Position then
 										local dx, dz = v2.Position.X - v.Position.X, v2.Position.Z - v.Position.Z
-										if (dx * dx + dz * dz) <= 2025 then nearby += 1 end
+										if (dx * dx + dz * dz) <= 2025 or (v.Field and v2.Field == v.Field) then
+											nearby += 1
+											if (tonumber(v2.rarity) or 1) >= 3 then
+												epicNearby += 1
+											end
+										end
 									end
 								end
-								if nearby >= 1 then _pfScore += math.min(nearby, 6) * 140 end
+								if nearby >= 1 then
+									local perUnit = (_mode == "Dense") and 320 or 140
+									_pfScore += math.min(nearby, 8) * perUnit
+									if _mode == "Dense" and epicNearby > 0 then
+										_pfScore += math.min(epicNearby, 3) * 150
+									end
+								end
 							end
-							if not puffshrooms.highlvlpriority then
-								_pfScore +=(v.level or 1) * 12
+							if puffshrooms.highlvlpriority then
+								_pfScore += (tonumber(v.level) or 1) * 20
 							end
-							_pfScore -= math.min(math.sqrt(v2139), 500) * 0.25
-							local _useNewScore =(_prefCol ~= "Any" or puffshrooms.clusterPriority ~= false)
-							local _bestScore = v2124 and v2126 and (v2126._pfScore or - 1e9) or - 1e9
-							if (_useNewScore and (not v2124 or _pfScore > _bestScore)) or (not _useNewScore and (not v2124 or v2126.rarity < v.rarity or not v2127 and (not puffshrooms.highlvlpriority and (v2126.level < v.level or v.level == v2126.level and v2139 < v2125) or puffshrooms.highlvlpriority and v2139 < v2125))) then
+							_pfScore -= math.min(_dist, 500) * 0.45
+							local _bestScore = v2124 and v2126 and (v2126._pfScore or -1e9) or -1e9
+							if not v2124 or _pfScore > _bestScore then
 								v._pfScore = _pfScore
 								v2124 = k
 								v2125 = v2139
@@ -2263,7 +2320,9 @@
 		end
 		t3.puffshrooms = function()
 			local _aqOn = t12.autoquest.enabled or t12.autoquest.prioritizeFarmQuest == true
-			local enabled = t12.puffshrooms.enabled or t12.autoquest.puffshrooms or t12.autoquest.prioritizeFarmQuest == true or (_aqOn and t12.autoquest.smartBeesmasAuto ~= false and t30 and t30.smartBqNeeded and t30.smartBqNeeded.farmPuffs)
+			local farmOn = t12.puffshrooms.enabled or t12.autoquest.puffshrooms or t12.autoquest.prioritizeFarmQuest == true or (_aqOn and t12.autoquest.smartBeesmasAuto ~= false and t30 and t30.smartBqNeeded and t30.smartBqNeeded.farmPuffs)
+			local alertOn = (t12.misc and t12.misc.spawnAlerts ~= false and t12.misc.alertPuffshroom ~= false)
+			local enabled = farmOn or alertOn
 			if enabled and not t10:Get("puffshrooms") then
 				local Happenings = workspace:FindFirstChild("Happenings")
 				if not Happenings then
@@ -2319,8 +2378,19 @@
 					local Text = NameRow.TextLabel.Text
 					local v2161 = t144[string.match(Text, "(%a*)%s+Puffshroom") or "Common"] or 1
 					local v2162 = tonumber(string.match(Text, "Lvl (%d+)")) or 1
+					local pField = v67(PuffballStem.Position)
+					if _G._AtlasSpawnAlert then
+						local pRarityName = t145[v2161] or "Common"
+						_G._AtlasSpawnAlert("Puffshroom", pRarityName .. " Puffshroom (Lvl " .. tostring(v2162) .. ") in " .. tostring(pField or "Unknown Field"), child, "alertPuffshroom")
+					end
+					local _aqNowP = t12.autoquest.enabled or t12.autoquest.prioritizeFarmQuest == true
+					local _farmPuffNow = t12.puffshrooms.enabled or t12.autoquest.puffshrooms or t12.autoquest.prioritizeFarmQuest == true or (_aqNowP and t12.autoquest.smartBeesmasAuto ~= false and t30 and t30.smartBqNeeded and t30.smartBqNeeded.farmPuffs)
+					if not _farmPuffNow then
+						return
+					end
 					local t146 = {
 						Position = PuffballStem.Position,
+						Field = pField,
 						timeleft = v2155,
 						rarity = v2161,
 						level = v2162
@@ -2328,8 +2398,12 @@
 					t18.puffshroom[child] = t146
 					t1.tasks.puffshrooms = true
 					if not u2115 and t1.task1 then
-						if t1.task1.name == "puffshrooms" and t18.puffold or not (t1.priority.puffshrooms < t1.task1.priority) then
-							if t1.task1.name == "puffshrooms" and t18.puffold and t18.puffold[2].rarity < v2161 then
+						if t1.task1.name == "puffshrooms" and t18.puffold or not (t1.priority and t1.priority.puffshrooms and t1.task1.priority and t1.priority.puffshrooms < t1.task1.priority) then
+							local curRar = tonumber(t18.puffold and t18.puffold[2] and t18.puffold[2].rarity) or 0
+							local newRar = tonumber(v2161) or 0
+							local isNearbyRare = (newRar == 2 and curRar < 2 and HumanoidRootPart and (PuffballStem.Position - HumanoidRootPart.Position).Magnitude <= 95)
+							local shouldSwap = (newRar >= 3 and curRar < newRar) or isNearbyRare
+							if t1.task1.name == "puffshrooms" and t18.puffold and t18.puffold[2] and shouldSwap then
 								local n54 = 0
 								local Text2 = v2155.Text
 								local _, v2167 = string.gsub(Text2, ":", "")
@@ -2415,6 +2489,7 @@
 							local Text = NameRow.TextLabel.Text
 							t18.puffshroom[child] = {
 								Position = PuffballStem.Position,
+								Field = v67(PuffballStem.Position),
 								timeleft = v2177,
 								rarity = t144[string.match(Text, "(%a*)%s+Puffshroom") or "Common"] or 1,
 								level = tonumber(string.match(Text, "Lvl (%d+)")) or 1
@@ -2426,10 +2501,10 @@
 			elseif not enabled then
 				t10:Cancel("puffshrooms")
 				t10:Cancel("puffshrooms2")
-				t18.puffshroom = {}
+				t18.puffshroom = setmetatable({}, {__mode = "k"})
 			end
 			t18.puffold = nil
-			t1:Cancel("puffshrooms", enabled, t1.task1, "cancelled", true)
+			t1:Cancel("puffshrooms", farmOn, t1.task1, "cancelled", true)
 		end
 		local function _identifyPuffDrop(part)
 			if not (part and part.Parent and part:IsA("BasePart")) then return nil, false end
@@ -2527,19 +2602,38 @@
 				if not bestPart then break end
 				tried[bestPart] = true
 				local wEnd = os.clock() + 1.8
+				local lastMoveToAt = 0
 				while not ctx.cancelled and os.clock() < wEnd and bestPart.Parent and bestPart.Transparency < 0.55 and not (_G._AtlasCollectedParts and _G._AtlasCollectedParts[bestPart]) and HumanoidRootPart and Humanoid.Health > 0 do
 					local cp = HumanoidRootPart.Position
 					local dx, dz = bestPos.X - cp.X, bestPos.Z - cp.Z
 					if (dx * dx + dz * dz) <= 18 then
 						break
 					end
-					pcall(Humanoid.MoveTo, Humanoid, bestPos)
+					local nowM = os.clock()
+					if (nowM - lastMoveToAt) >= 0.25 then
+						lastMoveToAt = nowM
+						pcall(Humanoid.MoveTo, Humanoid, bestPos)
+					end
 					RunService.Heartbeat:Wait()
 				end
 				collectedCnt += 1
 				RunService.Heartbeat:Wait()
 			end
 			return collectedCnt
+		end
+		local function _puffNeedsBalloonConvert()
+			if not (t12.puffshrooms and t12.puffshrooms.refreshBalloon == true) then return nil end
+			if t18 and t18._puffBalloonRefreshCd and os.clock() < t18._puffBalloonRefreshCd then return nil end
+			if t18 and t18._lastBalloonConvertAt and (os.clock() - t18._lastBalloonConvertAt) < 90 then return nil end
+			local leftSec = _G._AtlasGetBalloonBlessingLeft and _G._AtlasGetBalloonBlessingLeft() or nil
+			if leftSec == nil or leftSec <= 0 or leftSec > 600 then return nil end
+			if u60(ClientStatCache.Get, nil, "HiveBalloon") then
+				return "convert"
+			end
+			if _G._AtlasHasBuoyantBee and _G._AtlasHasBuoyantBee() then
+				return "refresh"
+			end
+			return nil
 		end
 		local function v2183(p339, p340, p341)
 			t6.status(nil, "Farming lvl", p341.level, string.lower(t145[p341.rarity]), "puffshroom in", p341.Field)
@@ -2558,6 +2652,14 @@
 				range = 25
 			}
 			while not p339.cancelled and p340.Parent do
+				local _pbMid = _puffNeedsBalloonConvert()
+				if _pbMid == "convert" then
+					if t18 then t18._puffForceBalloonConvert = os.clock() + 15 end
+					t6.status(nil, "Puffshrooms:", "Converting Balloon Blessing (<=10m)")
+					return nil
+				elseif _pbMid == "refresh" then
+					return nil
+				end
 				if RunService.Heartbeat:Wait() then
 					v143("puffshrooms", t147)
 					continue
@@ -2619,8 +2721,35 @@
 						return true
 					end
 				end
-			elseif puffold then
-				return v2183(p342, puffold[1], puffold[2])
+			end
+			local _pbMode = _puffNeedsBalloonConvert()
+			if _pbMode == "convert" then
+				if t18 then t18._puffForceBalloonConvert = os.clock() + 15 end
+				t6.status(nil, "Puffshrooms:", "Converting Balloon Blessing (<=10m)")
+				return
+			elseif _pbMode == "refresh" then
+				t6.status(nil, "Puffshrooms:", "Refreshing Balloon Blessing (Dandelion)")
+				v123("Dandelion Field", true)
+				local rfStart = os.clock()
+				local gotBalloon = false
+				while not p342.cancelled and (os.clock() - rfStart < 90) do
+					if u60(ClientStatCache.Get, nil, "HiveBalloon") then
+						gotBalloon = true
+						break
+					end
+					RunService.Heartbeat:Wait()
+					v143("puffshrooms", {ignoremask = false, ignoremats = true, ignoreavoidmobs = true})
+				end
+				if gotBalloon then
+					if t18 then t18._puffForceBalloonConvert = os.clock() + 15 end
+					t6.status(nil, "Puffshrooms:", "Converting Balloon Blessing (<=10m)")
+					return
+				elseif t18 then
+					t18._puffBalloonRefreshCd = os.clock() + 90
+				end
+			end
+			if t18.puffold then
+				return v2183(p342, t18.puffold[1], t18.puffold[2])
 			end
 			local _aqActive = (t12.autoquest.enabled or t12.autoquest.prioritizeFarmQuest == true)
 			if _aqActive and os.clock()- t30.lastcheck > 0.25 then
@@ -3118,7 +3247,7 @@
 											local v2289 = v2281.MonsterTimes[k]
 											if v2289 and v2288 < os.time()- v2289 then
 												u2209 = nil
-												if t1.task1 and t1.priority.mobs <= t1.task1.priority then
+												if t1.task1 and t1.priority and t1.priority.mobs and t1.task1.priority and t1.priority.mobs <= t1.task1.priority then
 													t1.context.cancelled = true
 												end
 											end

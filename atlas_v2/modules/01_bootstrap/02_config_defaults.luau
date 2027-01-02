@@ -34,7 +34,15 @@
 						stuckCooldown = 45,
 						maxTokenAge = 30,
 						returnToFiveGate = true,
-						refreshBalloon = true
+						refreshBalloon = true,
+						neighborFields = false
+					},
+					sparkles = {
+						enabled = false,
+						neighborFields = false,
+						onlyAllowedFields = false,
+						allowedFields = false,
+						maxDist = 220
 					},
 					autofarm = {
 						field1 = "Dandelion Field",
@@ -42,6 +50,7 @@
 						field3 = "None",
 						fieldinterval = 10,
 						multiplefields = false,
+						smartFieldOverride = false,
 						autorotatefield = false,
 						enabled = false,
 						sprinklers = false,
@@ -120,6 +129,8 @@
 						farmposenabled = false,
 						farmposition = false,
 						farmposradius = 25,
+						farmposmode = "Direction",
+						farmposdir = "Center",
 						sprinklerpos = "Center",
 						priority = false,
 						dupedtokens2 = false,
@@ -255,7 +266,8 @@
 						buckobee = false,
 						rileybee = false,
 						honeybee = false,
-						polarbear = false
+						polarbear = false,
+						onlyBeeBear = false
 					},
 					antilag = {
 						tokens = false,
@@ -313,8 +325,12 @@
 					},
 					assist = {
 						enabled = false,
+						sprinkler = false,
+						autodig = false,
 						combococonuts = false,
-						showers = false
+						showers = false,
+						showersOverride = true,
+						showersIdleSec = 0.25
 					},
 					beesmas = {
 						beesmasfeast = false,
@@ -536,6 +552,8 @@
 						mobiletoggle = false,
 						console = true,
 						autorejoin = false,
+						memRejoin = false,
+						memRejoinGb = 4,
 						watchdog = false,
 						watchdogsec = 45,
 						follow = false,
@@ -547,7 +565,12 @@
 						bqdel = false,
 						bqdel2 = false,
 						realpot = false,
-						waxpredictor = false
+						waxpredictor = false,
+						spawnAlerts = true,
+						alertSprout = true,
+						alertVicious = true,
+						alertWindy = true,
+						alertPuffshroom = true
 					},
 					planters = {
 						enabled = false,
@@ -760,7 +783,9 @@
 						fieldsbl = false,
 						priorityfields = false,
 						preferColor = "Any",
+						priorityMode = "Epic+",
 						clusterPriority = true,
+						refreshBalloon = false,
 						lootTable = {
 							["Honey"] = {near = false, req = false},
 							["Treat"] = {near = true, req = false},
@@ -894,6 +919,11 @@
 						materials = false,
 						materials2 = false,
 						stacker = false,
+						smartStacker = false,
+						smartStackerSkipSkins = true,
+						smartStackerSkipStarSigns = false,
+						smartStackerList = false,
+						smartStackerBlacklist = {},
 						tickets = true,
 						stickers1 = false,
 						discard = false,

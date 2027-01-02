@@ -96,6 +96,11 @@ Are you sure you want to enable it?]]
 		)
 		end
 	end, misc2, "autorejoin")
+	if misc2.memRejoin == nil then misc2.memRejoin = false end
+	if misc2.memRejoinGb == nil then misc2.memRejoinGb = 4 end
+	debug_.memRejoin = v3818("Auto Rejoin on 4GB Memory", Debug2, nil, misc2, "memRejoin", {
+		Tooltip = "Automatically saves preset and rejoins when\ntotal Roblox memory reaches 4 GB (4096 MB)\nfor 2 consecutive checks (20s)."
+	})
 	debug_.watchdog = v3818("Anti-Stuck Watchdog", Debug2, function(on)
 		if t10.watchdog then
 			t10.watchdog(on)
@@ -156,6 +161,31 @@ Are you sure you want to enable it?]]
 		end
 	end)() end
 	t5.ToggleFolder(Debug2, true)
+	local spawnAlertsFolder = v3816("Alerts", Debug)
+	if misc2.spawnAlerts == nil then misc2.spawnAlerts = true end
+	if misc2.alertSprout == nil then misc2.alertSprout = true end
+	if misc2.alertVicious == nil then misc2.alertVicious = true end
+	if misc2.alertWindy == nil then misc2.alertWindy = true end
+	if misc2.alertPuffshroom == nil then misc2.alertPuffshroom = true end
+	if t12.rbc and t12.rbc.goldcogAlert == nil then t12.rbc.goldcogAlert = false end
+	local function _refreshSpawnAlertHooks()
+		if t3 and t3.sprouts then pcall(t3.sprouts) end
+		if t3 and t3.puffshrooms then pcall(t3.puffshrooms) end
+		if _G._AtlasRefreshAlertUI then pcall(_G._AtlasRefreshAlertUI, false) end
+	end
+	debug_.spawnAlerts = v3818("Enable Alerts", spawnAlertsFolder, _refreshSpawnAlertHooks, misc2, "spawnAlerts", {
+		Tooltip = "Unified floating alert card (Golden Cog style) with field name & icon\nfor Sprout, Vicious Bee, Windy Bee, Puffshroom, and Golden Cogmower."
+	})
+	debug_.alertSprout = v3818("Alert: Sprout", spawnAlertsFolder, _refreshSpawnAlertHooks, misc2, "alertSprout")
+	debug_.alertVicious = v3818("Alert: Vicious Bee", spawnAlertsFolder, nil, misc2, "alertVicious")
+	debug_.alertWindy = v3818("Alert: Windy Bee", spawnAlertsFolder, nil, misc2, "alertWindy")
+	debug_.alertPuffshroom = v3818("Alert: Puffshroom", spawnAlertsFolder, _refreshSpawnAlertHooks, misc2, "alertPuffshroom")
+	debug_.goldcogAlert = v3818("Alert: Golden Cogmower", spawnAlertsFolder, function(on)
+		if _G._AtlasRefreshAlertUI then pcall(_G._AtlasRefreshAlertUI, true) end
+		if _G.AtlasSavePreset then pcall(_G.AtlasSavePreset) end
+	end, t12.rbc, "goldcogAlert", {
+		Tooltip = "Shows live Golden Cogmower spawns in the unified Alerts window."
+	})
 	local eventFxFolder = v3816("Event FX Visuals", Debug, v4954)
 	debug_.hidemeteors = v3818("Hide Meteors FX", eventFxFolder, nil, antilag, "hidemeteors", {
 		Tooltip = "Hides Mythic Meteor Shower falling visuals only.\nInternal meteor tracking & farming still work."
@@ -248,8 +278,18 @@ Are you sure you want to enable it?]]
 			local HiddenStickers = workspace:FindFirstChild("HiddenStickers")
 			local FieldDecos = workspace:FindFirstChild("FieldDecos")
 			local Flowers = workspace:FindFirstChild("Flowers")
-			local _decoToppers = {}
+			local FlowerZones = workspace:FindFirstChild("FlowerZones")
+			local Shops = workspace:FindFirstChild("Shops")
+			local NPCs = workspace:FindFirstChild("NPCs")
+			local Gates = workspace:FindFirstChild("Gates")
+			local Bees = workspace:FindFirstChild("Bees")
+			local Monsters = workspace:FindFirstChild("Monsters")
 			local Decorations = workspace:FindFirstChild("Decorations")
+			local _charModels = {}
+			for _, plr in ipairs(Players:GetPlayers()) do
+				if plr.Character then _charModels[#_charModels + 1] = plr.Character end
+			end
+			local _decoToppers = {}
 			if Decorations then
 				local Misc = Decorations:FindFirstChild("Misc")
 				if Misc then
@@ -265,6 +305,40 @@ Are you sure you want to enable it?]]
 						_decoToppers[#_decoToppers + 1] = ch
 					end
 				end
+			end
+			local function _isProtectedNoCollide(inst)
+				if inst:IsA("Terrain") or inst:IsA("SpawnLocation") then return true end
+				if (Toys2 and inst:IsDescendantOf(Toys2))
+					or (Collectibles and inst:IsDescendantOf(Collectibles))
+					or (Particles and inst:IsDescendantOf(Particles))
+					or (Planters and inst:IsDescendantOf(Planters))
+					or (Sprouts and inst:IsDescendantOf(Sprouts))
+					or (FlowerZones and inst:IsDescendantOf(FlowerZones))
+					or (Shops and inst:IsDescendantOf(Shops))
+					or (NPCs and inst:IsDescendantOf(NPCs))
+					or (Gates and inst:IsDescendantOf(Gates))
+					or (Bees and inst:IsDescendantOf(Bees))
+					or (Monsters and inst:IsDescendantOf(Monsters)) then
+					return true
+				end
+				for ci = 1, #_charModels do
+					if inst == _charModels[ci] or inst:IsDescendantOf(_charModels[ci]) then
+						return true
+					end
+				end
+				if inst:FindFirstChildOfClass("TouchTransmitter")
+					or inst:FindFirstChildOfClass("ProximityPrompt")
+					or inst:FindFirstChildOfClass("ClickDetector")
+					or inst:FindFirstChildOfClass("BillboardGui")
+					or inst:FindFirstChildOfClass("SurfaceGui")
+					or inst:FindFirstAncestorOfClass("Tool") then
+					return true
+				end
+				local cg = tostring(inst.CollisionGroup or "")
+				if cg ~= "" and (string.find(cg, "Barrier", 1, true) or string.find(cg, "Gate", 1, true)) then
+					return true
+				end
+				return false
 			end
 			local _descs = workspace:GetDescendants()
 			for i = 1, #_descs do
@@ -286,9 +360,13 @@ Are you sure you want to enable it?]]
 						end
 					end
 					if not _isHive and not _isFlowerTop then
-						if ClassName == "BasePart" or ClassName == "Part" or ClassName == "WedgePart" or ClassName == "TrussPart" or ClassName == "UnionOperation" or ClassName == "SpawnLocation" then
+						if ClassName == "BasePart" or ClassName == "Part" or ClassName == "MeshPart" or ClassName == "WedgePart" or ClassName == "TrussPart" or ClassName == "UnionOperation" or ClassName == "SpawnLocation" then
 							if descendant.CollisionGroup == "BoostBallBarrier" then
 								descendant:Destroy()
+							elseif descendant.CanCollide == false and not _isProtectedNoCollide(descendant) then
+								descendant.Transparency = 1
+								descendant.CastShadow = false
+								descendant.Reflectance = 0
 							else
 								descendant.Material = Enum.Material.Plastic
 								descendant.Reflectance = 0
@@ -308,7 +386,7 @@ Are you sure you want to enable it?]]
 		antilag.textures = p806
 		if _G.AtlasSavePreset then _G.AtlasSavePreset() else writefile("atlas1/" .. u62 .. ".json", HttpService:JSONEncode(t12)) end
 	end, antilag, "textures", {
-		Tooltip = "Strips generic map materials, decals, textures & emitters.\nKeeps Hives/Stickers and Flower Toppers intact (separate toggles below)."
+		Tooltip = "Strips map materials, decals, textures & emitters.\nSafely hides ONLY non-collidable (CanCollide=false) pass-through visuals.\nKeeps Hives, Flower Toppers, Toys, NPCs, Gates, Collectibles & interactive parts intact."
 	})
 	debug_.destroyhives = v3818("Destroy Hives & Stickers", antiLag, function(p806h)
 		if p806h then
@@ -652,9 +730,51 @@ Are you sure you want to enable it?]]
 		end
 	end
 	_G.AtlasItemNameByIconId = rareNames
+	if assist.sprinkler == nil then assist.sprinkler = false end
+	if assist.autodig == nil then assist.autodig = false end
+	if assist.showersOverride == nil then assist.showersOverride = true end
+	if assist.showersIdleSec == nil then assist.showersIdleSec = 0.25 end
 	local boostAssist = v3816("Boost Assist", Debug)
+	local _baConns = {}
+	local function _baDisconnect()
+		for _, c in ipairs(_baConns) do pcall(c.Disconnect, c) end
+		table.clear(_baConns)
+	end
+	local function _baHasSprinklerOnField(fieldName, fieldCenter)
+		if not fieldName or not fieldCenter then return true end
+		local gadgets = workspace:FindFirstChild("Gadgets")
+		if gadgets then
+			for _, g in ipairs(gadgets:GetChildren()) do
+				local nm = g.Name
+				if string.find(nm, "Sprinkler", 1, true) or string.find(nm, "Saturator", 1, true) or string.find(nm, "Soaker", 1, true) or string.find(nm, "Gusher", 1, true) or string.find(nm, "Drencher", 1, true) then
+					local owner = g:FindFirstChild("Owner") or g:FindFirstChild("Player")
+					local isMine = true
+					if owner and owner:IsA("ObjectValue") and owner.Value and owner.Value ~= LocalPlayer then
+						isMine = false
+					elseif owner and owner:IsA("StringValue") and owner.Value ~= "" and owner.Value ~= LocalPlayer.Name then
+						isMine = false
+					end
+					if isMine then
+						local gPos = g:IsA("BasePart") and g.Position or (g:IsA("Model") and g:GetPivot().Position) or nil
+						if gPos then
+							local fOfG = v67 and v67(gPos) or nil
+							if fOfG == fieldName then
+								return true
+							end
+							local dx, dz = gPos.X - fieldCenter.X, gPos.Z - fieldCenter.Z
+							if (dx * dx + dz * dz) <= 45 * 45 and math.abs(gPos.Y - fieldCenter.Y) <= 18 then
+								return true
+							end
+						end
+					end
+				end
+			end
+		end
+		return false
+	end
 	debug_.enabled = v3818("Enabled", boostAssist, function(p817)
 		if p817 and not t9:Get("boostassist") then
+			_baDisconnect()
 			t9:Add("boostassist", function()
 				local autofarm2 = t12.autofarm
 				local v5066
@@ -670,50 +790,216 @@ Are you sure you want to enable it?]]
 						v5067 = v
 					end
 				end
-				while RunService.Heartbeat:Wait() do
-					if u27 and not autofarm2.enabled then
-						if Humanoid.Health == 0 then
-							LocalPlayer.CharacterAdded:Wait()
-							wait(1)
-							continue
+				local moveKeys = {
+					[Enum.KeyCode.W] = true,
+					[Enum.KeyCode.A] = true,
+					[Enum.KeyCode.S] = true,
+					[Enum.KeyCode.D] = true,
+					[Enum.KeyCode.Up] = true,
+					[Enum.KeyCode.Down] = true,
+					[Enum.KeyCode.Left] = true,
+					[Enum.KeyCode.Right] = true,
+					[Enum.KeyCode.Space] = true,
+				}
+				local heldKeys = {}
+				local lastManualAt = 0
+				local lastToolClickAt = 0
+				local holdingClick = false
+				local enteredField = nil
+				local enteredFieldAt = 0
+				local function _isUserActive()
+					if next(heldKeys) ~= nil then return true end
+					local idleSec = math.clamp(tonumber(assist.showersIdleSec) or 0.25, 0.1, 0.5)
+					return (os.clock() - lastManualAt) < idleSec
+				end
+				pcall(function()
+					table.insert(_baConns, UserInputService.InputBegan:Connect(function(inp, gpe)
+						if gpe or UserInputService:GetFocusedTextBox() then return end
+						if moveKeys[inp.KeyCode] then
+							heldKeys[inp.KeyCode] = true
+							lastManualAt = os.clock()
+						elseif inp.UserInputType == Enum.UserInputType.MouseButton1 then
+							holdingClick = true
+							lastToolClickAt = os.clock()
 						end
-						Position = HumanoidRootPart.Position
-						u65 = v67(HumanoidRootPart.Position)
-						if not u65 then
-							continue
+					end))
+					table.insert(_baConns, UserInputService.InputEnded:Connect(function(inp)
+						if moveKeys[inp.KeyCode] then
+							heldKeys[inp.KeyCode] = nil
+							lastManualAt = os.clock()
+						elseif inp.UserInputType == Enum.UserInputType.MouseButton1 then
+							holdingClick = false
+							lastToolClickAt = os.clock()
 						end
-						local t311 = {}
-						if assist.combococonuts then
-							table.insert(t311, v5066)
+					end))
+				end)
+				local lastDigAt = 0
+				local lastSprinklerTryAt = 0
+				local LocalCollect = t11.LocalCollect
+				local okLoop, errLoop = pcall(function()
+					while RunService.Heartbeat:Wait() do
+						if not assist.enabled or not (_AtlasCore and _AtlasCore.Active) then
+							break
 						end
-						if assist.showers then
-							table.insert(t311, v5067)
-						end
-						if#t311 == 0 then
-							t5.ToggleSwitch(debug_.enabled, false)
-							return
-						end
-						for _, v in ipairs(t311) do
-							if not t12 then
+						if u27 and not autofarm2.enabled then
+							if Humanoid.Health == 0 then
+								enteredField = nil
+								enteredFieldAt = 0
+								LocalPlayer.CharacterAdded:Wait()
+								wait(1)
+								continue
+							end
+							Position = HumanoidRootPart.Position
+							u65 = v67(HumanoidRootPart.Position)
+							local nowTs = os.clock()
+							if holdingClick then
+								lastToolClickAt = nowTs
+							end
+							if not u65 then
+								enteredField = nil
+								enteredFieldAt = 0
+								continue
+							end
+							if u65 ~= enteredField then
+								enteredField = u65
+								enteredFieldAt = nowTs
+							end
+							local ch = LocalPlayer.Character
+							local isGliding = ch and (ch:FindFirstChild("Glider") ~= nil or ch:FindFirstChild("Parachute") ~= nil)
+							local vel = HumanoidRootPart.AssemblyLinearVelocity or HumanoidRootPart.Velocity
+							local hSpeed = vel and Vector3.new(vel.X, 0, vel.Z).Magnitude or 0
+							local fieldDwell = nowTs - enteredFieldAt
+							local recentlyClicked = (nowTs - lastToolClickAt) <= 3.0
+							local fieldSettled = (not isGliding) and (
+								(recentlyClicked and fieldDwell >= 0.8)
+								or (fieldDwell >= 2.6 and hSpeed < 18)
+								or (fieldDwell >= 4.0)
+							)
+							if not fieldSettled then
+								continue
+							end
+							if not (assist.combococonuts or assist.showers or assist.autodig or assist.sprinkler) then
+								t5.ToggleSwitch(debug_.enabled, false)
 								return
 							end
-							t1.task1 = task1
-							t1.task2 = task1
-							t1.context.cancelled = nil
-							t1.context.cancelled2 = nil
-							if v.fn(t1.context, true) then
-								break
+							-- Auto Dig inside Boost Assist
+							if assist.autodig and not u31 and not t9:Get("autodig") and (nowTs - lastDigAt) >= 0.10 then
+								lastDigAt = nowTs
+								u60(LocalCollect)
 							end
+							-- Auto Sprinkler / Saturator at field center if missing
+							if assist.sprinkler and (nowTs - lastSprinklerTryAt) >= 3.0 and (not _isUserActive()) then
+								local fz = workspace:FindFirstChild("FlowerZones")
+								local zone = fz and fz:FindFirstChild(u65)
+								local fCenter = zone and zone.Position
+								if fCenter and not _baHasSprinklerOnField(u65, fCenter) then
+									lastSprinklerTryAt = nowTs
+									local targetC = Vector3.new(fCenter.X, HumanoidRootPart.Position.Y, fCenter.Z)
+									local distC = ((HumanoidRootPart.Position - targetC) * Vector3.new(1, 0, 1)).Magnitude
+									if distC > 4.5 then
+										local moveDeadline = os.clock() + 3.0
+										local lastMoveCall = 0
+										while os.clock() < moveDeadline do
+											if not assist.enabled or not assist.sprinkler or not u27 or autofarm2.enabled then break end
+											if Humanoid.Health <= 0 then break end
+											if _isUserActive() then break end
+											local curP = HumanoidRootPart.Position
+											if v67(curP) ~= u65 then break end
+											local rem = ((curP - targetC) * Vector3.new(1, 0, 1)).Magnitude
+											if rem <= 4.5 then break end
+											if (os.clock() - lastMoveCall) >= 0.25 then
+												lastMoveCall = os.clock()
+												Humanoid:MoveTo(targetC)
+											end
+											RunService.Heartbeat:Wait()
+										end
+									end
+									if assist.enabled and assist.sprinkler and u27 and not autofarm2.enabled and Humanoid.Health > 0 and not _isUserActive() then
+										local curP = HumanoidRootPart.Position
+										local rem = ((curP - targetC) * Vector3.new(1, 0, 1)).Magnitude
+										if rem <= 6.5 and not _baHasSprinklerOnField(u65, fCenter) then
+											pcall(function()
+												Events.PlayerActivesCommand:FireServer({Name = "Sprinkler Builder"})
+											end)
+											t18.sprinklers = u65
+										end
+									end
+								end
+							end
+							local t311 = {}
+							if assist.combococonuts and v5066 then
+								table.insert(t311, v5066)
+							end
+							if assist.showers and v5067 then
+								if assist.showersOverride ~= false or (not _isUserActive()) then
+									table.insert(t311, v5067)
+								end
+							end
+							for _, v in ipairs(t311) do
+								if not t12 then
+									return
+								end
+								t1.task1 = task1
+								t1.task2 = task1
+								t1.context.cancelled = nil
+								t1.context.cancelled2 = nil
+								local watching = false
+								if v == v5067 and assist.showersOverride == false then
+									watching = true
+									task.spawn(function()
+										while watching do
+											task.wait(0.05)
+											if not watching then break end
+											if not assist.enabled or not assist.showers or not u27 or autofarm2.enabled or _isUserActive() then
+												t1.context.cancelled = true
+												break
+											end
+											if assist.autodig and not u31 and not t9:Get("autodig") and (os.clock() - lastDigAt) >= 0.10 then
+												lastDigAt = os.clock()
+												u60(LocalCollect)
+											end
+										end
+									end)
+								end
+								local okRes, res = pcall(v.fn, t1.context, true)
+								watching = false
+								if okRes and res then
+									break
+								end
+							end
+						else
+							enteredField = nil
+							enteredFieldAt = 0
 						end
 					end
+				end)
+				_baDisconnect()
+				if not okLoop and errLoop then
+					warn("boostassist error: " .. tostring(errLoop))
 				end
 			end)
 		elseif not p817 then
+			_baDisconnect()
 			t9:Cancel("boostassist")
 		end
 	end, assist, "enabled")
+	debug_.sprinkler = v3818("Auto Sprinkler (Center)", boostAssist, nil, assist, "sprinkler", {
+		Tooltip = "Places your Saturator/Sprinkler at field center if none is on the current field."
+	})
+	debug_.autodig = v3818("Auto Dig", boostAssist, nil, assist, "autodig", {
+		Tooltip = "Automatically swings your tool while Boost Assist is active inside a field."
+	})
 	debug_.combococonuts = v3818("Farm Combo Coconuts", boostAssist, nil, assist, "combococonuts")
 	debug_.showers = v3818("Farm Showers", boostAssist, nil, assist, "showers")
+	debug_.showersOverride = v3818("Showers Override Manual", boostAssist, nil, assist, "showersOverride", {
+		Tooltip = "ON: Star Showers takes control immediately.\nOFF: yields while you move and waits for Idle Delay."
+	})
+	debug_.showersIdleSec = v3821("Showers Idle Delay (s)", boostAssist, function(v)
+		assist.showersIdleSec = math.clamp(tonumber(v) or 0.25, 0.1, 0.5)
+	end, 0.1, 0.5, assist, "showersIdleSec", {
+		Left = true,
+		Res = 0.05
+	})
 end
 _G.loading = nil
 u79(true)
@@ -741,6 +1027,9 @@ if built ~= 1 then
 			if _ht then _ht.bind() end
 			local _srvTimeObj = nil
 			while true do
+				if not (_AtlasCore and _AtlasCore.Active and ScreenGui and ScreenGui.Parent) then
+					break
+				end
 				pcall(function()
 					local v5082 = math.max(0.001, os.clock()- now)
 					if not _srvTimeObj or not _srvTimeObj.Parent then
@@ -790,6 +1079,7 @@ if built ~= 1 then
 		t5.SetDropdown(farming.field2, autofarm.field2)
 		t5.SetDropdown(farming.field3, autofarm.field3)
 		t5.SetSlider(farming.fieldinterval, autofarm.fieldinterval)
+		if farming.smartFieldOverride then t5.ToggleSwitch(farming.smartFieldOverride, autofarm.smartFieldOverride == true) end
 		t5.ToggleSwitch(farming.autofarm, autofarm.enabled)
 		t5.ToggleSwitch(farming.sprinklers, autofarm.sprinklers)
 		t5.ToggleSwitch(farming.autodig, autofarm.autodig)
@@ -887,9 +1177,19 @@ if built ~= 1 then
 			if farming.snowflakesReturnGate then t5.ToggleSwitch(farming.snowflakesReturnGate, t12.snowflakes.returnToFiveGate ~= false) end
 			if farming.snowflakesNeighborFields then t5.ToggleSwitch(farming.snowflakesNeighborFields, t12.snowflakes.neighborFields == true) end
 			if farming.snowflakesOnlyAllowed then t5.ToggleSwitch(farming.snowflakesOnlyAllowed, t12.snowflakes.onlyAllowedFields ~= false) end
-			if farming.snowflakesAllowedFields and type(t12.snowflakes.allowedFields) == "table" then t5.SetDropdown(farming.snowflakesAllowedFields, t12.snowflakes.allowedFields) end
+			if farming.snowflakesAllowedFields then t5.SetDropdown(farming.snowflakesAllowedFields, type(t12.snowflakes.allowedFields) == "table" and t12.snowflakes.allowedFields or false) end
 			if farming.snowflakesRefreshBalloon then t5.ToggleSwitch(farming.snowflakesRefreshBalloon, t12.snowflakes.refreshBalloon ~= false) end
 			if farming.snowflakesInterrupts and type(t12.snowflakes.interrupts) == "table" then t5.SetDropdown(farming.snowflakesInterrupts, t12.snowflakes.interrupts) end
+		end
+		if farming.sparkles and type(t12.sparkles) == "table" then
+			t5.ToggleSwitch(farming.sparkles, t12.sparkles.enabled == true)
+			if farming.sparklesNeighborFields then t5.ToggleSwitch(farming.sparklesNeighborFields, t12.sparkles.neighborFields == true) end
+			if farming.sparklesOnlyAllowed then t5.ToggleSwitch(farming.sparklesOnlyAllowed, t12.sparkles.onlyAllowedFields == true) end
+			if farming.sparklesAllowedFields then t5.SetDropdown(farming.sparklesAllowedFields, type(t12.sparkles.allowedFields) == "table" and t12.sparkles.allowedFields or false) end
+			if farming.sparklesMaxDist then t5.SetSlider(farming.sparklesMaxDist, t12.sparkles.maxDist or 220) end
+			if t12.sparkles.enabled and t10 and t10.flowers then
+				pcall(t10.flowers, true)
+			end
 		end
 		t5.SetDropdown(farming.dupedtokens2, autofarm.dupedtokens2)
 		t5.SetDropdown(farming.sprinklerpos, autofarm.sprinklerpos)
@@ -916,7 +1216,7 @@ if built ~= 1 then
 		t5.ToggleSwitch(farming.guiding, autofarm.guiding)
 		t5.SetDropdown(farming.guidingfieldsbl, autofarm.guidingfieldsbl)
 		t5.ToggleSwitch(farming.sprouts, sprouts.enabled)
-		t5.SetDropdown(farming.fieldsbl2, sprouts.fieldsbl2)
+		t5.SetDropdown(farming.fieldsbl2, sprouts.fieldsbl)
 		t5.SetDropdown(farming.raritybl, sprouts.raritybl)
 		t5.ToggleSwitch(farming.plant, sprouts.plant)
 		t5.ToggleSwitch(farming.collect, sprouts.collect)
@@ -943,7 +1243,11 @@ if built ~= 1 then
 		t5.SetDropdown(farming.direction, face.direction)
 		t5.ToggleSwitch(farming.puffshrooms, puffshrooms.enabled)
 		t5.ToggleSwitch(farming.highlvlpriority, puffshrooms.highlvlpriority)
+		if farming.priorityMode then t5.SetDropdown(farming.priorityMode, puffshrooms.priorityMode or "Epic+") end
+		if farming.preferColor then t5.SetDropdown(farming.preferColor, puffshrooms.preferColor or "Any") end
+		if farming.clusterPriority then t5.ToggleSwitch(farming.clusterPriority, puffshrooms.clusterPriority ~= false) end
 		t5.ToggleSwitch(farming.maintain, puffshrooms.maintain)
+		if farming.puffRefreshBalloon then t5.ToggleSwitch(farming.puffRefreshBalloon, puffshrooms.refreshBalloon == true) end
 		t5.SetSlider(farming.min, puffshrooms.min)
 		t5.SetSlider(farming.max, puffshrooms.max)
 		t5.SetSlider(farming.mintime, puffshrooms.mintime)
@@ -1159,6 +1463,9 @@ if built ~= 1 then
 			t5.ToggleSwitch(quests.gummybear, autoquest.gummybear)
 			t5.ToggleSwitch(quests.stickbug, autoquest.stickbug)
 		end
+		if quests.onlyBeeBear then
+			t5.ToggleSwitch(quests.onlyBeeBear, autoquest.onlyBeeBear == true, true)
+		end
 		t5.ToggleSwitch(quests.blackbear, autoquest.blackbear)
 		t5.ToggleSwitch(quests.motherbear, autoquest.motherbear)
 		t5.ToggleSwitch(quests.pandabear, autoquest.pandabear)
@@ -1311,6 +1618,10 @@ if built ~= 1 then
 		if toys3.shiverfarm then t5.ToggleSwitch(toys3.shiverfarm, toys4.shiverfarm == true) end
 		t5.ToggleSwitch(toys3.materials, toys4.materials)
 		t5.ToggleSwitch(toys3.stacker, toys4.stacker)
+		if toys3.smartStacker then t5.ToggleSwitch(toys3.smartStacker, toys4.smartStacker == true) end
+		if toys3.smartStackerSkipSkins then t5.ToggleSwitch(toys3.smartStackerSkipSkins, toys4.smartStackerSkipSkins ~= false) end
+		if toys3.smartStackerSkipStarSigns then t5.ToggleSwitch(toys3.smartStackerSkipStarSigns, toys4.smartStackerSkipStarSigns == true) end
+		if _G._AtlasRefreshSmartStackSummary then pcall(_G._AtlasRefreshSmartStackSummary) end
 		if toys3.hiddenstickers then t5.ToggleSwitch(toys3.hiddenstickers, toys4.hiddenstickers == true) end
 		t5.ToggleSwitch(toys3.tickets, toys4.tickets)
 		t5.ToggleSwitch(toys3.discard, toys4.discard)
@@ -1380,7 +1691,6 @@ if built ~= 1 then
 		t5.SetSlider(rbc2.rerollbeesmax, rbc3.rerollbeesmax)
 		t5.ToggleSwitch(rbc2.goldcog, rbc3.goldcog)
 		t5.SetSlider(rbc2.goldcogmax, rbc3.goldcogmax)
-		if rbc2.goldcogAlert then t5.ToggleSwitch(rbc2.goldcogAlert, rbc3.goldcogAlert == true) end
 		t5.ToggleSwitch(rbc2.boosters, rbc3.boosters)
 		t5.ToggleSwitch(rbc2.boostersrbc, rbc3.boostersrbc)
 		t5.SetSlider(rbc2.boostersround, rbc3.boostersround)
@@ -1464,14 +1774,32 @@ if built ~= 1 then
 		if config.gliderOpenOffset then t5.SetSlider(config.gliderOpenOffset, tonumber(vars.gliderOpenOffset) or 0, nil, true) end
 		if config.lootOnWay then t5.ToggleSwitch(config.lootOnWay, vars.lootOnWay ~= false) end
 		t5.RemoveAllDropdownItems(config.config)
-		for _, v in ipairs(listfiles("atlas1")) do
-			local v5135 = string.gsub(v, "\\", "/")
-			local low5135 = string.lower(v5135)
-			if low5135 ~= "atlas1/default.json" and low5135 ~= "atlas1/blue_default.json" and string.find(low5135, "%.json$") and not string.find(low5135, "%.bak$") then
-				t5.AddDropdownItem(config.config, config.settingsfolder, string.gsub(string.gsub(v5135, "atlas1/", ""), "%.json$", ""))
+		if type(listfiles) == "function" then
+			local okLF, filesLF = pcall(listfiles, "atlas1")
+			if okLF and type(filesLF) == "table" then
+				local seenCfg = {}
+				for _, v in ipairs(filesLF) do
+					local v5135 = string.gsub(tostring(v), "\\", "/")
+					local base5135 = string.gsub(v5135, "^.*/", "")
+					local low5135 = string.lower(base5135)
+					if low5135 ~= "default.json" and low5135 ~= "blue_default.json" and string.find(low5135, "%.json$") and not string.find(low5135, "%.bak$") then
+						local cfgName = string.gsub(base5135, "%.json$", "")
+						if cfgName ~= "" and not seenCfg[cfgName] then
+							seenCfg[cfgName] = true
+							t5.AddDropdownItem(config.config, config.settingsfolder, cfgName)
+						end
+					end
+				end
 			end
 		end
+		if u62 and u62 ~= "" and not (config.config.Items and config.config.Items[u62]) then
+			t5.AddDropdownItem(config.config, config.settingsfolder, u62)
+		end
 		t5.SetDropdown(config.config, u62)
+		if _G._AtlasRefreshCfgSize then pcall(_G._AtlasRefreshCfgSize) end
+		if p818.quests and p818.quests.questMode then
+			t5.SetDropdown(p818.quests.questMode, tostring(t12.autoquest.questMode or (t12.autoquest.onlyBeeBear and "Bee Bear Only" or "Custom")))
+		end
 		t5.SetTextBox(config.title, vars.title)
 		if not vars.title or vars.title == "" or vars.title == "Atlas v1.2" then
 			vars.title = "Atlas v1.3"
@@ -1514,6 +1842,9 @@ if built ~= 1 then
 		t5.ToggleSwitch(debug_2.mobiletoggle, misc4.mobiletoggle)
 		t5.ToggleSwitch(debug_2.console, misc4.console)
 		t5.ToggleSwitch(debug_2.autorejoin, misc4.autorejoin, true)
+		if debug_2.memRejoin then
+			t5.ToggleSwitch(debug_2.memRejoin, misc4.memRejoin == true, true)
+		end
 		if debug_2.watchdog then
 			t5.ToggleSwitch(debug_2.watchdog, misc4.watchdog)
 		end
@@ -1523,6 +1854,17 @@ if built ~= 1 then
 		if debug_2.autoCleanDeadTokens then
 			t5.ToggleSwitch(debug_2.autoCleanDeadTokens, misc4.autoCleanDeadTokens ~= false)
 		end
+		if debug_2.spawnAlerts then t5.ToggleSwitch(debug_2.spawnAlerts, misc4.spawnAlerts ~= false) end
+		if debug_2.alertSprout then t5.ToggleSwitch(debug_2.alertSprout, misc4.alertSprout ~= false) end
+		if debug_2.alertVicious then t5.ToggleSwitch(debug_2.alertVicious, misc4.alertVicious ~= false) end
+		if debug_2.alertWindy then t5.ToggleSwitch(debug_2.alertWindy, misc4.alertWindy ~= false) end
+		if debug_2.alertPuffshroom then t5.ToggleSwitch(debug_2.alertPuffshroom, misc4.alertPuffshroom ~= false) end
+		if debug_2.goldcogAlert then t5.ToggleSwitch(debug_2.goldcogAlert, (t12.rbc and t12.rbc.goldcogAlert) == true) end
+		if misc4.spawnAlerts ~= false then
+			if t3 and t3.sprouts then pcall(t3.sprouts) end
+			if t3 and t3.puffshrooms then pcall(t3.puffshrooms) end
+		end
+		if _G._AtlasRefreshAlertUI then pcall(_G._AtlasRefreshAlertUI, false) end
 		if t10.watchdog then
 			t10.watchdog(misc4.watchdog == true)
 		end
@@ -1559,8 +1901,12 @@ if built ~= 1 then
 		detected.fastrare = false
 		detected.tprare = false
 		t5.ToggleSwitch(debug_2.enabled, assist.enabled)
+		if debug_2.sprinkler then t5.ToggleSwitch(debug_2.sprinkler, assist.sprinkler == true) end
+		if debug_2.autodig then t5.ToggleSwitch(debug_2.autodig, assist.autodig == true) end
 		t5.ToggleSwitch(debug_2.combococonuts, assist.combococonuts)
 		t5.ToggleSwitch(debug_2.showers, assist.showers)
+		if debug_2.showersOverride then t5.ToggleSwitch(debug_2.showersOverride, assist.showersOverride ~= false) end
+		if debug_2.showersIdleSec then t5.SetSlider(debug_2.showersIdleSec, math.clamp(tonumber(assist.showersIdleSec) or 0.25, 0.1, 0.5), true) end
 		t5.ToggleSwitch(p818.home.stop_everything, not v5074, true)
 		u27 = v5074
 		_G._AtlasStopped = not v5074
@@ -1723,9 +2069,9 @@ if built ~= 1 then
 				if _fa then _fa.Visible = false end
 				pcall(t5.ToggleFolder, fObj, false, false)
 			end
-			_applyPlainTextHeader("Session Info::Craft", "Blender")
-			_applyPlainTextHeader("Session Info::Blender", "Blender")
-			_applyPlainTextHeader("Session Info::Equipment Goals", "Equipment Goals")
+			_applyPlainTextHeader("Session Info::Craft", "Blender Queue")
+			_applyPlainTextHeader("Session Info::Blender", "Blender Queue")
+			_applyPlainTextHeader("Session Info::Equipment Goals", "Goals & Blender")
 			for sTitle, meta in _compactSessionMeta do
 				_applyCompactSessionCard("Session Info::" .. sTitle, meta)
 			end

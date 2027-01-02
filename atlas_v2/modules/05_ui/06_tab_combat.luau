@@ -131,6 +131,9 @@
 		end
 		t9:Add("mobtimers", function()
 			while true do
+				if not (_AtlasCore and _AtlasCore.Active and ScreenGui and ScreenGui.Parent) then
+					break
+				end
 				local now2 = os.time()
 				v4576.Text = "Commando Chick: " ..(v4581("Commando Chick", now2) or "✅")
 				v4577.Text = "Coconut Crab: " ..(v4581("CoconutCrab", now2) or "✅")

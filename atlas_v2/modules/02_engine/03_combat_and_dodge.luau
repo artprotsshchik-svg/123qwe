@@ -1903,16 +1903,16 @@
 					t4[Function2] = nil
 					t4[Function3] = nil
 					t4[Function4] = nil
-					t18.rbcmap = {}
-					t18.goldcog = {}
-					t18.cog = {}
-					t18.cogturret = {}
-					t18.mech = {}
-					t18.megamech = {}
-					t18.partycog = {}
-					t18.partycogturret = {}
-					t18.partymech = {}
-					t18.partymegamech = {}
+					t18.rbcmap = setmetatable({}, {__mode = "k"})
+					t18.goldcog = setmetatable({}, {__mode = "k"})
+					t18.cog = setmetatable({}, {__mode = "k"})
+					t18.cogturret = setmetatable({}, {__mode = "k"})
+					t18.mech = setmetatable({}, {__mode = "k"})
+					t18.megamech = setmetatable({}, {__mode = "k"})
+					t18.partycog = setmetatable({}, {__mode = "k"})
+					t18.partycogturret = setmetatable({}, {__mode = "k"})
+					t18.partymech = setmetatable({}, {__mode = "k"})
+					t18.partymegamech = setmetatable({}, {__mode = "k"})
 				end
 			end
 			local t67 = {

@@ -460,7 +460,7 @@
 					lastBeeCheck = nowI
 					cachedCanPrecise = _canSnailPreciseMarks()
 				end
-				if not RunService.Heartbeat:Wait() then
+				if not RunService.PreRender:Wait() then
 					break
 				end
 				local hrpPos = HumanoidRootPart and HumanoidRootPart.Position
@@ -674,7 +674,12 @@
 				if vItem.Color == "Blue" then
 					local bf = autoquest.bestbluefield
 					if bf == "Stump Field" and v137("StumpSnail") then
-						bf = t13["Pine Tree Forest"] and "Pine Tree Forest" or "Bamboo Field"
+						local f1 = t12.autofarm and t12.autofarm.field1
+						if f1 and f1 ~= "Stump Field" and t13[f1] and t18.bluefieldsmap and t18.bluefieldsmap[f1] then
+							bf = f1
+						else
+							bf = t13["Bamboo Field"] and "Bamboo Field" or "Pine Tree Forest"
+						end
 					end
 					if bf and t13[bf] then
 						return bf
@@ -698,7 +703,7 @@
 				if t12.autofarm.field1 and t13[t12.autofarm.field1] then
 					return t12.autofarm.field1
 				end
-				return t13["Pine Tree Forest"] and "Pine Tree Forest" or "Sunflower Field"
+				return t13["Sunflower Field"] and "Sunflower Field" or (t13["Bamboo Field"] and "Bamboo Field" or "Pine Tree Forest")
 			end
 			for _, v in ipairs(t30.list) do
 				if v.Type ~= "Farm" and v.Type ~= "Goo" then
@@ -713,7 +718,7 @@
 							return "farm"
 						end
 					end
-					if v.Type == "Snowflakes" or v.Type == "Bubbles" or v.Type == "Flames" or v.Type == "Leaves" or v.Type == "Coconuts" or v.Type == "Clouds" or v.Type == "Balloons" or v.Type == "Fireflies" or v.Type == "Showers" or v.Type == "Token" then
+					if v.Type == "Snowflakes" or v.Type == "Bubbles" or v.Type == "Flames" or v.Type == "Leaves" or v.Type == "Sparkles" or v.Type == "Coconuts" or v.Type == "Clouds" or v.Type == "Balloons" or v.Type == "Fireflies" or v.Type == "Showers" or v.Type == "Token" then
 						local defField = nil
 						if v.Type == "Coconuts" then
 							defField = "Coconut Field"
@@ -738,6 +743,10 @@
 							t30.tasks.flames = true
 						elseif v.Type == "Leaves" then
 							t30.tasks.leaves = true
+						elseif v.Type == "Sparkles" then
+							t30.tasks.sparkles = true
+							t30.tasks.leaves = true
+							if t10 and t10.flowers then pcall(t10.flowers, true) end
 						elseif v.Type == "Coconuts" then
 							t30.tasks.coconuts = true
 						elseif v.Type == "Clouds" then
@@ -810,7 +819,12 @@
 				if v.Color == "Blue" then
 					local bestbluefield = autoquest.bestbluefield
 					if bestbluefield == "Stump Field" and v137("StumpSnail") then
-						bestbluefield = t13["Pine Tree Forest"] and "Pine Tree Forest" or "Bamboo Field"
+						local f1 = t12.autofarm and t12.autofarm.field1
+						if f1 and f1 ~= "Stump Field" and t13[f1] and t18.bluefieldsmap and t18.bluefieldsmap[f1] then
+							bestbluefield = f1
+						else
+							bestbluefield = t13["Bamboo Field"] and "Bamboo Field" or "Pine Tree Forest"
+						end
 					end
 					if t30.Current ~= v then
 						local status = t6.status
@@ -882,7 +896,7 @@
 							local autofarm = t12.autofarm
 							local v3044
 							while RunService.Heartbeat:Wait() do
-								if (not v3044 or v3044 < os.clock()) and autofarm.enabled and u27 and t1.task1 and t1.priority.rare < t1.task1.priority then
+								if (not v3044 or v3044 < os.clock()) and autofarm.enabled and u27 and t1.task1 and t1.priority and t1.priority.rare and t1.task1.priority and t1.priority.rare < t1.task1.priority then
 									v3044 = os.clock() + 2
 									v3039()
 								end
@@ -1008,6 +1022,94 @@
 		local now3
 		do
 			local now4
+			local _sfoCacheAt, _sfoCacheRes, _sfoCacheKey = 0, nil, ""
+			local _necSnapAt, _necByName = 0, {}
+			local function _getNectarFracForField(fName)
+				if not fName or not _G._AtlasGetFieldNectarInfo or not _G._AtlasGetNectarSnapshot then
+					return nil
+				end
+				local nInfo = _G._AtlasGetFieldNectarInfo(fName)
+				if not nInfo or not nInfo.name then return nil end
+				local nowTs = os.clock()
+				if (nowTs - _necSnapAt) >= 2.0 then
+					_necSnapAt = nowTs
+					table.clear(_necByName)
+					local okS, snap = pcall(_G._AtlasGetNectarSnapshot)
+					if okS and type(snap) == "table" then
+						for _, row in ipairs(snap) do
+							if row and row.name then
+								_necByName[row.name] = tonumber(row.frac) or 0
+							end
+						end
+					end
+				end
+				return _necByName[nInfo.name]
+			end
+			local function _getFieldBoostStacks(fName)
+				if not (fName and BuffTile and BuffTile.GetBuffInfo) then return 0 end
+				local okB, _, stacks = pcall(BuffTile.GetBuffInfo, fName .. " Boost")
+				if okB and stacks then return tonumber(stacks) or 1 end
+				return 0
+			end
+			local function _smartOverrideField(chosenField)
+				if not autofarm.smartFieldOverride then return chosenField end
+				local nowTs = os.clock()
+				local key = tostring(chosenField) .. "|" .. tostring(autofarm.field1) .. "|" .. tostring(autofarm.field2) .. "|" .. tostring(autofarm.field3) .. "|" .. tostring(autofarm.multiplefields)
+				if key == _sfoCacheKey and (nowTs - _sfoCacheAt) < 2.0 and _sfoCacheRes and t13[_sfoCacheRes] then
+					return _sfoCacheRes
+				end
+				local chosenBoost = _getFieldBoostStacks(chosenField)
+				local chosenFrac = _getNectarFracForField(chosenField)
+				local chosenPointless = (chosenBoost <= 0 and chosenFrac ~= nil and chosenFrac >= 0.98)
+				local result = chosenField
+				if chosenPointless then
+					local cands = {}
+					local seenC = {}
+					for _, fn in ipairs({autofarm.field1, autofarm.field2, autofarm.field3}) do
+						if type(fn) == "string" and fn ~= "None" and fn ~= "" and t13[fn] and not seenC[fn] then
+							seenC[fn] = true
+							table.insert(cands, fn)
+						end
+					end
+					-- 1. Prefer boosted candidate (tie-break: Field 1)
+					local bestBoostF, bestBoostS = nil, 0
+					for _, fn in ipairs(cands) do
+						local bs = _getFieldBoostStacks(fn)
+						if bs > bestBoostS or (bs == bestBoostS and bs > 0 and fn == autofarm.field1) then
+							bestBoostS = bs
+							bestBoostF = fn
+						end
+					end
+					if bestBoostF then
+						result = bestBoostF
+					else
+						-- 2. Prefer Field 1 if its nectar isn't full
+						local f1Frac = _getNectarFracForField(autofarm.field1)
+						if autofarm.field1 and t13[autofarm.field1] and (f1Frac == nil or f1Frac < 0.95) then
+							result = autofarm.field1
+						else
+							-- 3. Prefer lowest-nectar enabled candidate below 95%
+							local bestLowF, bestLowFrac = nil, 0.95
+							for _, fn in ipairs(cands) do
+								local nf = _getNectarFracForField(fn)
+								if nf ~= nil and nf < bestLowFrac then
+									bestLowFrac = nf
+									bestLowF = fn
+								end
+							end
+							if bestLowF then
+								result = bestLowF
+							elseif autofarm.field1 and t13[autofarm.field1] then
+								result = autofarm.field1
+							end
+						end
+					end
+				end
+				_sfoCacheKey = key
+				_sfoCacheAt = nowTs
+				_sfoCacheRes = result
+				return result
+			end
 			t1:Add("setfield", function()
 				local _hpSF = HumanoidRootPart and HumanoidRootPart.Position
 				local _aMinSF, _aMaxSF = t18 and t18._antMin, t18 and t18._antMax
@@ -1044,8 +1146,11 @@
 					end
 				end
 				local field12 = field1 or autofarm.field1
-				if autofarm.farmposenabled and type(autofarm.farmposition) == "table" and type(autofarm.farmposition.Field) == "string" and t13[autofarm.farmposition.Field] then
-					field12 = autofarm.farmposition.Field
+				if autofarm.smartFieldOverride then
+					local overridden = _smartOverrideField(field12)
+					if overridden and t13[overridden] then
+						field12 = overridden
+					end
 				end
 				if field12 ~= u65 then
 					v123(field12, true)
@@ -1123,7 +1228,9 @@
 				local playerActiveTimes
 				local hiveBalloon, bubbleBloat, BG, balloonBlessing, v3084, bubbleBloat2, BG2
 				-- Allow balloon conversion according to user's Convert Balloon At (blessing minutes) slider
+				local _puffForce = (t18 and t18._puffForceBalloonConvert and os.clock() < t18._puffForceBalloonConvert) or false
 				local function _balloonInLast10m()
+					if _puffForce then return true end
 					local _bbLeft = _G._AtlasGetBalloonBlessingLeft and _G._AtlasGetBalloonBlessingLeft() or nil
 					if _bbLeft == nil then
 						balloonBlessing, v3084 = u60(BuffTile.GetBuffInfo, "Balloon Blessing")
@@ -1168,9 +1275,9 @@
 					if p451 and v3077 > 0 then
 						return "honey"
 					end
-					hiveBalloon = convert.balloon and u60(ClientStatCache.Get, nil, "HiveBalloon")
+					hiveBalloon = (convert.balloon or _puffForce) and u60(ClientStatCache.Get, nil, "HiveBalloon")
 					local _bbLast10 = hiveBalloon and _balloonInLast10m() or false
-					if p451 and _bbLast10 then
+					if p451 and _bbLast10 and not _puffForce then
 						if convert.balloonbag then
 							return "balloon"
 						end
@@ -1249,9 +1356,9 @@
 						if p451 and v3077 > 0 then
 							return "honey"
 						end
-						hiveBalloon = convert.balloon and u60(ClientStatCache.Get, nil, "HiveBalloon")
+						hiveBalloon = (convert.balloon or _puffForce) and u60(ClientStatCache.Get, nil, "HiveBalloon")
 						local _bbLast10 = hiveBalloon and _balloonInLast10m() or false
-						if p451 and _bbLast10 then
+						if p451 and _bbLast10 and not _puffForce then
 							if convert.balloonbag then
 								return "balloon"
 							end
@@ -1330,7 +1437,8 @@
 		end
 	end
 	t1:Add("convert", function(p452, p453)
-		if not (not not Value2 and (p453 or t12.convert.honey or t12.convert.balloon)) then
+		local _puffForceTop = (t18 and t18._puffForceBalloonConvert and os.clock() < t18._puffForceBalloonConvert) or false
+		if not (not not Value2 and (p453 or _puffForceTop or t12.convert.honey or t12.convert.balloon)) then
 			return
 		end
 		local function _getActiveHive()
@@ -1517,9 +1625,13 @@
 		if _hadBalloon and not u60(ClientStatCache.Get, nil, "HiveBalloon") then
 			t18._lastBalloonConvertAt = os.clock()
 			t18._snailBalloonRefreshCd = os.clock() + 120
-		elseif t12.convert.balloon and not p452.cancelled then
+			t18._puffBalloonRefreshCd = os.clock() + 120
+			t18._puffForceBalloonConvert = nil
+		elseif (t12.convert.balloon or _puffForceTop) and not p452.cancelled then
 			t18._lastBalloonConvertAt = os.clock()
 			t18._snailBalloonRefreshCd = os.clock() + 90
+			t18._puffBalloonRefreshCd = os.clock() + 90
+			t18._puffForceBalloonConvert = nil
 		end
 		if p452.cancelled then
 			return true
@@ -1543,15 +1655,59 @@
 		"combofield",
 		"ignoremask"
 	})
-	local function _getSavedFarmPos()
+	local _farmPosDirOffsets = {
+		["Up-Left"]    = {-1, -1}, ["Up"]     = {0, -1}, ["Up-Right"]   = {1, -1},
+		["Left"]       = {-1,  0}, ["Center"] = {0,  0}, ["Right"]      = {1,  0},
+		["Down-Left"]  = {-1,  1}, ["Down"]   = {0,  1}, ["Down-Right"] = {1,  1},
+	}
+	local _fpPatCacheKey = ""
+	local function _clampToZoneLocal(zone, worldPos, margin)
+		local cf = zone.CFrame
+		local sz = zone.Size
+		local lp = cf:PointToObjectSpace(worldPos)
+		local limX = math.max(sz.X * 0.5 - margin, 2)
+		local limZ = math.max(sz.Z * 0.5 - margin, 2)
+		local cx = math.clamp(lp.X, -limX, limX)
+		local cz = math.clamp(lp.Z, -limZ, limZ)
+		return cf:PointToWorldSpace(Vector3.new(cx, 0, cz))
+	end
+	local function _getSavedFarmPos(targetField)
 		local af = t12 and t12.autofarm
-		if not (af and af.farmposenabled and type(af.farmposition) == "table") then return nil end
-		local fp = af.farmposition
-		local x, y, z = tonumber(fp.X), tonumber(fp.Y), tonumber(fp.Z)
-		if not (x and z) then return nil end
-		local fld = (type(fp.Field) == "string" and fp.Field ~= "") and fp.Field or nil
+		if not (af and af.farmposenabled) then return nil end
+		local fld = targetField or u65
 		local rad = math.clamp(tonumber(af.farmposradius) or 25, 10, 60)
-		return Vector3.new(x, y or 0, z), fld, rad
+		local mode = af.farmposmode or "Direction"
+		local fz = workspace:FindFirstChild("FlowerZones")
+		local zone = fz and fld and fz:FindFirstChild(fld)
+		if mode == "Custom" and type(af.farmposition) == "table" then
+			local fp = af.farmposition
+			local x, y, z = tonumber(fp.X), tonumber(fp.Y), tonumber(fp.Z)
+			local savedFld = (type(fp.Field) == "string" and fp.Field ~= "") and fp.Field or nil
+			if x and z and (not savedFld or not fld or savedFld == fld) then
+				local rawP = Vector3.new(x, y or (zone and zone.Position.Y or 0), z)
+				local clampedP = (zone and zone:IsA("BasePart")) and _clampToZoneLocal(zone, rawP, 4) or rawP
+				return Vector3.new(clampedP.X, zone and zone.Position.Y or clampedP.Y, clampedP.Z), savedFld or fld, rad, "Custom", "Custom", zone
+			end
+		end
+		local dirKey = (type(af.farmposdir) == "string" and _farmPosDirOffsets[af.farmposdir]) and af.farmposdir or "Center"
+		local off = _farmPosDirOffsets[dirKey]
+		if zone and zone:IsA("BasePart") then
+			local cf = zone.CFrame
+			local sz = zone.Size
+			local edgePad = math.clamp(rad * 0.40, 6, 16)
+			local reachX = math.max(sz.X * 0.5 - edgePad, 0)
+			local reachZ = math.max(sz.Z * 0.5 - edgePad, 0)
+			-- Scale sector center smoothly inside the safe playable area
+			local lx = off[1] * math.min(reachX, sz.X * 0.34)
+			local lz = off[2] * math.min(reachZ, sz.Z * 0.34)
+			local wp = cf:PointToWorldSpace(Vector3.new(lx, 0, lz))
+			return Vector3.new(wp.X, zone.Position.Y, wp.Z), fld, rad, dirKey, "Direction", zone
+		end
+		return nil
+	end
+	_G._AtlasResolveFarmPos = _getSavedFarmPos
+	_G._AtlasInvalidateFarmPosPattern = function()
+		_fpPatCacheKey = ""
 	end
 	t1:Add("movetofield", function(p455)
 		local Position2 = HumanoidRootPart.Position
@@ -1559,18 +1715,15 @@
 		if (t18 and t18._inAntChallenge) or (_aMinMF and _aMaxMF and Position2.X >= _aMinMF.X and Position2.X <= _aMaxMF.X and Position2.Y >= _aMinMF.Y and Position2.Y <= _aMaxMF.Y and Position2.Z >= _aMinMF.Z and Position2.Z <= _aMaxMF.Z) then
 			return true
 		end
-		local savedPos, savedFld, savedRad = _getSavedFarmPos()
-		local useFarmPos = savedPos ~= nil
-			and (not savedFld or savedFld == u65)
-			and not p455.ignorefield and not p455.avoid and not p455.loot and not p455.xflame and not p455.combofield
-		if useFarmPos then
-			p455.origin = savedPos
-			p455.range = savedRad
-			p455._farmPosApplied = true
-		elseif p455._farmPosApplied then
+		-- Never hijack origin/range so tokens, flames, balloons, sprinklers & events stay unrestricted across the field.
+		if p455._farmPosApplied then
 			p455.origin = nil
 			p455.range = nil
 			p455._farmPosApplied = nil
+		end
+		local savedPos = nil
+		if not p455.ignorefield and not p455.avoid and not p455.loot and not p455.xflame and not p455.combofield then
+			savedPos = _getSavedFarmPos(u65)
 		end
 		local v3095, v3096, v3097 = ipairs(t26)
 		local v3098 = geniter(v3095, v3096, v3097)
@@ -1596,23 +1749,14 @@
 				return true
 			end
 			if v3100.name == u65 then
-				if useFarmPos then
-					local fx = Position2.X - savedPos.X
-					local fz = Position2.Z - savedPos.Z
-					if (fx * fx + fz * fz) > ((savedRad + 3) * (savedRad + 3)) then
-						if not v132(p455, savedPos, u65) then
-							return true
-						end
-					end
-				end
 				return
 			end
 		end
 		if (HumanoidRootPart.Position - t27.GummyBearShop).magnitude < 500 and not u110(p455) then
 			return true
 		end
-		local v3102 = useFarmPos and savedPos or Position
-		if not useFarmPos and u65 == "Coconut Field" then
+		local v3102 = savedPos or Position
+		if not savedPos and u65 == "Coconut Field" then
 			v3102 += Vector3.new(0, 0, - 10)
 		end
 		if not v132(p455, v3102, u65) then
@@ -1985,11 +2129,11 @@
 		end
 		local equippedSprinkler = u60(ClientStatCache.Get, nil, "EquippedSprinkler")
 		local t195
-		local spCenter = (p466._farmPosApplied and p466.origin) or Position
+		local spCenter = Position
 		if p466.onesprinkler then
 			t195 = {p466.origin}
 		elseif equippedSprinkler == "The Supreme Saturator" or equippedSprinkler == "Basic Sprinkler" then
-			t195 = {p466._farmPosApplied and spCenter or (t12.autofarm.sprinklerpos == "Top" and Position + Vector3.new(0, 0, - vector3.Z / 4) or t12.autofarm.sprinklerpos == "Bottom" and Position + Vector3.new(0, 0, vector3.Z / 4) or Position)}
+			t195 = {t12.autofarm.sprinklerpos == "Top" and Position + Vector3.new(0, 0, - vector3.Z / 4) or t12.autofarm.sprinklerpos == "Bottom" and Position + Vector3.new(0, 0, vector3.Z / 4) or Position}
 		elseif equippedSprinkler == "Silver Soakers" then
 			t195 = {
 				spCenter + Vector3.new( - 12, 0, - 12),
@@ -2428,9 +2572,9 @@
 						continue
 					end
 				end
-				if v.Field == u65 and v.End > now then
+				if v.Field == u65 and (tonumber(v.End) or 0) > now then
 					local fastWin = sNum("fastWindowSec", 1)
-					if not respectFastFilter or not t12.detected.fastshower or not (v.End - now > fastWin) then
+					if not respectFastFilter or not t12.detected.fastshower or not ((tonumber(v.End) or 0) - now > fastWin) then
 						if isSafePoint(k) then
 							local catchR, edgeR = getRadii(v)
 							table.insert(cands, {
@@ -2445,10 +2589,11 @@
 				end
 			end
 			table.sort(cands, function(a, b)
-				if a.data.End ~= b.data.End then
-					return a.data.End < b.data.End
+				local aEnd, bEnd = tonumber(a.data and a.data.End) or 0, tonumber(b.data and b.data.End) or 0
+				if aEnd ~= bEnd then
+					return aEnd < bEnd
 				end
-				return a.data.Start < b.data.Start
+				return (tonumber(a.data and a.data.Start) or 0) < (tonumber(b.data and b.data.Start) or 0)
 			end)
 			return hasAny, cands, false
 		end
@@ -2911,7 +3056,7 @@
 				local dm = math.sqrt(dSq)
 				local curV = HumanoidRootPart.AssemblyLinearVelocity
 				local hSpd = math.sqrt(curV.X * curV.X + curV.Z * curV.Z)
-				if dm <= math.max(1.2, hSpd * 0.085) then
+				if hSpd > 10 and dm <= hSpd * 0.085 then
 					-- Brake cleanly instead of overshooting back and forth across standPt
 					Humanoid:Move(Vector3.zero, false)
 					if _G._AtlasBrakeHorizontal then _G._AtlasBrakeHorizontal(0.05) end
@@ -4306,7 +4451,7 @@
 								_stopRawMove()
 								Humanoid:Move(Vector3.zero, false)
 							end
-							RunService.Heartbeat:Wait()
+							RunService.PreRender:Wait()
 						elseif tNow >= (bestInfo.LandAt or nowL) + (absLobs and 0.05 or 0.10) then
 							break
 						else
@@ -4316,7 +4461,7 @@
 					elseif hDist <= 12.0 and math.abs(safeLand.Y - hp.Y) <= 8 then
 						Humanoid:Move(Vector3.new(dxL / hDist, 0, dzL / hDist), false)
 						_usedRawMove = true
-						RunService.Heartbeat:Wait()
+						RunService.PreRender:Wait()
 					elseif hDist <= directRange and math.abs(safeLand.Y - hp.Y) <= 10 then
 						_stopRawMove()
 						Humanoid:MoveTo(moveXZ)
@@ -5473,9 +5618,19 @@
 					local hasMom = (mdx ~= 0 or mdz ~= 0)
 					local pingS = (_G._AtlasGetPingSec and _G._AtlasGetPingSec()) or 0.06
 					local walkSpdT = math.max(16, (Humanoid and Humanoid.WalkSpeed) or 28)
-					local distPen = 0.65 + math.min(pingS, 0.35) * 0.65
+					local distPen = 0.62 + math.min(pingS, 0.35) * 0.60
 					local nowTok = os.clock()
 					local srvMap = t18 and t18._tokServerLife
+					local _bWeight = {
+						priotokenloot = 18.0,
+						priotoken = 14.0,
+						tokenlink = 11.0,
+						bufftoken = 5.5,
+						token = 1.5,
+						treattoken = 0.0,
+					}
+					local _lastX, _lastZ = t18 and t18._lastPickedTokX, t18 and t18._lastPickedTokZ
+					local _lastAt = (t18 and t18._lastPickedTokAt) or 0
 					local function _lookupTokRem(pos)
 						if not srvMap then return nil end
 						local bestD2, bestRem = 6.25, nil
@@ -5503,28 +5658,43 @@
 							if remT ~= nil then
 								local slack = remT - eta
 								if slack < -0.05 then
-									urgBonus = -40 -- Will likely despawn on server before arrival given current ping
-								elseif slack <= (2.5 + pingS * 2.0) then
-									urgBonus = 14 - math.max(0, slack) * 3.5 -- Prioritize urgent reachable tokens!
+									urgBonus = -42
+								elseif slack <= (2.6 + pingS * 2.0) then
+									urgBonus = 15 - math.max(0, slack) * 3.8
 								end
 							end
 							local ux, uz = c.dx / dist, c.dz / dist
 							local hits = 0
+							local cluster = 0
+							local cx, cz = c.dx, c.dz
 							for j = 1, nC do
 								if i ~= j then
 									local o = sweepCands[j]
+									local ox, oz = o.dx - cx, o.dz - cz
+									if (ox * ox + oz * oz) <= 81 then
+										cluster += 1
+									end
 									local proj = o.dx * ux + o.dz * uz
-									if proj >= 0 and proj <= dist + 10 then
+									if proj >= 0 and proj <= dist + 9 then
 										local perp = math.abs(o.dx * uz - o.dz * ux)
-										if perp <= 5.0 then
-											hits = hits + 1
+										if perp <= 4.2 then
+											hits += 1
 										end
 									end
 								end
 							end
 							local mom = hasMom and (ux * mdx + uz * mdz) or 0
+							local revPen = (hasMom and mom < -0.25 and dist > 7 and urgBonus < 6) and -5.0 or 0
+							local bBonus = _bWeight[c.b] or 0
+							local repPen = 0
+							if _lastX and _lastZ and (nowTok - _lastAt) < 1.2 then
+								local rx, rz = c.p.X - _lastX, c.p.Z - _lastZ
+								if (rx * rx + rz * rz) < 4.0 then
+									repPen = -6.0
+								end
+							end
 							local lobBonus = (lpTok and activeLobs and #activeLobs > 0) and lpTok.corridorBonus(hrpPos, c.p, activeLobs) or 0
-							local sc = hits * 9.0 + mom * 3.8 + lobBonus + urgBonus - dist * distPen
+							local sc = hits * 8.5 + math.min(cluster, 5) * 2.6 + bBonus + mom * 4.4 + revPen + repPen + lobBonus + urgBonus - dist * distPen
 							if sc > bestScore then
 								bestScore = sc
 								s16 = c.b
@@ -5546,18 +5716,48 @@
 						_G._AtlasLobPlanner.setDir(fx, fz)
 					end
 				end
+				if t18 then
+					t18._lastPickedTokX = v3627.X
+					t18._lastPickedTokZ = v3627.Z
+					t18._lastPickedTokAt = os.clock()
+				end
 				return u134(true, p492, v3627, 4, v3624[s16], v3626, true)
 			end
 		end, true)
 		t1:Add("leaves", function(p493)
 			local leaves = t18.leaves
+			local spCfg = t12 and t12.sparkles
+			local spOn = (spCfg and spCfg.enabled == true)
+			local spNeighbor = spOn and (spCfg.neighborFields == true)
+			local spOnlyAllowed = spOn and (spCfg.onlyAllowedFields == true)
+			local spAllowed = spCfg and type(spCfg.allowedFields) == "table" and spCfg.allowedFields or nil
+			local spMaxDist = math.clamp(tonumber(spCfg and spCfg.maxDist) or 220, 40, 400)
+			local spMaxDistSq = spMaxDist * spMaxDist
+			local _wantSparkle = spOn or (t30 and t30.tasks and t30.tasks.sparkles == true)
+			local _wantNormalLeaves = (t12.autofarm and t12.autofarm.leaves) or (t12.autoquest and t12.autoquest.enabled and t30 and t30.tasks and t30.tasks.leaves)
 			local v3694
 			local v3695
 			local v3696
 			local v3697
+			local _bestIsSparkle = false
+			local _bestField = nil
+			local hrpPos = HumanoidRootPart and HumanoidRootPart.Position
+			if not hrpPos then return end
 			for k, leave in leaves do
 				if p493.cancelled or p493.cancelled2 then
 					return true
+				end
+				if typeof(k) ~= "Instance" or not k.Parent then
+					leaves[k] = nil
+					continue
+				end
+				if type(leave) ~= "table" then
+					leave = {}
+					leaves[k] = leave
+				end
+				local _isSparkle = (leave.Sparkles == true)
+				if not _isSparkle and not _wantNormalLeaves then
+					continue
 				end
 				v3694 = true
 				local Position2 = k.Position
@@ -5568,20 +5768,36 @@
 						continue
 					end
 				end
-				if leave.Field == u65 then
-					local v3701 = Position2.X - HumanoidRootPart.Position.X
-					local v3702 = Position2.Z - HumanoidRootPart.Position.Z
+				local inCurField = (leave.Field == u65)
+				local allowRemote = (_isSparkle and spNeighbor and (not spOnlyAllowed or (spAllowed and spAllowed[leave.Field])))
+				if inCurField or allowRemote then
+					if _isSparkle and spOn and spOnlyAllowed and spAllowed and not spAllowed[leave.Field] and not inCurField then
+						continue
+					end
+					local v3701 = Position2.X - hrpPos.X
+					local v3702 = Position2.Z - hrpPos.Z
 					local v3703 = v3701 * v3701 + v3702 * v3702
-					if not v3696 or not (v3697 <= v3703) then
-						if p493.xflame and p493.range then
-							local v3704 = Position2.X - p493.origin.X
-							local v3705 = Position2.Z - p493.origin.Z
-							if p493.range * p493.range < v3704 * v3704 + v3705 * v3705 then
-								continue
+					if _isSparkle and spOn and not inCurField and v3703 > spMaxDistSq then
+						continue
+					end
+					local _better = not v3696
+						or (_wantSparkle and _isSparkle and not _bestIsSparkle)
+						or ((not _wantSparkle or _isSparkle == _bestIsSparkle) and (
+							(inCurField and _bestField ~= u65 and _isSparkle == _bestIsSparkle)
+							or (v3703 < v3697)
+						))
+					if _better then
+						if not (_isSparkle and spOn) then
+							if p493.xflame and p493.range then
+								local v3704 = Position2.X - p493.origin.X
+								local v3705 = Position2.Z - p493.origin.Z
+								if p493.range * p493.range < v3704 * v3704 + v3705 * v3705 then
+									continue
+								end
 							end
 						end
 						if not p493.avoid or not v122(Position2, p493.avoid) then
-							if not p493.avoid then
+							if not (_isSparkle and spOn) and not p493.avoid then
 								if not p493.loot and (t12.autofarm.balloons or t12.autofarm.marks) and not t22:check(Position2) then
 									continue
 								end
@@ -5589,20 +5805,28 @@
 							v3695 = k
 							v3696 = Position2
 							v3697 = v3703
+							_bestIsSparkle = _isSparkle
+							_bestField = leave.Field
 						end
 					end
 				end
 			end
 			if not v3696 then
-				if not v3694 then
+				if not v3694 and not spOn then
 					t1.tasks.leaves = nil
 				end
 				return
 			end
+			if _bestIsSparkle and spOn and _bestField and _bestField ~= u65 and v132 then
+				if not v132(p493, v3696, _bestField) then
+					return true
+				end
+			end
 			if u134(nil, p493, v3696, 4, leaves, v3695) then
 				return true
 			end
-			while not (p493.cancelled or p493.cancelled2 or not leaves[v3695]) do
+			local _wStart = os.clock()
+			while not (p493.cancelled or p493.cancelled2 or not leaves[v3695]) and (os.clock() - _wStart < 3.5) do
 				RunService.Heartbeat:Wait()
 			end
 			return true
@@ -5772,26 +5996,62 @@
 								v3718 = bestLF.landPos.Z
 							end
 						end
-						-- 2) Improved Regular-Atlas Hybrid Pattern: smooth inset oval + inner cross sectors (no dead corners, live token/lob density pull)
+						-- 2) Improved Regular-Atlas Hybrid Pattern (supports free-time Farm Near Position local orbit clamped inside the field)
 						if not v3717 then
-							if _patField ~= u65 or #_patPts == 0 then
+							local fpPos, _, fpRad, fpDir, fpMode, fpZone = nil, nil, nil, nil, nil, nil
+							if not p494.avoid and not p494.loot and not p494.xflame and not p494.combofield then
+								fpPos, _, fpRad, fpDir, fpMode, fpZone = _getSavedFarmPos(u65)
+							end
+							local patKey = fpPos
+								and string.format("%s|FP|%s|%s|%.1f|%.1f|%.0f", tostring(u65), tostring(fpMode), tostring(fpDir), fpPos.X, fpPos.Z, fpRad)
+								or tostring(u65)
+							if _patField ~= u65 or _fpPatCacheKey ~= patKey or #_patPts == 0 then
 								_patField = u65
+								_fpPatCacheKey = patKey
 								_patPts = {}
 								_patIdx = 0
-								local rx = math.max(X * 0.38, 6)
-								local rz = math.max(Z * 0.38, 6)
-								local nRing = 10
-								for oi = 0, nRing - 1 do
-									local ang = (oi / nRing) * math.pi * 2
-									_patPts[#_patPts + 1] = Vector3.new(Position.X + math.cos(ang) * rx, 0, Position.Z + math.sin(ang) * rz)
+								if fpPos and fpRad then
+									local localR = math.max(fpRad * 0.78, 6)
+									local nRing = 8
+									for oi = 0, nRing - 1 do
+										local ang = (oi / nRing) * math.pi * 2
+										local rawP = Vector3.new(fpPos.X + math.cos(ang) * localR, fpPos.Y, fpPos.Z + math.sin(ang) * localR)
+										local cp = (fpZone and fpZone:IsA("BasePart")) and _clampToZoneLocal(fpZone, rawP, 4) or rawP
+										_patPts[#_patPts + 1] = Vector3.new(cp.X, 0, cp.Z)
+									end
+									-- Center + tight inner cross around the chosen sector
+									_patPts[#_patPts + 1] = Vector3.new(fpPos.X, 0, fpPos.Z)
+									local ir = localR * 0.45
+									for _, ofs in ipairs({{-ir, 0}, {ir, 0}, {0, -ir}, {0, ir}}) do
+										local rawP = Vector3.new(fpPos.X + ofs[1], fpPos.Y, fpPos.Z + ofs[2])
+										local cp = (fpZone and fpZone:IsA("BasePart")) and _clampToZoneLocal(fpZone, rawP, 4) or rawP
+										_patPts[#_patPts + 1] = Vector3.new(cp.X, 0, cp.Z)
+									end
+								else
+									local rx = math.max(X * 0.38, 6)
+									local rz = math.max(Z * 0.38, 6)
+									local nRing = 10
+									for oi = 0, nRing - 1 do
+										local ang = (oi / nRing) * math.pi * 2
+										_patPts[#_patPts + 1] = Vector3.new(Position.X + math.cos(ang) * rx, 0, Position.Z + math.sin(ang) * rz)
+									end
+									-- Inner cross points for consistent center sprinkler / mark coverage
+									_patPts[#_patPts + 1] = Vector3.new(Position.X - rx * 0.45, 0, Position.Z)
+									_patPts[#_patPts + 1] = Vector3.new(Position.X, 0, Position.Z)
+									_patPts[#_patPts + 1] = Vector3.new(Position.X + rx * 0.45, 0, Position.Z)
+									_patPts[#_patPts + 1] = Vector3.new(Position.X, 0, Position.Z - rz * 0.45)
+									_patPts[#_patPts + 1] = Vector3.new(Position.X, 0, Position.Z + rz * 0.45)
 								end
-								-- Inner cross points for consistent center sprinkler / mark coverage
-								_patPts[#_patPts + 1] = Vector3.new(Position.X - rx * 0.45, 0, Position.Z)
-								_patPts[#_patPts + 1] = Vector3.new(Position.X, 0, Position.Z)
-								_patPts[#_patPts + 1] = Vector3.new(Position.X + rx * 0.45, 0, Position.Z)
-								_patPts[#_patPts + 1] = Vector3.new(Position.X, 0, Position.Z - rz * 0.45)
-								_patPts[#_patPts + 1] = Vector3.new(Position.X, 0, Position.Z + rz * 0.45)
 							end
+							-- If player drifted far outside the free-time sector after grabbing tokens/events, head cleanly back to the anchor
+							if fpPos and fpRad then
+								local ax, az = hrpPos.X - fpPos.X, hrpPos.Z - fpPos.Z
+								if (ax * ax + az * az) > ((fpRad * 1.15) * (fpRad * 1.15)) then
+									v3717 = fpPos.X
+									v3718 = fpPos.Z
+								end
+							end
+							if not v3717 then
 							local fldTok = u65 and t18 and t18.field and t18.field[u65]
 							local nPts = #_patPts
 							local bestPtF, bestIdxF, bestScF = nil, nil, -math.huge
@@ -5847,6 +6107,7 @@
 								_patIdx = bestIdxF
 								v3717 = bestPtF.X
 								v3718 = bestPtF.Z
+							end
 							end
 						end
 						-- 3) Original regular-Atlas random safe fallback if cluster restricts all sector points

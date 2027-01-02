@@ -39,7 +39,7 @@
 									s4 = "rare"
 									t18.rare[p184.ID] = {pos = Pos, icon = v840, rainbow = p184.Rainbow, At = os.clock()}
 									t1.tasks.rare = true
-									if t1.task1 and t1.priority.rare < t1.task1.priority then
+									if t1.task1 and t1.priority and t1.priority.rare and t1.task1.priority and t1.priority.rare < t1.task1.priority then
 										t1.context.cancelled = true
 									end
 								elseif p184.Icon == "rbxassetid://1629547638" then
@@ -473,7 +473,7 @@
 					if not (autofarm.blooms or autoquest.nearblooms) then
 						t1.tasks.blooms = nil
 						if not t12.face.blooms then
-							t18.bloom = {}
+							t18.bloom = setmetatable({}, {__mode = "k"})
 						end
 					end
 					if p185 and Function2 and Function3 and Function4 and not isfunctionhooked(Function2) then
@@ -487,7 +487,7 @@
 							end
 							if autofarm.blooms then
 								t1.tasks.blooms = true
-								if t1.task2 and not t1.context.avoid and t1.priority.blooms < t1.task2.priority then
+								if t1.task2 and not t1.context.avoid and t1.priority and t1.priority.blooms and t1.task2.priority and t1.priority.blooms < t1.task2.priority then
 									t1.context.cancelled2 = true
 								end
 							end
@@ -518,7 +518,7 @@
 						t4[Function2] = nil
 						t4[Function3] = nil
 						t4[Function4] = nil
-						t18.bloom = {}
+						t18.bloom = setmetatable({}, {__mode = "k"})
 					end
 				end
 				t10.duped = function(p190)
@@ -606,27 +606,41 @@
 						t4[Function3] = nil
 						t4[Function4] = nil
 						t4[Function5] = nil
-						t18.dupedbear = {}
-						t18.dupedsmiley = {}
-						t18.dupedtokens = {}
+						t18.dupedbear = setmetatable({}, {__mode = "k"})
+						t18.dupedsmiley = setmetatable({}, {__mode = "k"})
+						t18.dupedtokens = setmetatable({}, {__mode = "k"})
 					end
 				end
 				t10.flowers = function(p196)
 					local autofarm = t12.autofarm
-					if p196 and not t10:Get("flowers") then
+					local spOn = (t12.sparkles and t12.sparkles.enabled == true)
+					if (p196 or spOn) and not t10:Get("flowers") then
 						local Flowers = workspace:FindFirstChild("Flowers")
 						if not Flowers then
 							return
 						end
 						t10:Add("flowers", Flowers.DescendantAdded:Connect(function(T)
 							local inAntF = u27 and ((t1 and t1.task1 and t1.task1.name == "Ant Challenge") or (u65 == "Ant Field") or (t12 and t12.combat and t12.combat.ant))
-							if not ((autofarm.enabled and u27) or inAntF) then
+							local spNow = (t12.sparkles and t12.sparkles.enabled == true and u27)
+							if not ((autofarm.enabled and u27) or inAntF or spNow) then
 								return
 							end
 							local l = T.Name
-							if (l == "LeafBurst" or l == "Sparkles") and (autofarm.leaves or (t12.autoquest and t12.autoquest.enabled and t30 and t30.tasks and t30.tasks.leaves)) then
-								t18.leaves[T.Parent] = true
-								if t1.task2 and not t1.context.avoid and t1.priority.leaves < t1.task2.priority then
+							local _qTasks = t30 and t30.tasks
+							local _wantLeaves = autofarm.leaves or spNow or (t12.autoquest and t12.autoquest.enabled and _qTasks and (_qTasks.leaves or _qTasks.sparkles))
+							if (l == "LeafBurst" or l == "Sparkles") and _wantLeaves then
+								local _prevLeaf = t18.leaves[T.Parent]
+								if type(_prevLeaf) ~= "table" then
+									_prevLeaf = {}
+									t18.leaves[T.Parent] = _prevLeaf
+								end
+								if l == "Sparkles" then
+									_prevLeaf.Sparkles = true
+									if spNow and t1 and t1.tasks then
+										t1.tasks.leaves = true
+									end
+								end
+								if t1.task2 and not t1.context.avoid and t1.priority and t1.priority.leaves and t1.task2.priority and t1.priority.leaves < t1.task2.priority then
 									t1.context.cancelled2 = true
 								end
 							elseif l == "FireParticles" and (t12.autoquest.ants or inAntF) then
@@ -636,25 +650,63 @@
 						t10:Add("flowers2", Flowers.DescendantRemoving:Connect(function(c)
 							if not t18 or (next(t18.leaves) == nil and next(t18.antfire) == nil) then return end
 							local b = c.Name
-							if b == "LeafBurst" or b == "Sparkles" then
-								t18.leaves[c.Parent] = nil
+							if b == "Sparkles" then
+								local entry = t18.leaves[c.Parent]
+								if type(entry) == "table" then
+									entry.Sparkles = nil
+									if not (c.Parent and c.Parent:FindFirstChild("LeafBurst")) then
+										t18.leaves[c.Parent] = nil
+									end
+								else
+									t18.leaves[c.Parent] = nil
+								end
+							elseif b == "LeafBurst" then
+								local entry = t18.leaves[c.Parent]
+								if type(entry) ~= "table" or not entry.Sparkles then
+									t18.leaves[c.Parent] = nil
+								end
 							elseif b == "FireParticles" then
 								t18.antfire[c.Parent] = nil
 							end
 						end))
-						-- Atlas 1.3 pattern: seed existing FireParticles already on flowers so entry never misses active fires
-						if (t12.autoquest and t12.autoquest.ants) or (u27 and ((t1 and t1.task1 and t1.task1.name == "Ant Challenge") or (u65 == "Ant Field") or (t12 and t12.combat and t12.combat.ant))) then
+						-- Seed existing FireParticles and Sparkles already on flowers
+						local needAntSeed = (t12.autoquest and t12.autoquest.ants) or (u27 and ((t1 and t1.task1 and t1.task1.name == "Ant Challenge") or (u65 == "Ant Field") or (t12 and t12.combat and t12.combat.ant)))
+						if needAntSeed or spOn then
 							local _aMinS, _aMaxS = t18 and t18._antMin, t18 and t18._antMax
 							for _, d in ipairs(Flowers:GetDescendants()) do
-								if d.Name == "FireParticles" and d.Parent then
+								if needAntSeed and d.Name == "FireParticles" and d.Parent then
 									local fp = d.Parent:IsA("BasePart") and d.Parent or (d.Parent:IsA("Model") and (d.Parent.PrimaryPart or d.Parent:FindFirstChildWhichIsA("BasePart", true)))
 									if fp and (not (_aMinS and _aMaxS) or (fp.Position.X >= _aMinS.X - 12 and fp.Position.X <= _aMaxS.X + 12 and fp.Position.Z >= _aMinS.Z - 12 and fp.Position.Z <= _aMaxS.Z + 12)) then
 										t18.antfire[d.Parent] = true
 									end
+								elseif spOn and d.Name == "Sparkles" and d.Parent then
+									local _prevLeaf = t18.leaves[d.Parent]
+									if type(_prevLeaf) ~= "table" then
+										_prevLeaf = {}
+										t18.leaves[d.Parent] = _prevLeaf
+									end
+									_prevLeaf.Sparkles = true
+									if t1 and t1.tasks then t1.tasks.leaves = true end
 								end
 							end
 						end
-					elseif not (p196 or t12.autofarm.leaves or t12.autoquest.ants or (t12.autoquest and t12.autoquest.enabled and t12.autoquest.beesmasobjs ~= false)) then
+					elseif p196 and spOn and t10:Get("flowers") then
+						-- Already connected: seed any existing Sparkles immediately
+						local Flowers = workspace:FindFirstChild("Flowers")
+						if Flowers then
+							for _, d in ipairs(Flowers:GetDescendants()) do
+								if d.Name == "Sparkles" and d.Parent then
+									local _prevLeaf = t18.leaves[d.Parent]
+									if type(_prevLeaf) ~= "table" then
+										_prevLeaf = {}
+										t18.leaves[d.Parent] = _prevLeaf
+									end
+									_prevLeaf.Sparkles = true
+									if t1 and t1.tasks then t1.tasks.leaves = true end
+								end
+							end
+						end
+					elseif not (p196 or spOn or t12.autofarm.leaves or t12.autoquest.ants or (t12.autoquest and t12.autoquest.enabled and (t12.autoquest.beesmasobjs ~= false or (t30 and t30.tasks and (t30.tasks.sparkles or t30.tasks.leaves))))) then
 						t10:Cancel("flowers")
 						t10:Cancel("flowers2")
 						t18.leaves = setmetatable({}, {__mode = "k"})
@@ -738,8 +790,8 @@
 						if not t12.antilag.marks and Function2 and isfunctionhooked(Function2) then
 							_AtlasCore.SafeRestore(Function2)
 							t4[Function2] = nil
-							t18.precisemark = {}
-							t18.mark = {}
+							t18.precisemark = setmetatable({}, {__mode = "k"})
+							t18.mark = setmetatable({}, {__mode = "k"})
 						end
 					end
 				end
@@ -753,7 +805,7 @@
 									if v.Action == "Use" then
 										t18.xflame = nil
 										t1.tasks.xflame = os.clock() + 12
-										if t1.task2 and t1.priority.xflame < t1.task2.priority then
+										if t1.task2 and t1.priority and t1.priority.xflame and t1.task2.priority and t1.priority.xflame < t1.task2.priority then
 											t1.context.cancelled2 = true
 										end
 									elseif v.Action == "Update" then
@@ -995,6 +1047,9 @@
 					return true
 				end,
 				CheckNpc = function(p210, p211, p212)
+					if p211 and p211.onlyBeeBear == true then
+						return type(p210) == "string" and string.find(p210, "Bee Bear", 1, true) ~= nil
+					end
 					if p211 and p211.prioritizeFarmQuest == true then
 						return true
 					end
@@ -1254,7 +1309,9 @@
 							return _bqOn("clouds") and "Clouds" or nil
 						elseif string.find(ls, "balloon", 1, true) then
 							return _bqOn("balloons") and "Balloons" or nil
-						elseif string.find(ls, "firefl", 1, true) or string.find(ls, "sparkle", 1, true) then
+						elseif string.find(ls, "sparkle", 1, true) then
+							return _bqOn("fireflies") and "Sparkles" or nil
+						elseif string.find(ls, "firefl", 1, true) then
 							return _bqOn("fireflies") and "Fireflies" or nil
 						elseif string.find(ls, "meteor", 1, true) or string.find(ls, "falling star", 1, true) or string.find(ls, "star shower", 1, true) then
 							return _bqOn("meteors") and "Showers" or nil
@@ -1556,7 +1613,7 @@
 														t70.Toy = v917.Toy
 														t70.NPC = v913.NPC
 														table.insert(priority, t70)
-													elseif t70.Type == "Snowflakes" or t70.Type == "Bubbles" or t70.Type == "Flames" or t70.Type == "Leaves" or t70.Type == "Coconuts" or t70.Type == "Clouds" or t70.Type == "Balloons" or t70.Type == "Fireflies" or t70.Type == "Showers" or t70.Type == "Token" then
+													elseif t70.Type == "Snowflakes" or t70.Type == "Bubbles" or t70.Type == "Flames" or t70.Type == "Leaves" or t70.Type == "Sparkles" or t70.Type == "Coconuts" or t70.Type == "Clouds" or t70.Type == "Balloons" or t70.Type == "Fireflies" or t70.Type == "Showers" or t70.Type == "Token" then
 														local Amount = v917.Amount
 														if type_(Amount) == "function" then
 															Amount = u60(Amount, v905)
@@ -1658,7 +1715,7 @@
 						end
 						if p214.Type == "Duped" then
 							n28 += 20
-						elseif p214.Type == "Snowflakes" or p214.Type == "Showers" or p214.Type == "Fireflies" then
+						elseif p214.Type == "Snowflakes" or p214.Type == "Showers" or p214.Type == "Fireflies" or p214.Type == "Sparkles" then
 							n28 += 14
 						elseif p214.Type == "Bubbles" or p214.Type == "Flames" or p214.Type == "Balloons" or p214.Type == "Coconuts" or p214.Type == "Clouds" or p214.Type == "Leaves" or p214.Type == "Token" then
 							n28 += 8
@@ -1669,7 +1726,7 @@
 						end
 						if p215.Type == "Duped" then
 							n29 += 20
-						elseif p215.Type == "Snowflakes" or p215.Type == "Showers" or p215.Type == "Fireflies" then
+						elseif p215.Type == "Snowflakes" or p215.Type == "Showers" or p215.Type == "Fireflies" or p215.Type == "Sparkles" then
 							n29 += 14
 						elseif p215.Type == "Bubbles" or p215.Type == "Flames" or p215.Type == "Balloons" or p215.Type == "Coconuts" or p215.Type == "Clouds" or p215.Type == "Leaves" or p215.Type == "Token" then
 							n29 += 8
@@ -2870,47 +2927,58 @@
 				end,
 				timer = function(p235, p236, p237)
 					if not p235 or not t12 then
-						return
+						return p237 and 0 or ""
 					end
 					local n31
 					local v1041
-					local _pDispName = (p235.PotModel and p235.PotModel.Name) or p235.Type
-					if _pDispName == "Paper Planter" or _pDispName == "Ticket Planter" or _pDispName == "Sticker Planter" or _pDispName == "Festive Planter" then
+					local _potName = tostring((p235.PotModel and p235.PotModel.Name) or p235.Type or "Planter")
+					local _fieldName = p235.Pos and v67 and v67(p235.Pos) or nil
+					local _fieldLbl = tostring(_fieldName or "Unknown Field")
+					local _growth = tonumber(p235.GrowthPercent) or 0
+					if _potName == "Paper Planter" or _potName == "Ticket Planter" or _potName == "Sticker Planter" or _potName == "Festive Planter" then
 						v1041 = true
 					end
-					if not v1041 and t12.autoquest.enabled then
-						if t12.autoquest.planters and t30.planters then
+					if not v1041 and t12.autoquest and t12.autoquest.enabled then
+						if t12.autoquest.planters and t30 and t30.planters then
 							for _, planter in ipairs(t30.planters) do
-								if planter.Type == "Planter Items" and t20.itemsquest(p235.Type, v67(p235.Pos), planter.Item) or planter.Type == "Planter Tokens" and (not planter.Field or planter.Field == v67(p235.Pos)) then
+								if planter.Type == "Planter Items" and t20.itemsquest(p235.Type, _fieldName, planter.Item) or planter.Type == "Planter Tokens" and (not planter.Field or planter.Field == _fieldName) then
 									v1041 = true
 								end
 							end
 						end
 					end
-					if not v1041 and t12.planters.method == "Nectar" and t12.planters.nectar.harvestaftertime then
-						local v1044 = t12.planters.nectar.timetoharvest - p235.GrowthPercent * t11.PlanterTypes[p235.Type].MaxGrowth / 3600
-						if v1044 < 0 then
-							n31 = 0
-						else
-							n31 = v1044 * 3600
+					local _pCfg = t12.planters
+					if not v1041 and _pCfg and _pCfg.method == "Nectar" and _pCfg.nectar and _pCfg.nectar.harvestaftertime then
+						local _ptInfo = t11 and t11.PlanterTypes and p235.Type and t11.PlanterTypes[p235.Type]
+						local _maxG = _ptInfo and tonumber(_ptInfo.MaxGrowth) or nil
+						if _maxG then
+							local v1044 = (tonumber(_pCfg.nectar.timetoharvest) or 0) - _growth * _maxG / 3600
+							if v1044 < 0 then
+								n31 = 0
+							else
+								n31 = v1044 * 3600
+							end
 						end
-					elseif not v1041 and t12.planters.method == "Cycles" and t12.planters.cycles.lastcycle then
-						local v1045 = t12.planters.cycles["cycle" .. t12.planters.cycles.lastcycle]
-						if v1045.harvestaftertime and t12.planters.cycles.started then
-							n31 = v1045.timetoharvest * 3600 -(os.time()- t12.planters.cycles.started)
+					elseif not v1041 and _pCfg and _pCfg.method == "Cycles" and _pCfg.cycles and _pCfg.cycles.lastcycle then
+						local v1045 = _pCfg.cycles["cycle" .. tostring(_pCfg.cycles.lastcycle)]
+						if v1045 and v1045.harvestaftertime and _pCfg.cycles.started then
+							n31 = (tonumber(v1045.timetoharvest) or 0) * 3600 - (os.time() - _pCfg.cycles.started)
 							if n31 < 0 then
 								n31 = 0
 							end
 						end
 					end
 					if p237 then
-						return math.floor(n31 or p235.GrowthPercent * 100)
+						return math.floor(n31 or _growth * 100)
 					end
 					if not n31 then
 						if p236 then
-							return string.gsub(string.gsub(p235.Gui.Bar.TextLabel.Text, " %(", ": "), "%)", "") .. " (" .. v67(p235.Pos) .. ")"
+							local _bar = p235.Gui and p235.Gui:FindFirstChild("Bar")
+							local _lbl = _bar and _bar:FindFirstChild("TextLabel")
+							local _rawTxt = (_lbl and type(_lbl.Text) == "string" and _lbl.Text ~= "") and _lbl.Text or (_potName .. ": " .. math.floor(_growth * 100) .. "%")
+							return string.gsub(string.gsub(_rawTxt, " %(", ": "), "%)", "") .. " (" .. _fieldLbl .. ")"
 						end
-						return math.floor(p235.GrowthPercent * 100) .. "%"
+						return math.floor(_growth * 100) .. "%"
 					end
 					local v1046
 					if n31 / 60 >= 60 then
@@ -2921,7 +2989,7 @@
 						v1046 = math.floor(n31) .. "s"
 					end
 					if p236 then
-						return p235.PotModel.Name .. ": " .. v1046 .. " left" .. " (" .. v67(p235.Pos) .. ")"
+						return _potName .. ": " .. v1046 .. " left" .. " (" .. _fieldLbl .. ")"
 					end
 					return v1046 .. " left"
 				end
@@ -3026,7 +3094,7 @@
 											end
 										end
 									end
-									table.insert(t80, v1076 ..(planters[Name] or " " .. Name) .. " " .. t20.timer(v))
+									table.insert(t80, tostring(v1076 or "") .. tostring(planters[Name] or (" " .. tostring(Name or ""))) .. " " .. tostring(t20.timer(v) or ""))
 								end
 							end
 						end
@@ -3891,7 +3959,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 						if v.IsMine then
 							table.insert(t90.planter_states, {
 								field = v67(v.Pos),
-								name = v.PotModel.Name,
+								name = (v.PotModel and v.PotModel.Name) or v.Type or "Planter",
 								time_left_seconds = t20.timer(v, nil, true)
 							})
 						end
@@ -4307,10 +4375,10 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 									end
 								end
 								table.insert(t107, {
-									name = v.PotModel.Name,
+									name = (v.PotModel and v.PotModel.Name) or v.Type or "Planter",
 									field = v1346,
 									nectar = v1347 or "Unknown",
-									time = string.gsub(t20.timer(v), " left", "")
+									time = string.gsub(tostring(t20.timer(v) or ""), " left", "")
 								})
 							end
 						end

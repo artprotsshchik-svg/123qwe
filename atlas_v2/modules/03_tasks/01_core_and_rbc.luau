@@ -3404,7 +3404,7 @@
 							local d = math.sqrt(dx * dx + dz * dz)
 							if d <= 3 or p.Z <= (cMinZ - 6) then break end
 							Humanoid:Move(Vector3.new(dx / d, 0, dz / d), false)
-							RunService.Heartbeat:Wait()
+							RunService.PreRender:Wait()
 						end
 						task.wait(0.35)
 						mvStart = os.clock()
@@ -3414,7 +3414,7 @@
 							local d = math.sqrt(dx * dx + dz * dz)
 							if d <= 3 or (p.Z >= (cMinZ + 4) and v67(p) == "Coconut Field") then break end
 							Humanoid:Move(Vector3.new(dx / d, 0, dz / d), false)
-							RunService.Heartbeat:Wait()
+							RunService.PreRender:Wait()
 						end
 						Humanoid:Move(Vector3.zero, false)
 					end

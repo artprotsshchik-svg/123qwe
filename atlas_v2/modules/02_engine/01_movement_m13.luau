@@ -2474,20 +2474,77 @@
 							else
 								local wpPos = wp.Position
 								local startY = hrp.Position.Y
-								if isJump then
-									if lbl == "Jump1" and hum.WalkSpeed > 55 then task.wait(0.1) end
-									local hSq = math.huge
-									_WaitWhile(function()
-										if not (hrp and hrp.Parent) then return false end
-										hSq = _hDistSq(hrp.Position, wpPos)
-										return hSq > 16 and not _stopped(hum, c) and _inAir(char, hum)
-									end, 4)
-									if _stopped(hum, c) then ok = false; break end
-									if hSq > 16 or math.abs(startY - wpPos.Y) > 2 then _jump() end
-								end
 								local nxt = route[i + 1]
-								if not _walkRoute(hum, hrp, wpPos, nxt and nxt.Position, startY, c) then
-									ok = false; break
+								local isMoonJump = isJump and wpPos.X >= -135 and wpPos.X <= -70 and wpPos.Y >= 112 and wpPos.Y <= 145 and wpPos.Z >= -145 and wpPos.Z <= -75
+								if isMoonJump then
+									_waitUntilLanded(char, hum, c)
+									if _stopped(hum, c) then ok = false; break end
+									local fromY = hrp.Position.Y
+									-- Briefly settle velocity before jumping across the narrow Moon ledge
+									hum:Move(Vector3.zero, false)
+									task.wait(0.08)
+									local dxJ, dzJ = wpPos.X - hrp.Position.X, wpPos.Z - hrp.Position.Z
+									local hDistJ = math.sqrt(dxJ * dxJ + dzJ * dzJ)
+									if hDistJ > 0.5 then
+										local uDir = Vector3.new(dxJ / hDistJ, 0, dzJ / hDistJ)
+										if hrp.CFrame.LookVector:Dot(uDir) < 0.75 then
+											hum:Move(uDir, false)
+											task.wait(0.06)
+										end
+										-- Step closer to ledge edge only while safely grounded
+										local edgeDeadline = os.clock() + 0.35
+										while not _stopped(hum, c) and os.clock() < edgeDeadline and hrp and hrp.Parent do
+											local cx, cz = wpPos.X - hrp.Position.X, wpPos.Z - hrp.Position.Z
+											local hd = math.sqrt(cx * cx + cz * cz)
+											if hd <= 12 or _inAir(char, hum) then break end
+											hum:Move(Vector3.new(cx / hd, 0, cz / hd), false)
+											PreRender:Wait()
+										end
+										if not _stopped(hum, c) and not _inAir(char, hum) then
+											_jump()
+										end
+										local airDeadline = os.clock() + 2.4
+										local reached = false
+										while not _stopped(hum, c) and os.clock() < airDeadline and hrp and hrp.Parent do
+											local cp = hrp.Position
+											local rx, rz = wpPos.X - cp.X, wpPos.Z - cp.Z
+											local rd2 = rx * rx + rz * rz
+											if rd2 <= 16 and math.abs(cp.Y - wpPos.Y) <= 4.5 then
+												reached = true
+												break
+											end
+											-- Abort cleanly before falling far off the Moon ledge and dying
+											if cp.Y < fromY - 9 then
+												hum:Move(Vector3.zero, false)
+												ok = false
+												break
+											end
+											if rd2 > 1 then
+												local rlen = math.sqrt(rd2)
+												hum:Move(Vector3.new(rx / rlen, 0, rz / rlen), false)
+											end
+											PreRender:Wait()
+										end
+										if not reached and not ok then break end
+										if not reached and not _walkRoute(hum, hrp, wpPos, nxt and nxt.Position, startY, c) then
+											ok = false; break
+										end
+									end
+								else
+									if isJump then
+										if lbl == "Jump1" and hum.WalkSpeed > 55 then task.wait(0.1) end
+										local hSq = math.huge
+										_WaitWhile(function()
+											if not (hrp and hrp.Parent) then return false end
+											hSq = _hDistSq(hrp.Position, wpPos)
+											return hSq > 16 and not _stopped(hum, c) and _inAir(char, hum)
+										end, 4)
+										if _stopped(hum, c) then ok = false; break end
+										if hSq > 16 or math.abs(startY - wpPos.Y) > 2 then _jump() end
+									end
+									if not _walkRoute(hum, hrp, wpPos, nxt and nxt.Position, startY, c) then
+										ok = false; break
+									end
 								end
 							end
 						end
@@ -2507,8 +2564,10 @@
 						if (hrp.Position - targetPos).Magnitude > 9 then
 							if not _pathfind(targetPos, label, prePath, c) then return false end
 							_WaitWhile(function()
-								return hrp and hrp.Parent and hrp.AssemblyLinearVelocity.Magnitude > 0.1
-							end, 2)
+								if not (hrp and hrp.Parent) then return false end
+								local v = hrp.AssemblyLinearVelocity
+								return (v.X * v.X + v.Z * v.Z) > 6.25
+							end, 0.28)
 							if not (hrp and hrp.Parent) or (hrp.Position - targetPos).Magnitude > 9 then
 								return false
 							end
@@ -2744,9 +2803,10 @@
 				u134 = _M13.FarmParticle
 				-- Bear Morph-style Anti-Slide (crisp zero-skate stopping & turning, ON by default)
 				do
-					local _asPhys = PhysicalProperties.new(0.7, 2.0, 0.0, 100.0, 100.0)
+					local _asPhys = PhysicalProperties.new(0.7, 0.35, 0.0, 1.0, 1.0)
 					local _asOrigProps = setmetatable({}, {__mode = "k"})
 					local _asLastHrp = nil
+					local _asZeroSince = nil
 					local function _asApplyProps(hrp, enable)
 						if not (hrp and hrp.Parent) then return end
 						if enable then
@@ -2769,8 +2829,8 @@
 						if hum.FloorMaterial == Enum.Material.Air then return false end
 						local st = hum:GetState()
 						if st ~= Enum.HumanoidStateType.Running and st ~= Enum.HumanoidStateType.Landed then return false end
-						if ch:FindFirstChild("Glider") or hrp:FindFirstChild("SteeringVelocity") then return false end
-						if _G.AtlasSmartDodgeActive then return false end
+						if ch:FindFirstChild("Glider") or hrp:FindFirstChild("SteeringVelocity") or hrp:FindFirstChildOfClass("BodyVelocity") or hrp:FindFirstChildOfClass("LinearVelocity") then return false end
+						if _G.AtlasSmartDodgeActive or _G._AtlasCrabDodgeActive then return false end
 						local v = hrp.AssemblyLinearVelocity
 						local maxSafe = math.max((tonumber(hum.WalkSpeed) or 24) * 1.65, 95)
 						if (v.X * v.X + v.Z * v.Z) > (maxSafe * maxSafe) then return false end
@@ -2801,42 +2861,52 @@
 						local varsNow = t12 and t12.vars
 						local enabled = (not varsNow) or (varsNow.antislip ~= false)
 						local ch = LocalPlayer and LocalPlayer.Character
-						if not ch then return end
+						if not ch then _asZeroSince = nil; return end
 						local hrp = ch:FindFirstChild("HumanoidRootPart")
-						if not hrp then return end
+						if not hrp then _asZeroSince = nil; return end
 						if hrp ~= _asLastHrp or not enabled then
-							if _asLastHrp and _asLastHrp ~= hrp and not enabled then
+							if _asLastHrp and _asLastHrp ~= hrp then
 								_asApplyProps(_asLastHrp, false)
 							end
 							_asLastHrp = hrp
 							_asApplyProps(hrp, enabled)
 						end
-						if not enabled then return end
+						if not enabled then _asZeroSince = nil; return end
 						local hum = ch:FindFirstChildOfClass("Humanoid")
 						local ok, v = _asCanBrake(ch, hum, hrp)
-						if not ok then return end
+						if not ok then _asZeroSince = nil; return end
 						local vx, vy, vz = v.X, v.Y, v.Z
 						local hSq = vx * vx + vz * vz
 						if hSq < 0.25 then return end
 						local md = hum.MoveDirection
 						local mdSq = md.X * md.X + md.Z * md.Z
 						if mdSq < 0.0025 then
-							if hSq <= 64 then
+							local nowT = os.clock()
+							if not _asZeroSince then
+								_asZeroSince = nowT
+								return
+							end
+							-- Wait for a real stop so brief Move() gaps between Heartbeat/RenderStepped never kill momentum
+							if (nowT - _asZeroSince) < 0.10 then
+								return
+							end
+							if hSq <= 36 then
 								hrp.AssemblyLinearVelocity = Vector3.new(0, vy, 0)
 							else
-								hrp.AssemblyLinearVelocity = Vector3.new(vx * 0.10, vy, vz * 0.10)
+								hrp.AssemblyLinearVelocity = Vector3.new(vx * 0.50, vy, vz * 0.50)
 							end
 						else
+							_asZeroSince = nil
 							local inv = 1 / math.sqrt(mdSq)
 							local dx, dz = md.X * inv, md.Z * inv
 							local vPar = vx * dx + vz * dz
 							local pX = vx - vPar * dx
 							local pZ = vz - vPar * dz
-							local newPar = vPar < 0 and (vPar * 0.15) or vPar
-							local nVx = newPar * dx + pX * 0.18
-							local nVz = newPar * dz + pZ * 0.18
+							local newPar = vPar < 0 and (vPar * 0.50) or vPar
+							local nVx = newPar * dx + pX * 0.58
+							local nVz = newPar * dz + pZ * 0.58
 							local dvx, dvz = nVx - vx, nVz - vz
-							if (dvx * dvx + dvz * dvz) > 0.12 then
+							if (dvx * dvx + dvz * dvz) > 4.0 then
 								hrp.AssemblyLinearVelocity = Vector3.new(nVx, vy, nVz)
 							end
 						end
@@ -2850,13 +2920,9 @@
 					end
 					if t10 and t10.Add then
 						t10:Add("antislip", _asConn)
-					elseif _AtlasCore and _AtlasCore.RegisterCleanup then
-						_AtlasCore.RegisterCleanup(_cleanupAntiSlip)
 					end
 					if _AtlasCore and _AtlasCore.RegisterCleanup then
-						_AtlasCore.RegisterCleanup(function()
-							if _asLastHrp then _asApplyProps(_asLastHrp, false) end
-						end)
+						_AtlasCore.RegisterCleanup(_cleanupAntiSlip)
 					end
 				end
 				-- End Atlas 1.3 movement engine

@@ -113,7 +113,7 @@
 				end
 			end)
 		end
-		local function _collectFullOrders(rootKey, rootAmount, tree, rootTargetTotal)
+		local function _collectFullOrders(rootKey, rootAmount, tree, rootTargetTotal, blenderTotals)
 			local ordered, seen = {}, {}
 			local function addOrder(name, count, targetNeed)
 				count = math.floor(tonumber(count) or 0)
@@ -140,7 +140,8 @@
 				if not nodes then return end
 				for _, node in ipairs(nodes) do
 					if node and not node.preview then
-						local miss = math.max(0, (node.need or 0)-(node.have or 0))
+						local inB = (blenderTotals and blenderTotals[node.key] and tonumber(blenderTotals[node.key].total)) or 0
+						local miss = math.max(0, (node.need or 0)-(node.have or 0)- inB)
 						if miss > 0 and categories[node.key] == "Blender" then
 							if node.children then walk(node.children) end
 							addOrder(node.key, miss, node.need)
@@ -153,6 +154,42 @@
 				addOrder(rootKey, rootAmount or 1, rootTargetTotal)
 			end
 			return ordered
+		end
+		local function _makeClockBadge(parent, x, y, sz, color)
+			local ring = instanceNew("Frame")
+			ring.Name = "CraftingClock"
+			ring.Size = UDim2.fromOffset(sz, sz)
+			ring.Position = UDim2.fromOffset(x, y)
+			ring.BackgroundColor3 = Color3.fromRGB(26, 22, 12)
+			ring.BackgroundTransparency = 0.08
+			ring.BorderSizePixel = 0
+			ring.ZIndex = 5
+			ring.Visible = false
+			ring.Parent = parent
+			local rc = instanceNew("UICorner")
+			rc.CornerRadius = UDim.new(1, 0)
+			rc.Parent = ring
+			local rs = instanceNew("UIStroke")
+			rs.Color = color
+			rs.Thickness = 1.2
+			rs.Parent = ring
+			local hand1 = instanceNew("Frame")
+			hand1.BorderSizePixel = 0
+			hand1.BackgroundColor3 = color
+			hand1.AnchorPoint = Vector2.new(0.5, 1)
+			hand1.Position = UDim2.new(0.5, 0, 0.5, 1)
+			hand1.Size = UDim2.fromOffset(1, math.max(2, math.floor(sz * 0.34)))
+			hand1.ZIndex = 6
+			hand1.Parent = ring
+			local hand2 = instanceNew("Frame")
+			hand2.BorderSizePixel = 0
+			hand2.BackgroundColor3 = color
+			hand2.AnchorPoint = Vector2.new(0, 0.5)
+			hand2.Position = UDim2.new(0.5, 0, 0.5, 0)
+			hand2.Size = UDim2.fromOffset(math.max(2, math.floor(sz * 0.28)), 1)
+			hand2.ZIndex = 6
+			hand2.Parent = ring
+			return ring
 		end
 		local _itemColors = {
 			BlueExtract = Color3.fromRGB(48, 108, 206),
@@ -390,9 +427,10 @@
 				end
 				flashQueueBtn("Added to queue (" .. tostring(added) .. ")")
 			end
+			local _triggerQueueMissing
 			if addQueueBtn then
 				local _lastAddQueueClick = 0
-				addQueueBtn.Activated:Connect(function()
+				_triggerQueueMissing = function()
 					local nowC = os.clock()
 					if nowC - _lastAddQueueClick < 0.35 then
 						return
@@ -409,9 +447,175 @@
 							lastTree = freshTree
 						end
 					end
-					local orders = _collectFullOrders(categories[k] == "Blender" and k or nil, amt, tree)
+					local bMap = _G._AtlasGetBlenderItemTotals and _G._AtlasGetBlenderItemTotals(okS and liveStats or nil) or nil
+					local rootInB = (bMap and k and bMap[k] and tonumber(bMap[k].total)) or 0
+					local rootHave = (okS and liveStats and liveStats.Eggs and tonumber(liveStats.Eggs[k])) or 0
+					local rootNeed = math.max(0, amt - rootHave - rootInB)
+					local orders = _collectFullOrders((categories[k] == "Blender" and rootNeed > 0) and k or nil, rootNeed, tree, amt, bMap)
 					_queueOrders(orders)
+				end
+				addQueueBtn.Activated:Connect(_triggerQueueMissing)
+			end
+			local bStripStatus, bStripFill, bStripQueue, bStripAutoBtn, bStripAutoStroke
+			local function _refreshBlenderStrip()
+				if not bStripStatus then return end
+				local snap = _G._AtlasBlenderSnap
+				local autoOn = t12 and t12.options and t12.options.blender == true
+				if bStripAutoBtn then
+					bStripAutoBtn.Text = autoOn and "Auto: ON" or "Auto"
+					bStripAutoBtn.TextColor3 = autoOn and Color3.fromRGB(238, 255, 245) or Color3.fromRGB(190, 198, 212)
+					bStripAutoBtn.BackgroundColor3 = autoOn and Color3.fromRGB(38, 108, 72) or Color3.fromRGB(38, 42, 52)
+				end
+				if bStripAutoStroke then
+					bStripAutoStroke.Color = autoOn and Color3.fromRGB(84, 214, 142) or Color3.fromRGB(70, 76, 92)
+				end
+				if snap and snap.active and snap.recipe then
+					local nm = display(snap.recipe)
+					local leftS = (snap.left and snap.left > 0) and duration(snap.left) or "--"
+					bStripStatus.Text = "⏳ " .. nm .. " ×" .. tostring(snap.count or 1) .. " • " .. leftS
+					bStripStatus.TextColor3 = Color3.fromRGB(246, 206, 92)
+					if bStripFill then
+						bStripFill.BackgroundColor3 = Color3.fromRGB(246, 206, 92)
+						bStripFill.Size = UDim2.new(math.clamp(tonumber(snap.pct) or 0, 0, 1), 0, 1, 0)
+					end
+				else
+					local qCnt = (snap and tonumber(snap.queueCount)) or 0
+					bStripStatus.Text = qCnt > 0 and ("Blender Idle • " .. tostring(qCnt) .. " queued") or "Blender Idle"
+					bStripStatus.TextColor3 = qCnt > 0 and Color3.fromRGB(186, 206, 242) or Color3.fromRGB(160, 168, 184)
+					if bStripFill then
+						bStripFill.BackgroundColor3 = Color3.fromRGB(66, 150, 250)
+						bStripFill.Size = UDim2.new(0, 0, 1, 0)
+					end
+				end
+				if bStripQueue then
+					local qCnt = (snap and tonumber(snap.queueCount)) or 0
+					local eta = (snap and tonumber(snap.totalEta)) or 0
+					bStripQueue.Text = qCnt > 0 and ("Q:" .. tostring(qCnt) .. (eta > 0 and (" • " .. duration(eta)) or "")) or "Empty"
+				end
+			end
+			if not calculator then
+				local bStrip = instanceNew("Frame")
+				bStrip.Name = "GoalsBlenderStrip"
+				bStrip.Size = UDim2.new(1, - 4, 0, 44)
+				bStrip.BackgroundColor3 = Color3.fromRGB(24, 27, 34)
+				bStrip.BackgroundTransparency = 0.08
+				bStrip.BorderSizePixel = 0
+				bStrip.Parent = folder.Box
+				local bsc = instanceNew("UICorner")
+				bsc.CornerRadius = UDim.new(0, 5)
+				bsc.Parent = bStrip
+				local bss = instanceNew("UIStroke")
+				bss.Color = Color3.fromRGB(64, 72, 90)
+				bss.Transparency = 0.5
+				bss.Thickness = 1
+				bss.Parent = bStrip
+				bStripStatus = label(bStrip, "Blender Idle", 7, 3, 150, 20)
+				bStripStatus.Font = Enum.Font.GothamBold
+				bStripStatus.TextSize = 10.5
+				bStripStatus.TextTruncate = Enum.TextTruncate.AtEnd
+				bStripStatus.TextColor3 = Color3.fromRGB(170, 178, 194)
+				local function _makeMiniStripBtn(txt, xOff, w, bgCol, stCol)
+					local b = instanceNew("TextButton")
+					b.Size = UDim2.fromOffset(w, 18)
+					b.Position = UDim2.new(1, xOff, 0, 4)
+					b.BackgroundColor3 = bgCol
+					b.BackgroundTransparency = 0.08
+					b.BorderSizePixel = 0
+					b.AutoButtonColor = false
+					b.Text = txt
+					b.Font = Enum.Font.GothamBold
+					b.TextSize = 9.5
+					b.TextColor3 = Color3.fromRGB(234, 240, 250)
+					b.Parent = bStrip
+					local bc = instanceNew("UICorner")
+					bc.CornerRadius = UDim.new(0, 4)
+					bc.Parent = b
+					local bs = instanceNew("UIStroke")
+					bs.Color = stCol
+					bs.Transparency = 0.4
+					bs.Thickness = 1
+					bs.Parent = b
+					return b, bs
+				end
+				local progSyncBtn = _makeMiniStripBtn("Prog", - 144, 34, Color3.fromRGB(48, 56, 78), Color3.fromRGB(96, 122, 168))
+				local missBtn = _makeMiniStripBtn("+Miss", - 107, 42, Color3.fromRGB(46, 68, 112), Color3.fromRGB(82, 148, 242))
+				bStripAutoBtn, bStripAutoStroke = _makeMiniStripBtn("Auto", - 62, 56, Color3.fromRGB(38, 42, 52), Color3.fromRGB(70, 76, 92))
+				progSyncBtn.Activated:Connect(function()
+					local list = t12 and t12.options and t12.options.progBranches
+					local firstName
+					if type(list) == "table" then
+						for _, sg in ipairs(list) do
+							local nm = (type(sg) == "table") and (sg.a or sg.name) or sg
+							if type(nm) == "string" and nm ~= "" then
+								firstName = nm
+								break
+							end
+						end
+					end
+					if firstName then
+						local matchedKey = categories[firstName] and firstName or nil
+						if not matchedKey then
+							local norm = firstName:lower():gsub("[%s%-']", "")
+							for _, gk in ipairs(allGoalItems) do
+								local gNorm = tostring(gk):lower():gsub("[%s%-']", "")
+								local dNorm = tostring(display(gk)):lower():gsub("[%s%-']", "")
+								if gNorm == norm or dNorm == norm then
+									matchedKey = gk
+									break
+								end
+							end
+						end
+						if matchedKey then
+							t12.goals[field] = matchedKey
+							dirty = true
+							save()
+						else
+							flashQueueBtn("No match")
+						end
+					else
+						flashQueueBtn("No prog")
+					end
 				end)
+				missBtn.Activated:Connect(function()
+					if _triggerQueueMissing then _triggerQueueMissing() end
+				end)
+				bStripAutoBtn.Activated:Connect(function()
+					local api = _G.AtlasBlender16
+					local nextState = not (t12 and t12.options and t12.options.blender == true)
+					if api and api.setEnabled then
+						api.setEnabled(nextState)
+					elseif t12 and t12.options then
+						t12.options.blender = nextState
+						save()
+					end
+					_refreshBlenderStrip()
+				end)
+				local miniTrack = instanceNew("Frame")
+				miniTrack.BorderSizePixel = 0
+				miniTrack.BackgroundColor3 = Color3.fromRGB(42, 46, 58)
+				miniTrack.Position = UDim2.fromOffset(7, 30)
+				miniTrack.Size = UDim2.new(1, - 88, 0, 5)
+				miniTrack.Parent = bStrip
+				local mtc = instanceNew("UICorner")
+				mtc.CornerRadius = UDim.new(0, 3)
+				mtc.Parent = miniTrack
+				bStripFill = instanceNew("Frame")
+				bStripFill.BorderSizePixel = 0
+				bStripFill.BackgroundColor3 = Color3.fromRGB(66, 150, 250)
+				bStripFill.Size = UDim2.new(0, 0, 1, 0)
+				bStripFill.Parent = miniTrack
+				local mfc = instanceNew("UICorner")
+				mfc.CornerRadius = UDim.new(0, 3)
+				mfc.Parent = bStripFill
+				bStripQueue = label(bStrip, "Empty", 0, 24, 0, 16)
+				bStripQueue.Position = UDim2.new(1, - 78, 0, 24)
+				bStripQueue.Size = UDim2.fromOffset(71, 16)
+				bStripQueue.TextXAlignment = Enum.TextXAlignment.Right
+				bStripQueue.Font = Enum.Font.GothamBold
+				bStripQueue.TextSize = 9.5
+				bStripQueue.TextColor3 = Color3.fromRGB(168, 178, 198)
+				_G._AtlasRefreshGoalsBlenderStrip = _refreshBlenderStrip
+				_refreshBlenderStrip()
 			end
 			local function scroll()
 				local view = instanceNew("ScrollingFrame")
@@ -586,7 +790,20 @@
 				end
 				return visible
 			end
+			local lastStats, lastLines, lastBlenderSig
+			local function _computeBlenderSig(bMap)
+				if not bMap then return "" end
+				local parts = {}
+				for k, v in bMap do
+					table.insert(parts, tostring(k) .. ":" .. tostring(v.total or 0) .. ":" .. (v.isCrafting and "1" or "0") .. ":" .. tostring(v.left or 0))
+				end
+				table.sort(parts)
+				return table.concat(parts, "|")
+			end
 			local function render(lines)
+				lastLines = lines
+				local bMap = _G._AtlasGetBlenderItemTotals and _G._AtlasGetBlenderItemTotals(lastStats) or nil
+				lastBlenderSig = _computeBlenderSig(bMap)
 				local y = 0
 				for i, line in ipairs(lines) do
 					local row = rows[i]
@@ -632,6 +849,7 @@
 						end
 						if line.key then
 							icon(row.box, line.key, 1, 6, 26)
+							row.clock = _makeClockBadge(row.box, 17, 21, 11, Color3.fromRGB(246, 206, 92))
 							row.detail = label(row.box, "", 32, 19, rightPad, 17)
 							row.detail.TextSize = 11
 							if fold then
@@ -700,8 +918,14 @@
 								cbc.CornerRadius = UDim.new(0, 5)
 								cbc.Parent = craftBtn
 								craftBtn.Activated:Connect(function()
-									local miss = math.max(1, (line.need or 1)-(line.have or 0))
-									local subOrders = _collectFullOrders(line.key, miss, line.children, line.need)
+									local curBMap = _G._AtlasGetBlenderItemTotals and _G._AtlasGetBlenderItemTotals(lastStats) or nil
+									local inB = (curBMap and curBMap[line.key] and tonumber(curBMap[line.key].total)) or 0
+									local miss = math.max(0, (line.need or 0)-(line.have or 0)- inB)
+									if miss <= 0 then
+										setActionNote("In Blender")
+										return
+									end
+									local subOrders = _collectFullOrders(line.key, miss, line.children, line.need, curBMap)
 									_queueOrders(subOrders, display(line.key))
 								end)
 							end
@@ -735,6 +959,12 @@
 							row.fill = instanceNew("Frame")
 							row.fill.BorderSizePixel = 0
 							row.fill.Parent = track
+							row.baseFill = instanceNew("Frame")
+							row.baseFill.BorderSizePixel = 0
+							row.baseFill.BackgroundColor3 = Color3.fromRGB(94, 216, 155)
+							row.baseFill.ZIndex = row.fill.ZIndex + 1
+							row.baseFill.Size = UDim2.new(0, 0, 1, 0)
+							row.baseFill.Parent = track
 						end
 					end
 					if line.hint and row.hintLayout then
@@ -745,13 +975,44 @@
 					row.box.Size = UDim2.new(1, - 10 - offset, 0, rowH)
 					y += rowH
 					if line.key then
-						local missing = math.max(0, line.need - line.have)
-						local tint = missing == 0 and Color3.fromRGB(94, 216, 155) or Color3.fromRGB(255, 116, 107)
-						row.title.Text = display(line.key) ..(line.time and "  •  " .. duration(line.time) or "")
-						row.detail.Text = v48(line.have) .. " / " .. v48(line.need) ..(missing == 0 and "   Ready" or "   Missing " .. v48(missing))
-						row.detail.TextColor3 = tint
-						row.fill.BackgroundColor3 = tint
-						row.fill.Size = UDim2.new(math.clamp(line.have / line.need, 0, 1), 0, 1, 0)
+						local bInfo = bMap and bMap[line.key]
+						local inBlender = (bInfo and tonumber(bInfo.total)) or 0
+						local rawMissing = math.max(0, line.need - line.have)
+						local effHave = line.have + inBlender
+						local effMissing = math.max(0, line.need - effHave)
+						local green = Color3.fromRGB(94, 216, 155)
+						local yellow = Color3.fromRGB(246, 206, 92)
+						local red = Color3.fromRGB(255, 116, 107)
+						local needDen = math.max(1, line.need)
+						if rawMissing == 0 then
+							if row.clock then row.clock.Visible = false end
+							row.title.TextColor3 = Color3.fromRGB(232, 236, 244)
+							row.title.Text = display(line.key) ..(line.time and "  •  " .. duration(line.time) or "")
+							row.detail.Text = v48(line.have) .. " / " .. v48(line.need) .. "   Ready"
+							row.detail.TextColor3 = green
+							row.fill.BackgroundColor3 = green
+							row.fill.Size = UDim2.new(1, 0, 1, 0)
+							if row.baseFill then row.baseFill.Size = UDim2.new(0, 0, 1, 0) end
+						elseif inBlender > 0 then
+							if row.clock then row.clock.Visible = true end
+							row.title.TextColor3 = yellow
+							local suffix = (bInfo and bInfo.isCrafting and bInfo.left and bInfo.left > 0) and ("  •  " .. duration(bInfo.left)) or "  •  queued"
+							row.title.Text = display(line.key) .. suffix
+							row.detail.Text = v48(effHave) .. " / " .. v48(line.need) ..(effMissing == 0 and ("   Crafting (+" .. v48(inBlender) .. ")") or ("   Need " .. v48(effMissing) .. " (+" .. v48(inBlender) .. ")"))
+							row.detail.TextColor3 = yellow
+							row.fill.BackgroundColor3 = yellow
+							row.fill.Size = UDim2.new(math.clamp(effHave / needDen, 0, 1), 0, 1, 0)
+							if row.baseFill then row.baseFill.Size = UDim2.new(math.clamp(line.have / needDen, 0, 1), 0, 1, 0) end
+						else
+							if row.clock then row.clock.Visible = false end
+							row.title.TextColor3 = Color3.fromRGB(232, 236, 244)
+							row.title.Text = display(line.key) ..(line.time and "  •  " .. duration(line.time) or "")
+							row.detail.Text = v48(line.have) .. " / " .. v48(line.need) .. "   Missing " .. v48(rawMissing)
+							row.detail.TextColor3 = red
+							row.fill.BackgroundColor3 = red
+							row.fill.Size = UDim2.new(math.clamp(line.have / needDen, 0, 1), 0, 1, 0)
+							if row.baseFill then row.baseFill.Size = UDim2.new(0, 0, 1, 0) end
+						end
 					elseif not line.hint and row.title then
 						row.title.Text = line.title
 						row.title.Size = UDim2.new(1, - 8, 0, rowH - 2)
@@ -800,12 +1061,21 @@
 					end
 				end
 				if number and not number:IsFocused() then number.Text = tostring(amount) end
+				lastStats = stats
+				_refreshBlenderStrip()
 				if not stats or not stats.Eggs then
 					dirty, nextRead = false, 0
 					render({{title = "Inventory unavailable"}})
 					return
 				end
-				if not dirty and key == lastKey and amount == lastAmount and os.clock() < nextRead then return end
+				local curBMap = _G._AtlasGetBlenderItemTotals and _G._AtlasGetBlenderItemTotals(stats) or nil
+				local curBSig = _computeBlenderSig(curBMap)
+				if not dirty and key == lastKey and amount == lastAmount and os.clock() < nextRead then
+					if curBSig ~= lastBlenderSig and lastLines then
+						render(lastLines)
+					end
+					return
+				end
 				lastKey, lastAmount, nextRead, dirty = key, amount, os.clock() + 2, false
 				local ok, lines, tree, seconds = pcall(requirements, key, amount, stats)
 				if ok then lastTree, lastCalcKey, lastCalcAmt = tree, key, amount end
@@ -1630,6 +1900,42 @@
 					end
 					return false
 				end
+				_G._AtlasGetBlenderItemTotals = function(inData)
+					local d = inData or getStatsSafe() or {}
+					local j = d.BlenderState
+					local fst = queue[1]
+					local sh = j and fst and fst.phase and fst.name == j.Recipe and fst.count == j.Count and (not fst.start or fst.start == j.StartTime)
+					local map = {}
+					if j and j.Recipe then
+						local done, left = calcBlenderProgress(d, j)
+						local cnt = math.max(0, tonumber(j.Count) or 0)
+						if cnt > 0 then
+							map[j.Recipe] = {
+								active = cnt,
+								queued = 0,
+								total = cnt,
+								isCrafting = true,
+								done = done,
+								left = left,
+							}
+						end
+					end
+					for qi, r in ipairs(queue) do
+						if r and r.name and not (qi == 1 and sh) then
+							local eff = effectiveOrderCount(r, d)
+							if eff > 0 then
+								local e = map[r.name]
+								if not e then
+									e = {active = 0, queued = 0, total = 0, isCrafting = false}
+									map[r.name] = e
+								end
+								e.queued += eff
+								e.total = e.active + e.queued
+							end
+						end
+					end
+					return map
+				end
 				local function draw()
 					local data = getStatsSafe() or {}
 					local job = data.BlenderState
@@ -1675,6 +1981,9 @@
 						queueCount = #queue,
 						statusText = status.Text,
 					}
+					if _G._AtlasRefreshGoalsBlenderStrip then
+						pcall(_G._AtlasRefreshGoalsBlenderStrip)
+					end
 					renderQueue(#queue + shift, shift, function(i)
 						local qIdx = i - shift
 						local row = queue[qIdx]
@@ -2524,7 +2833,7 @@
 							commit()
 						end
 						local done, left = calcBlenderProgress(data, job)
-						if not done or done < row.count then
+						if not done or done < (tonumber(row.count) or 0) then
 							note.Text = "Crafting " .. displayGoalName(job.Recipe) .. "..."
 							nextCheck = os.clock() + math.max(2, math.min(6, left or 4))
 							return false
@@ -2536,7 +2845,7 @@
 						end
 						local _, updated = getStatsUpdateSafe()
 						data = updated or getStatsSafe() or {}
-						if not ready(row) or not matches(row, data.BlenderState) or (calcBlenderProgress(data, data.BlenderState) or 0) < row.count then
+						if not ready(row) or not matches(row, data.BlenderState) or (calcBlenderProgress(data, data.BlenderState) or 0) < (tonumber(row.count) or 0) then
 							nextCheck = os.clock() + 2
 							return false
 						end
@@ -2570,7 +2879,7 @@
 						return false
 					end
 					if row.recalcOnAccept and row.targetTotal and data.Eggs then
-						local liveEff = effectiveOrderCount(row, data)
+						local liveEff = tonumber(effectiveOrderCount(row, data)) or 0
 						if liveEff <= 0 then
 							table.remove(queue, 1)
 							commit()
